@@ -7,7 +7,9 @@ const user_schema = new Schema({
         required: [true, 'Is Required']
     },
     phone:{
-        type:String,
+        type:Number,
+        minLength:8,
+        maxLength:10,
         required:[true, 'Is Required']
     },
     username: {
@@ -39,11 +41,10 @@ const user_schema = new Schema({
     },
     friends: {
         type: Array,
-        default: []
-        [{
-                user_id: '', //5-6 character long alphanumeric 
-                username: ''
-            }]
+        default: [{
+            user_id: '', //5-6 character long alphanumeric 
+            username: ''
+        }]
     },
     user_progress_id: {
         type: String,
@@ -65,10 +66,12 @@ const user_schema = new Schema({
         default: ''
     },
     owned_avatars: {
-        type: Array
+        type: Array,
+        default:[]
     },
     orders: {
-        type: Array
+        type: Array,
+        default:[]
     },
 
 }, { versionKey: false });

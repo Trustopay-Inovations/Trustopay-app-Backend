@@ -8,7 +8,7 @@ const user_signup = async (req, res) => {
   const email = req.body.email.toLowerCase();
   const password = req.body.password;
   const username = req.body.username;
-  var chapters = [];
+  const phone_no = req.body.phone;
 
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -17,7 +17,32 @@ const user_signup = async (req, res) => {
     });
   } else {
     try {
-
+      Connection(URL);
+      const exist_user = await Users.findOne({email:email});
+      console.log("exist user",exist_user)
+      if(exist_user){
+       return res.status(401).json({
+          status:401,
+          success:false,
+          message:`email already exist:(`
+        });
+      }
+      console.log(req.body);
+      let user_json_data = {
+        email:email,
+        username:username,
+        password:password,
+        phone:phone_no,
+       }
+       const new_user_data_save =new Users(user_json_data);
+       console.log(new_user_data_save);
+       await new_user_data_save.save();
+       res.status(201).json({
+        status:201,
+        success:true,
+        message:`user signup successfully :)`,
+        user_data:new_user_data_save
+       })
 
     } catch (err) {
       console.log("err in catch block", err);
