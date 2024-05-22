@@ -2,9 +2,76 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  user_signup  = require("../../controller/user_controller");
+const  {userSignup,loginWithEmail}  = require("../../controller/user_controller");
 
-router.post("/signup", user_signup);
 
+const emailLoginValidation = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('password')
+    .notEmpty().withMessage('password is required')
+  ];
+const getUserValidation = [
+    body("user_id").notEmpty().withMessage("user_id is required"),
+    body("wallet_address").notEmpty().withMessage("wallet_address is required"),
+  ];
+
+const signupValidation = [
+    body('username')
+    .notEmpty().withMessage('username is required'),
+    body('password')
+    .notEmpty().withMessage('password is required'),
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid')
+  ];
+
+  
+const verifyOTPValidation = [
+    body('otp')
+    .notEmpty().withMessage('OTP is required'),
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid')
+  ]
+  
+  const verifyResetPasswordCodeValidation = [
+    body('otp')
+    .notEmpty().withMessage('OTP is required'),
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid')
+  ]
+  
+  const forgotPasswordValidation = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid')
+  ]
+  
+  const resetPasswordValidation = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid'),
+    body('password')
+    .notEmpty().withMessage('password is required'),
+  ]
+  
+
+router.post("/signup", signupValidation,userSignup);
+
+router.post('/loginWithEmail',emailLoginValidation, loginWithEmail);
+
+// router.post('/verify-otp',verifyOTPValidation, verifyOTP);
+
+// router.post('/verify-reset-password-code',verifyResetPasswordCodeValidation, verifyResetPasswordCode);
+
+// router.post('/forgot-password',forgotPasswordValidation, newForgotPassword)
+// router.post('/reset-password',resetPasswordValidation, newResetPassword)
 
 module.exports = router;

@@ -3,7 +3,7 @@ const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/UserSchema");
 const { validationResult } = require("express-validator");
 
-const user_signup = async (req, res) => {
+const userSignup = async (req, res) => {
   const errors = validationResult(req);
   const email = req.body.email.toLowerCase();
   const password = req.body.password;
@@ -54,5 +54,17 @@ const user_signup = async (req, res) => {
     }
   }
 };
+const loginWithEmail = async(req,res) =>{
+  try{
 
-module.exports = user_signup
+  }catch(err){
+    console.log("err in catch block", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
+  }
+}
+
+module.exports = {userSignup,loginWithEmail}
