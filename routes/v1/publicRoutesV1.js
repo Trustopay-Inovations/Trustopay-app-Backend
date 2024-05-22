@@ -65,7 +65,7 @@ const verifyOTPValidation = [
 
 router.post("/signup", signupValidation,userSignup);
 
-router.post('/loginWithEmail',emailLoginValidation, loginWithEmail);
+router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
 // router.post('/verify-otp',verifyOTPValidation, verifyOTP);
 

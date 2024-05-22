@@ -3,7 +3,8 @@ const crypto = require('crypto');
 
 const bcrypt = require("bcrypt")
 const saltRounds = 10
-const Mongoose = require('mongoose')
+const Mongoose = require('mongoose');
+const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY
 // const {Users} = require('../model/utility.model')
 
 // Replace these with your own secret key and initialization vector (IV)
@@ -22,7 +23,7 @@ const iv = crypto.randomBytes(16);
                 audience: ''
               }
 
-              jwt.sign(payload,process.env.ACCESS_SECRET_KEY, options, (err, token) => {
+              jwt.sign(payload,ACCESS_SECRET_KEY, options, (err, token) => {
                 if(!err) {
                     // console.log('token->', token)
                     resolve(token)
