@@ -153,173 +153,61 @@ const loginWithEmail = async (req, res) => {
           {
             email: email,
           },
-          // async function (user_error, user_result) {
-          //   if (user_error) {
-          //     console.log("user not found");
-          //     res.status(404).json({
-          //       status: 404,
-          //       message: "User Not Found",
-          //       error: user_error,
-          //     });
-          //   } else {
-          //     // console.log('user_result123->', user_result);
-          //     if (user_result == null) {
-          //       console.log("user not found");
-          //       res.status(404).json({
-          //         status: 404,
-          //         success:false,
-          //         message: "User not found!",
-          //       });
-          //     } else {
-          //       bcrypt.compare(
-          //         password,
-          //         user_result.password,
-          //         async (err, result) => {
-          //           if (err) {
-          //             console.error("Password comparison error:", err);
-          //             res.status(400).json({
-          //               status: 400,
-          //               success:false,
-          //               message: "Something went wrong!",
-          //               error: err,
-          //             });
-          //           }
-
-          //           if (result) {
-          //             // Passwords match, allow access
-          //             console.log("Password is correct.");
-
-          //             let access_token = await signToken(user_result.role);
-
-          //             console.log("access_token->", access_token);
-
-          //             Users.findOneAndUpdate(
-          //               { email: user_result.email },
-          //               { $set: { access_token } },
-          //               function (update_error, update_result) {
-          //                 if (update_error) {
-          //                   console.log("708");
-          //                   res.status(400).json({
-          //                     status: 400,
-          //                     success:false,
-          //                     message: `Something went wrong==> ${update_error}`,
-          //                     error: update_error,
-          //                   });
-          //                 } else {
-          //                   if (update_result == null) {
-          //                     console.log("716");
-          //                     res.status(400).json({
-          //                       status: 400,
-          //                       success:false,
-          //                       message: "User not updated!",
-          //                     });
-          //                   } else {
-          //                     user_result.password = undefined;
-          //                     user_result.otp = undefined;
-          //                     user_result.verified = undefined;
-          //                     user_result.secret = undefined;
-
-          //                     console.log("successfully login", user_result);
-          //                     res.status(200).json({
-          //                       status: 200,
-          //                       message: "User logged in successfully!",
-          //                       data: user_result,
-          //                       access_token: access_token,
-          //                     });
-          //                   }
-          //                 }
-          //               }
-          //             );
-          //           } else {
-          //             // Passwords do not match, deny access
-          //             console.log("Password is incorrect.");
-          //             res.status(400).json({
-          //               status: 400,
-          //               success:false,
-          //               message: "Incorrect password!",
-          //             });
-          //           }
-          //         }
-          //       );
-          //     }
-          //   }
-          // }
         );
-        if(user_detail ){
-          // bcrypt.compare(
-            //         password,
-            //         user_result.password,
-            //         async (err, result) => {
-            //           if (err) {
-            //             console.error("Password comparison error:", err);
-            //             res.status(400).json({
-            //               status: 400,
-            //               success:false,
-            //               message: "Something went wrong!",
-            //               error: err,
-            //             });
-            //           }
-  
-            //           if (result) {
-            //             // Passwords match, allow access
-            //             console.log("Password is correct.");
-  
-            //             let access_token = await signToken(user_result.role);
-  
-            //             console.log("access_token->", access_token);
-  
-            //             Users.findOneAndUpdate(
-            //               { email: user_result.email },
-            //               { $set: { access_token } },
-            //               function (update_error, update_result) {
-            //                 if (update_error) {
-            //                   console.log("708");
-            //                   res.status(400).json({
-            //                     status: 400,
-            //                     success:false,
-            //                     message: `Something went wrong==> ${update_error}`,
-            //                     error: update_error,
-            //                   });
-            //                 } else {
-            //                   if (update_result == null) {
-            //                     console.log("716");
-            //                     res.status(400).json({
-            //                       status: 400,
-            //                       success:false,
-            //                       message: "User not updated!",
-            //                     });
-            //                   } else {
-            //                     user_result.password = undefined;
-            //                     user_result.otp = undefined;
-            //                     user_result.verified = undefined;
-            //                     user_result.secret = undefined;
-  
-            //                     console.log("successfully login", user_result);
-            //                     res.status(200).json({
-            //                       status: 200,
-            //                       message: "User logged in successfully!",
-            //                       data: user_result,
-            //                       access_token: access_token,
-            //                     });
-            //                   }
-            //                 }
-            //               }
-            //             );
-            //           } else {
-            //             // Passwords do not match, deny access
-            //             console.log("Password is incorrect.");
-            //             res.status(400).json({
-            //               status: 400,
-            //               success:false,
-            //               message: "Incorrect password!",
-            //             });
-            //           }
-            //         }
-            //       );
-            //     }
-            //   }
-            // }
-        }
+      
+    if (!user_detail) {
+      console.log("User not found");
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "User not found!",
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user_detail.password);
+
+    if (!isMatch) {
+      console.log("Password is incorrect.");
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Incorrect password!",
+      });
+    }
+
+    console.log("Password is correct.");
+
+    let access_token = await signToken(user_detail.role);
+
+    console.log("access_token->", access_token);
+
+    const update_result = await Users.findOneAndUpdate(
+      { email: user_detail.email },
+      { $set: { access_token } },
+      { new: true }
+    ).exec();
+
+    if (!update_result) {
+      console.log("User not updated!");
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "User not updated!",
+      });
+    }
+
+    user_detail.password = undefined;
+    user_detail.otp = undefined;
+    user_detail.verified = undefined;
+    user_detail.secret = undefined;
+
+    console.log("Successfully logged in", user_detail);
+    res.status(200).json({
+      status: 200,
+      message: "User logged in successfully!",
+      data: user_detail,
+      access_token: access_token,
+    });
       }
     } catch (error) {
       console.log("catch");
