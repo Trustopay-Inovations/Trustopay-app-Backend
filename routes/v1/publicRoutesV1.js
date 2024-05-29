@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail}  = require("../../controller/user_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth}  = require("../../controller/user_controller");
 
 
 const emailLoginValidation = [
@@ -25,6 +25,24 @@ const signupValidation = [
     .notEmpty().withMessage('email is required'),
     body('email')
     .isEmail().withMessage('email is invalid')
+  ];
+
+  const signupValidationForOtpless = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('email')
+    .isEmail().withMessage('email is invalid'),
+    body('phone')
+    .notEmpty().withMessage('mobile no is required'),
+    body('phone')
+    .isMobilePhone().withMessage('mobile no is invalid'),
+  ];
+
+  const emailLoginValidationForOtpless = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('password')
+    .notEmpty().withMessage('password is required')
   ];
 
   
@@ -67,6 +85,11 @@ router.post("/signup", signupValidation,userSignup);
 
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
+//OTPLESS API
+
+router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
+
+router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth)
 // router.post('/verify-otp',verifyOTPValidation, verifyOTP);
 
 // router.post('/verify-reset-password-code',verifyResetPasswordCodeValidation, verifyResetPasswordCode);

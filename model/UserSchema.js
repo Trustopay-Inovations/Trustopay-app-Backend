@@ -15,7 +15,7 @@ const user_schema = new Schema({
     username: {
         type: String,
         default: '',
-        minlength:3,
+   
         unique: [true, "Username already in use. Pick a different username"]
     },
     password: {
