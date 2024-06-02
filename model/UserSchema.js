@@ -7,16 +7,12 @@ const user_schema = new Schema({
         required: [true, 'Is Required']
     },
     phone:{
-        type:Number,
-        minLength:8,
-        maxLength:10,
-        required:[true, 'Is Required']
+        type:String,
+        required:[true,'Is Required']
     },
     username: {
         type: String,
-        default: '',
-   
-        unique: [true, "Username already in use. Pick a different username"]
+        default: ''
     },
     password: {
         type: String,
@@ -30,6 +26,12 @@ const user_schema = new Schema({
     otp: {
         type: String,
         default:''
+    },
+    otp_expiration:{
+        type:Date,
+        default:Date.now,
+        get:(otp_expiration)=>otp_expiration.getTime(),
+        set:(otp_expiration)=> new Date(otp_expiration)
     },
     access_token: {
         type: String,
@@ -73,6 +75,14 @@ const user_schema = new Schema({
         type: Array,
         default:[]
     },
+    reset_password_bool:{
+        type:Boolean,
+        default:false
+    },
+    isBanned:{
+        type:Boolean,
+        default:false
+    }
 
 }, { versionKey: false });
 

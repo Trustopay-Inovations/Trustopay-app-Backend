@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth}  = require("../../controller/user_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio}  = require("../../controller/user_controller");
 
 
 const emailLoginValidation = [
@@ -15,7 +15,19 @@ const getUserValidation = [
     body("user_id").notEmpty().withMessage("user_id is required"),
     body("wallet_address").notEmpty().withMessage("wallet_address is required"),
   ];
+const otpValidation = [
+    body('phone')
+    .notEmpty().withMessage('Mobile number is required'),
+  ];
 
+    
+const verifyOTPTwilioValidation = [
+  body('otp')
+  .notEmpty().withMessage('OTP is required'),
+  body('phone')
+  .notEmpty().withMessage('phone is required'),
+
+]
 const signupValidation = [
     body('username')
     .notEmpty().withMessage('username is required'),
@@ -41,8 +53,8 @@ const signupValidation = [
   const emailLoginValidationForOtpless = [
     body('email')
     .notEmpty().withMessage('email is required'),
-    body('password')
-    .notEmpty().withMessage('password is required')
+    body('phone')
+    .notEmpty().withMessage('phone is required')
   ];
 
   
@@ -84,11 +96,12 @@ const verifyOTPValidation = [
 router.post("/signup", signupValidation,userSignup);
 
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
+//send-otp
+router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
 
 //OTPLESS API
-
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
-
 router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth)
 // router.post('/verify-otp',verifyOTPValidation, verifyOTP);
 

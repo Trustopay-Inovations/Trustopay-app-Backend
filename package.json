@@ -21,6 +21,7 @@
     "mongoose": "^8.4.0",
     "otpless-node-js-auth-sdk": "^1.0.8",
     "password-validator": "^5.3.0",
+    "twilio": "^5.1.0",
     "uuid": "^9.0.1"
   }
 }

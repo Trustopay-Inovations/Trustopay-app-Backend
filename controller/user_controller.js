@@ -3,11 +3,28 @@ const URL = process.env.MONGO_CONN;
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/UserSchema");
-const { validationResult } = require("express-validator");
+const { validationResult, body } = require("express-validator");
+const {otpVerification} = require('../helpers/otpValidate')
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
+// const twilio = require("twilio");
+const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
+const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
+const twilio_phone_number = process.env.PHONE_NUMBER;
+const twilio_messaging_service_sid = process.env.TWILIO_MESSAGING_SERVICE_SID;
+const twilioClient = require('twilio')(twilioAccountSid, twilioAuthToken, {
+  lazyLoading: false,
+});
+const jwt = require("jsonwebtoken");
+const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
+const { title } = require("process");
+// Set the encryption key and initialization vector (IV)
+const key = crypto.randomBytes(32); // 256-bit key
+const iv = crypto.randomBytes(16); // 128-bit IV
+const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+
 const {
   signToken,
   signEmailToken,
@@ -18,13 +35,6 @@ const {
   encodePassword,
   encryptPassword,
 } = require("../middleware/config");
-const jwt = require("jsonwebtoken");
-const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
-// Set the encryption key and initialization vector (IV)
-const key = crypto.randomBytes(32); // 256-bit key
-const iv = crypto.randomBytes(16); // 128-bit IV
-
-const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 
 var password_schema = new passwordValidator();
 password_schema
@@ -46,6 +56,99 @@ password_schema
   .is()
   .not()
   .oneOf(["Passw0rd", "Password123"]);
+
+const sendOtpTwilio = async (req, res) => {
+  const errors = validationResult(req);
+  const phone = req.body.phone;
+  const email = req.body.email;  
+  console.log(twilioAccountSid,twilioAuthToken);
+  if (!errors.isEmpty()) {
+   return res.status(400).json({
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      await Connection(URL);
+      let otp = (await generateOTP(6)).toString();
+      console.log("otp before->", otp);
+      const current_date = new Date();
+      await Users.findOneAndUpdate(
+        { phone },
+        { email,otp, otp_expiration: new Date(current_date.getTime()) },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+
+      await twilioClient.messages.create({
+        to:phone,
+        from:twilio_phone_number,
+        body:`Your OTP is ${otp}`,
+        messagingServiceSid:twilio_messaging_service_sid
+      });
+
+      return res.status(200).json({
+        status: 200,
+        success: true,
+        message: `OTP Sent Successfully:)${otp}`,
+      });
+    } catch (err) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        msg: err.message,
+      });
+    }
+  }
+};
+const verifyOtpTwilio = async(req,res)=>{
+  const errors = validationResult(req);
+ const {otp,phone} = req.body;
+ if (!errors.isEmpty()) {
+  res.status(400).json({
+    message: "Something went wrong!",
+    error: errors,
+  });
+}else {
+  try {
+    await Connection(URL)
+    const otp_data= await Users.findOne({
+      phone,otp
+    });
+    if(!otp_data){
+      return res.status(400).json({
+        status:400,
+        success:false,
+        message:`you entered wrong otp:(`
+      })
+    }
+
+    const is_otp_expired = await otpVerification(otp_data.otp_expiration);
+
+    if(is_otp_expired){
+      return res.status(400).json({
+        status:400,
+        success:false,
+        message:`Your Otp is Expired!`
+      });
+    }
+    await Users.findOneAndUpdate({phone},{verified:true,otp:""})
+    return res.status(200).json({
+      status:200,
+      success:true,
+      message:`OTP verified successfully :)`
+    })
+  } catch (err) {
+
+      console.log("err in catch block", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
+    }
+  
+}
+}
 
 const userSignup = async (req, res) => {
   const errors = validationResult(req);
@@ -239,6 +342,73 @@ const loginWithOtpLessAuth = async (req, res) => {
   //   otpless_client_Secret
   // );
   // console.log(userDetail);
+
+  const errors = validationResult(req);
+  const email = req.body.email;
+  const phone_no = req.body.phone;
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const user_detail = await Users.findOne({
+        email: email,
+      });
+
+      if (!user_detail) {
+        console.log("User not found");
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: "User not found!",
+        });
+      }
+
+      let access_token = await signToken(user_detail.role);
+
+      console.log("access_token->", access_token);
+
+      const update_result = await Users.findOneAndUpdate(
+        { email: user_detail.email },
+        { $set: { access_token } },
+        { new: true }
+      ).exec();
+
+      if (!update_result) {
+        console.log("User not updated!");
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: "User not updated!",
+        });
+      }
+
+      user_detail.password = undefined;
+      user_detail.otp = undefined;
+      user_detail.verified = undefined;
+      user_detail.secret = undefined;
+
+      console.log("Successfully logged in", user_detail);
+      res.status(200).json({
+        status: 200,
+        message: "User logged in successfully!",
+        data: user_detail,
+        access_token: access_token,
+      });
+    } catch (error) {
+      console.log("catch");
+      res.status(400).json({
+        status: 400,
+        message: `Something went wrong==> ${error}`,
+        error: error,
+      });
+    }
+  }
 };
 const signupWithOtpLessAuth = async (req, res) => {
   const errors = validationResult(req);
@@ -262,53 +432,54 @@ const signupWithOtpLessAuth = async (req, res) => {
           message: `email already exist:(`,
         });
       } else {
-        const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
-        let otp = (await generateOTP(6)).toString();
-        console.log("otp before->", otp);
+        // const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
+        // let otp = (await generateOTP(6)).toString();
+        // console.log("otp before->", otp);
 
-        let access_token = await signToken("player");
-    
+        // let access_token = await signToken("player");
 
-        let user_json_data = {
-          email: email,
-          phone: phone_no,
-          user_id: user_id,
-          otp: otp,
-          verified: false,
-          access_token: access_token,
-        };
+        // let user_json_data = {
+        //   email: email,
+        //   phone: phone_no,
+        //   user_id: user_id,
+        //   otp: otp,
+        //   verified: false,
+        //   access_token: access_token,
+        // };
 
-        const magicLinkTokens = await otpLessAuthSDK.UserDetail.magicLink(
+        // phoneNumber, email, channel, hash, orderId, expiry, otpLength, clientId, clientSecret);
+
+        const magicLinkTokens = await otpLessAuthSDK.UserDetail.sendOTP(
           `${phone_no}`,
           email,
-          "https://verified-true.com",
-          "WHATSAPP",
+          "SMS,WHATSAPP",
+          "1479812667797",
+          6,
           otpless_client_Id,
-          otpless_client_Secret,
-          456666
+          otpless_client_Secret
         );
         console.log("MagicLink Tokens Details:", magicLinkTokens);
-        if (magicLinkTokens.success) {
-          const new_user_data_save = new Users(user_json_data);
-          console.log(new_user_data_save);
-          await new_user_data_save.save();
-          res.status(201).json({
-            status: 201,
-            success: true,
-            message: `user signup successfully :)`,
-            user_data: new_user_data_save,
-          });
-        }
+        // if (magicLinkTokens.success) {
+        //   // const new_user_data_save = new Users(user_json_data);
+        //   console.log(new_user_data_save);
+        //   // await new_user_data_save.save();
+        //   res.status(201).json({
+        //     status: 201,
+        //     success: true,
+        //     message: `user signup successfully :)`,
+        //     user_data: new_user_data_save,
+        //   });
+        // }
+
+        // res.redirect('http://google.com');
       }
     } catch (err) {
-
-        console.log("err in catch block", err);
-        res.status(400).json({
-          status: 400,
-          success: false,
-          err: `${err}`,
-        });
-      
+      console.log("err in catch block", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
     }
   }
 };
@@ -317,4 +488,6 @@ module.exports = {
   loginWithEmail,
   loginWithOtpLessAuth,
   signupWithOtpLessAuth,
+  sendOtpTwilio,
+  verifyOtpTwilio
 };
