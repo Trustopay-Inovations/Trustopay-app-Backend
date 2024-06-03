@@ -52,6 +52,10 @@ const user_schema = new Schema({
         type: String,
         default: '',
     },
+    user_contract_id:{
+        type:Array,
+        default:[],
+    },
     currency: {
         type: Object,
         default: {

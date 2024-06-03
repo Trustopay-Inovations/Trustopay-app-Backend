@@ -19,7 +19,6 @@ const twilioClient = require('twilio')(twilioAccountSid, twilioAuthToken, {
 });
 const jwt = require("jsonwebtoken");
 const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
-const { title } = require("process");
 // Set the encryption key and initialization vector (IV)
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
