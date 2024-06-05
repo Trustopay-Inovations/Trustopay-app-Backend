@@ -4,7 +4,17 @@ const router = express.Router();
 const {body} = require('express-validator');
 
 const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getAllProjectContractWithRespectTouser} = require('../../controller/contract_controller');
+const { verifyAccessToken } = require('../../middleware/config');
+const { verifyOtpTwilio } = require('../../controller/user_controller');
 
+const verifyOTPTwilioValidation = [
+    body('otp')
+    .notEmpty().withMessage('OTP is required'),
+    body('phone')
+    .notEmpty().withMessage('mobile number is required')
+]
+
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyAccessToken,verifyOtpTwilio)
 //CRUD
 router.post('/create-contract', createContract);
 router.get('/get-contract',getAllContract);

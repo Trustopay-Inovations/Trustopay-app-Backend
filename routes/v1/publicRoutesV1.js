@@ -108,7 +108,7 @@ router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio
 
 //send-otp
 router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
+// router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
 
 //OTPLESS API
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
