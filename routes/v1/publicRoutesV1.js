@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio}  = require("../../controller/user_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/user_controller");
 
 
 const emailLoginValidation = [
@@ -24,11 +24,10 @@ const otpValidation = [
 const verifyOTPTwilioValidation = [
   body('otp')
   .notEmpty().withMessage('OTP is required'),
-  body('phone')
-  .notEmpty().withMessage('phone is required'),
-
 ]
 const signupValidation = [
+    body('phone')
+    .notEmpty().withMessage('mobile no is required'),
     body('username')
     .notEmpty().withMessage('username is required'),
     body('password')
@@ -57,6 +56,12 @@ const signupValidation = [
     .notEmpty().withMessage('phone is required')
   ];
 
+  const emailLoginValidationWithTwilio = [
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('phone')
+    .notEmpty().withMessage('phone is required')
+  ];
   
 const verifyOTPValidation = [
     body('otp')
@@ -96,6 +101,11 @@ const verifyOTPValidation = [
 router.post("/signup", signupValidation,userSignup);
 
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
+
+//send-otp-signup and login through twilio
+router.post('/signup-twilio',signupValidation,userSignupFromTwilio) ;
+router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
+
 //send-otp
 router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
