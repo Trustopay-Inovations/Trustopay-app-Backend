@@ -24,7 +24,7 @@ const otpValidation = [
 const verifyOTPTwilioValidation = [
   body('otp')
   .notEmpty().withMessage('OTP is required'),
-]
+];
 const signupValidation = [
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
