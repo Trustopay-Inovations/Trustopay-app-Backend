@@ -106,7 +106,7 @@ const projectContractCreate = async(req,res) =>{
     }
 };
 
-const getAllProjectContractWithRespectTouser = async(req,res)=>{
+const getAllProjectContractWithRespectToUser = async(req,res)=>{
     const sender = req.params.id;
     const receiver = req.query.receiver;
     let query = {}; // Initialize an empty query object
@@ -147,5 +147,5 @@ getAllContract,
 updateContract,
 deleteContract,
 projectContractCreate,
-getAllProjectContractWithRespectTouser
+getAllProjectContractWithRespectToUser
 }
