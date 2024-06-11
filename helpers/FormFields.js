@@ -70,7 +70,6 @@ const formFields = {
         },
         date:"date"
       },
-    
     ]
   };
 

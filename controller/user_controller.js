@@ -10,13 +10,8 @@ const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
 // const twilio = require("twilio");
-const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
-const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
-const twilio_phone_number = process.env.PHONE_NUMBER;
-const twilio_messaging_service_sid = process.env.TWILIO_MESSAGING_SERVICE_SID;
-const twilioClient = require("twilio")(twilioAccountSid, twilioAuthToken, {
-  lazyLoading: false,
-});
+// const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
+// const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
 const { sendOTPFromTwilio } = require("../helpers/sendOtp");
 const jwt = require("jsonwebtoken");
 // const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
