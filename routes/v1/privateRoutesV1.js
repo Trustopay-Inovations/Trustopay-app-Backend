@@ -3,7 +3,7 @@ const router = express.Router();
 
 const {body} = require('express-validator');
 
-const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getAllProjectContractWithRespectToUser} = require('../../controller/contract_controller');
+const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getAllProjectContractWithRespectToUser, getContractForm} = require('../../controller/contract_controller');
 const { verifyAccessToken } = require('../../middleware/config');
 const { verifyOtpTwilio } = require('../../controller/user_controller');
 
@@ -20,7 +20,6 @@ router.post('/create-contract', createContract);
 router.get('/get-contract',getAllContract);
 router.patch('/update-contract',updateContract);
 router.delete('/delete-contract',deleteContract);
-
 
 router.post('/create-project-contract/:id',projectContractCreate);
 router.get('/get-all-contract-user/:id',getAllProjectContractWithRespectToUser)

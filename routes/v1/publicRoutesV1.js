@@ -3,6 +3,7 @@ const router = express.Router();
 
 const { body } = require("express-validator");
 const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/user_controller");
+const { getContractForm } = require("../../controller/contract_controller");
 
 
 const emailLoginValidation = [
@@ -112,7 +113,9 @@ router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 
 //OTPLESS API
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
-router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth)
+router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
+
+router.get('/form-fields',getContractForm)
 // router.post('/verify-otp',verifyOTPValidation, verifyOTP);
 
 // router.post('/verify-reset-password-code',verifyResetPasswordCodeValidation, verifyResetPasswordCode);

@@ -5,7 +5,8 @@ const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/UserSchema");
 const { Contract } = require("../model/ContractSchema");
 const { validationResult, body } = require("express-validator");
-const {otpVerification} = require('../helpers/otpValidate')
+const {otpVerification} = require('../helpers/otpValidate');
+const {formFields} = require('../helpers/FormFields');
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
@@ -79,6 +80,26 @@ const deleteContract =async (req,res) =>{
     }
 };
 
+const getContractForm = async(req,res) =>{
+    console.log(formFields);
+    try{    
+        res.status(200).json({
+            status:200,
+            success:true,
+            message:"form field fetched successfully",
+            fields:formFields.fields
+        })
+
+    }catch(err){
+        console.log(err);
+        res.status(200).json({
+            status:200,
+            success:false,
+            error:`${err.message}`
+        })
+    }
+}
+
 const projectContractCreate = async(req,res) =>{
 
     const { trade_type, services, project_name, project_amount, project_deadline, receiver } = req.body;
@@ -147,5 +168,6 @@ getAllContract,
 updateContract,
 deleteContract,
 projectContractCreate,
-getAllProjectContractWithRespectToUser
+getAllProjectContractWithRespectToUser,
+getContractForm
 }
