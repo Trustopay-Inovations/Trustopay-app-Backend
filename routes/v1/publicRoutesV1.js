@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/user_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/auth_controller");
 const { getContractForm } = require("../../controller/contract_controller");
 
 
