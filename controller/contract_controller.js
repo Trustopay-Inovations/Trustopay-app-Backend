@@ -128,16 +128,16 @@ const projectContractCreate = async(req,res) =>{
 };
 
 const getAllProjectContractWithRespectToUser = async(req,res)=>{
-    const sender = req.params.id;
+    const sender = req.params.phone;
     const receiver = req.query.receiver;
     let query = {}; // Initialize an empty query object
 
     if (sender) {
-      // Prioritize car ID if provided (specific document retrieval)
+  
       query.sender = sender;
     }
     if (sender && receiver) {
-      // Filter by car_class if car ID is not provided
+   
       query.sender = sender ;
       query.receiver = receiver;
      }

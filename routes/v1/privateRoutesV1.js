@@ -23,7 +23,7 @@ router.patch('/update-contract',updateContract);
 router.delete('/delete-contract',deleteContract);
 
 router.post('/create-project-contract/:id',projectContractCreate);
-router.get('/get-all-contract-user/:id',getAllProjectContractWithRespectToUser);
+router.get('/get-all-contract-user/:phone',getAllProjectContractWithRespectToUser);
 
 //to fetch all the users 
 router.get('/fetch-all-users',fetchAllUsers)

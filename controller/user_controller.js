@@ -1,10 +1,7 @@
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
-const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
-const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/UserSchema");
 const { validationResult, body } = require("express-validator");
-const { otpVerification } = require("../helpers/otpValidate");
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
