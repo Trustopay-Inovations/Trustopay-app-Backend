@@ -35,6 +35,12 @@ const contract_schema = new mongoose.Schema({
    type:Boolean,
    default:false
  },
+ contract_created:{
+   type:Date,
+   default:Date.now,
+   get:(contract_created) => contract_created.getTime(),
+   set:(contract_created) => new Date(contract_created)
+ }
 })
 
 const Contract = mongoose.model('contract',contract_schema);

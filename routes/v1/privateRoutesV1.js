@@ -15,8 +15,9 @@ const verifyOTPTwilioValidation = [
     .notEmpty().withMessage('mobile number is required')
 ]
 
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyAccessToken,verifyOtpTwilio)
-//CRUD
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyAccessToken,verifyOtpTwilio);
+
+//CRUD API's
 router.post('/create-contract', createContract);
 router.get('/get-contract',getAllContract);
 router.patch('/update-contract',updateContract);
