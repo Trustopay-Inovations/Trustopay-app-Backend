@@ -6,7 +6,7 @@ const {body} = require('express-validator');
 const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getAllProjectContractWithRespectToUser, getContractForm} = require('../../controller/contract_controller');
 const { verifyAccessToken } = require('../../middleware/config');
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
-const { fetchAllUsers } = require('../../controller/user_controller');
+const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
 
 const verifyOTPTwilioValidation = [
     body('otp')
@@ -18,15 +18,16 @@ const verifyOTPTwilioValidation = [
 router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyAccessToken,verifyOtpTwilio);
 
 //CRUD API's
-router.post('/create-contract', createContract);
+router.post('/create-contract',verifyAccessToken, createContract);
 router.get('/get-contract',getAllContract);
-router.patch('/update-contract',updateContract);
-router.delete('/delete-contract',deleteContract);
+router.patch('/update-contract',verifyAccessToken,updateContract);
+router.delete('/delete-contract',verifyAccessToken,deleteContract);
 
-router.post('/create-project-contract/:id',projectContractCreate);
-router.get('/get-all-contract-user/:phone',getAllProjectContractWithRespectToUser);
+router.post('/create-project-contract/:id',verifyAccessToken,projectContractCreate);
+router.get('/get-all-contract-user/:phone',verifyAccessToken,getAllProjectContractWithRespectToUser);
 
 //to fetch all the users 
-router.get('/fetch-all-users',fetchAllUsers)
+router.get('/fetch-all-users',verifyAccessToken,fetchAllUsers);
+router.get('/get-user-data/:id',verifyAccessToken,fetchUserData)
 
 module.exports = router;

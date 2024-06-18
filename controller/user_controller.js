@@ -69,8 +69,32 @@ const fetchAllUsers = async(req,res) =>{
             err: `${err}`,
           });
     }
-}   
+}   ;
+
+const fetchUserData = async(req,res)=>{
+    const _id = req.params.id;
+
+    try{
+        Connection(URL);
+        const user_data = await Users.findById({_id},{password:0,access_token:0,otp:0});
+        console.log(user_data);
+        
+        res.status(200).json({
+            status:200,
+            success:true,
+            user_data,
+        });
+    }catch(err){
+        console.log(err);
+        res.status(400).json({
+            status: 400,
+            success: false,
+            err: `${err}`,
+          });
+    }
+}
 
 module.exports = {
-    fetchAllUsers
+    fetchAllUsers,
+    fetchUserData
 }

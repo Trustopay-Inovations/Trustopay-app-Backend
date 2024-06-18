@@ -117,7 +117,7 @@ const verifyOtpTwilio = async (req, res) => {
         return res.status(400).json({
           status: 400,
           success: false,
-          message: `you entered wrong otp:(`,
+          message: `you entered wrong otp or phone number is incorrect:(`,
         });
       }
 
