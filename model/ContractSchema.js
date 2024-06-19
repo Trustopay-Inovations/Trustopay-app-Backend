@@ -17,11 +17,15 @@ const contract_schema = new mongoose.Schema({
     type:Number,
     default:0,
  },
+ project_description:{
+   type:String,
+   default:""
+ },
  project_deadline:{
     type:Date,
-    default:Date.now(),
-    get:(deadline)=>deadline.getTime(),
-    set:(deadline)=> new Date(deadline)
+   //  default:Date.now(),
+    get:(project_deadline)=>project_deadline.getTime(),
+    set:(project_deadline)=> new Date(project_deadline)
  },
  sender:{
    type:String,
@@ -31,16 +35,30 @@ const contract_schema = new mongoose.Schema({
    type:String,
    default:''
  },
- project_status:{
+ project_completed_status:{
    type:Boolean,
    default:false
+ },
+ project_milestone_timeline:{
+   type:Object,
+   default:{
+      payment_made_to_trustopay:false,
+      seller_started_working:false,
+      seller_delivered_project:false,
+      buyer_confirms_delivery:false,
+      payment_released:false
+   }
  },
  contract_created:{
    type:Date,
    default:Date.now,
    get:(contract_created) => contract_created.getTime(),
    set:(contract_created) => new Date(contract_created)
- }
+ },
+  new_project_notify:{
+   type:Boolean,
+   default:true
+ },
 },{versionKey:false})
 
 const Contract = mongoose.model('contract',contract_schema);
