@@ -26,17 +26,17 @@ const verifyOTPTwilioValidation = [
   body('otp')
   .notEmpty().withMessage('OTP is required'),
 ];
-const signupValidation = [
+const signupValidationWithTwilio = [
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
     body('username')
     .notEmpty().withMessage('username is required'),
-    body('password')
-    .notEmpty().withMessage('password is required'),
     body('email')
     .notEmpty().withMessage('email is required'),
     body('email')
     .isEmail().withMessage('email is invalid')
+    // body('password')
+    // .notEmpty().withMessage('password is required'),
   ];
 
   const signupValidationForOtpless = [
@@ -58,10 +58,10 @@ const signupValidation = [
   ];
 
   const emailLoginValidationWithTwilio = [
-    body('email')
-    .notEmpty().withMessage('email is required'),
     body('phone')
-    .notEmpty().withMessage('phone is required')
+    .notEmpty().withMessage('mobile number is required')
+    // body('email')
+    // .notEmpty().withMessage('email is required'),
   ];
   
 const verifyOTPValidation = [
@@ -99,12 +99,12 @@ const verifyOTPValidation = [
   ]
   
 
-router.post("/signup", signupValidation,userSignup);
+// router.post("/signup", signupValidation,userSignup);
 
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
 //send-otp-signup and login through twilio
-router.post('/signup-twilio',signupValidation,userSignupFromTwilio) ;
+router.post('/signup-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
 router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
 
 //send-otp

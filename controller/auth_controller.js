@@ -260,7 +260,7 @@ const userSignupFromTwilio = async (req, res) => {
 };
 const loginWithTwilio = async (req, res) => {
   const errors = validationResult(req);
-  const email = req.body.email;
+  // const email = req.body.email;
   const phone_no = req.body.phone;
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -280,7 +280,6 @@ const loginWithTwilio = async (req, res) => {
       // } else {
       Connection(URL);
       const user_detail = await Users.findOne({
-        email: email,
         phone: phone_no,
       });
 
@@ -317,7 +316,7 @@ const loginWithTwilio = async (req, res) => {
       console.log(send_otp_twilio);
       if (send_otp_twilio) {
         const update_result = await Users.findOneAndUpdate(
-          { email: user_detail.email, phone: phone_no },
+          { phone: phone_no },
           {
             $set: {
               access_token,
