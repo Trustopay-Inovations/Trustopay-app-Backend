@@ -52,327 +52,7 @@ password_schema
   .not()
   .oneOf(["Passw0rd", "Password123"]);
 
-const sendOtpTwilio = async (req, res) => {
-  const errors = validationResult(req);
-  const phone = req.body.phone;
-  const email = req.body.email;
-  console.log(twilioAccountSid, twilioAuthToken);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({
-      message: "Something went wrong!",
-      error: errors,
-    });
-  } else {
-    try {
-      await Connection(URL);
-      let otp = (await generateOTP(6)).toString();
-      console.log("otp before->", otp);
-      const current_date = new Date();
-      await Users.findOneAndUpdate(
-        { phone },
-        { email, otp, otp_expiration: new Date(current_date.getTime()) },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
-      const send_otp_twilio = sendOtpFromTwilio(phone, otp);
-      if (send_otp_twilio) {
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `OTP Sent Successfully:)${otp}`,
-        });
-      } else {
-        return res.status(403).json({
-          status: 400,
-          success: false,
-          message: `OTP not sended :(`,
-        });
-      }
-    } catch (err) {
-      return res.status(400).json({
-        status: 400,
-        success: false,
-        msg: err.message,
-      });
-    }
-  }
-};
-
-//these 3 API's is working and it should be use 
-const verifyOtpTwilio = async (req, res) => {
-  const errors = validationResult(req);
-  const { otp,phone } = req.body;
-  if (!errors.isEmpty()) {
-    res.status(400).json({
-      message: "Something went wrong!",
-      error: errors,
-    });
-  } else {
-    try {
-      await Connection(URL);
-      const user_data = await Users.findOne({
-        phone,
-        otp,
-      });
-      if (!user_data) {
-        return res.status(400).json({
-          status: 400,
-          success: false,
-          message: `you entered wrong otp or phone number is incorrect:(`,
-        });
-      }
-
-      const is_otp_expired = await otpVerification(user_data.otp_expiration);
-
-      if (is_otp_expired) {
-        return res.status(400).json({
-          status: 400,
-          success: false,
-          message: `Your Otp is Expired!`,
-        });
-      }
-      let access_token = await signToken(user_data.role);
-      console.log("access_token->", access_token);
-
-      const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
-      user_data_update.access_token = undefined;
-      return res.status(200).json({
-        status: 200,
-        success: true,
-        message: `OTP verified successfully & User Logged-In successfully:)`,
-        data:user_data_update,
-        access_token
-      });
-    } catch (err) {
-      console.log("err in catch block", err);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        err: `${err}`,
-      });
-    }
-  }
-};
-const userSignupFromTwilio = async (req, res) => {
-  const errors = validationResult(req);
-  const email = req.body.email.toLowerCase();
-  const password = req.body.password;
-  const username = req.body.username;
-  const phone_no = req.body.phone;
-
-  if (!errors.isEmpty()) {
-    res.status(400).json({
-      message: "Something went wrong!",
-      error: errors,
-    });
-  } else {
-    try {
-      if (password_schema.validate(password) != true) {
-        res.status(400).json({
-          status: 400,
-          success: false,
-          message: "Password is Invalid!, Choose Strong Password",
-        });
-      } else {
-        Connection(URL);
-        const exist_user = await Users.findOne({
-          email: email,
-          phone: phone_no,
-        });
-        console.log("exist user", exist_user);
-        if (exist_user) {
-          return res.status(401).json({
-            status: 401,
-            success: false,
-            message: `email or mobile mumber is already registered:(`,
-          });
-        } else {
-          const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
-          let otp = (await generateOTP(6)).toString();
-          console.log("otp before->", otp);
-
-          // console.log("password->", password);
-          let encrypted_password = await bcrypt.hash(password, 10);
-
-          // let access_token = await signToken("personal");
-          // console.log("encrypted_password->", encrypted_password);
-
-          // let user_json_data = {
-          //   email: email,
-          //   username: username,
-          //   password: encrypted_password,
-          //   phone: phone_no,
-          //   user_id: user_id,
-          //   otp: otp,
-          //   verified: false,
-          //   access_token: access_token,
-          // };
-          // const new_user_data_save = new Users(user_json_data);
-          // console.log(new_user_data_save);
-          // await new_user_data_save.save();
-          // res.status(201).json({
-          //   status: 201,
-          //   success: true,
-          //   message: `user signup successfully :)`,
-          //   user_data: new_user_data_save,
-          // });
-
-          const current_date = new Date();
-          const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
-          console.log(send_otp_twilio);
-
-          if (send_otp_twilio) {
-            await Users.findOneAndUpdate(
-              { phone: phone_no, email },
-              {
-                phone: phone_no,
-                email,
-                user_id,
-                password: encrypted_password,
-                username,
-                otp,
-                otp_expiration: new Date(current_date.getTime()),
-              },
-              { upsert: true, setDefaultsOnInsert: true, new: true }
-            );
-            return res.status(200).json({
-              status: 200,
-              success: true,
-              message: `OTP Sent Successfully:)${otp}`,
-            });
-          } else {
-            return res.status(403).json({
-              status: 400,
-              success: false,
-              message: `OTP not sended :(`,
-            });
-          }
-        }
-      }
-    } catch (err) {
-      console.log("err in catch block", err);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        err: `${err}`,
-      });
-    }
-  }
-};
-const loginWithTwilio = async (req, res) => {
-  const errors = validationResult(req);
-  // const email = req.body.email;
-  const phone_no = req.body.phone;
-  if (!errors.isEmpty()) {
-    res.status(400).json({
-      status: 400,
-      message: "Something went wrong!",
-      error: errors,
-    });
-  } else {
-    try {
-      // if (password_schema.validate(password) != true) {
-      //   console.log("password is invalid");
-      //   res.status(400).json({
-      //     status: 400,
-      //     success: false,
-      //     message: "Password is Invalid",
-      //   });
-      // } else {
-      Connection(URL);
-      const user_detail = await Users.findOne({
-        phone: phone_no,
-      });
-
-      if (!user_detail) {
-        console.log("User not found");
-        return res.status(404).json({
-          status: 404,
-          success: false,
-          message: "User not found!",
-        });
-      }
-
-      // const isMatch = await bcrypt.compare(password, user_detail.password);
-
-      // if (!isMatch) {
-      //   console.log("Password is incorrect.");
-      //   return res.status(400).json({
-      //     status: 400,
-      //     success: false,
-      //     message: "Incorrect password!",
-      //   });
-      // }
-
-      // console.log("Password is correct.");
-
-      let otp = (await generateOTP(6)).toString();
-      console.log("otp before->", otp);
-
-      let access_token = await signToken(user_detail.role);
-      console.log("access_token->", access_token);
-
-      const current_date = new Date();
-      const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
-      console.log(send_otp_twilio);
-      if (send_otp_twilio) {
-        const update_result = await Users.findOneAndUpdate(
-          { phone: phone_no },
-          {
-            $set: {
-              access_token,
-              otp,
-              otp_expiration: new Date(current_date.getTime()),
-            },
-          },
-          { new: true, upsert: true, setDefaultsOnInsert: true }
-        ).exec();
-        console.log(update_result);
-        if (!update_result) {
-          console.log("User not updated !");
-          return res.status(400).json({
-            status: 400,
-            success: false,
-            message: "User not updated!",
-          });
-        }
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `OTP Sent Successfully:)${otp}`,
-          access_token:access_token
-        });
-      } else {
-        return res.status(403).json({
-          status: 400,
-          success: false,
-          message: `OTP not sended :(`,
-        });
-      }
-
-      //   user_detail.password = undefined;
-      //   user_detail.otp = undefined;
-      //   user_detail.secret = undefined;
-      //   user_detail.access_token = undefined;
-
-      //   console.log("Successfully logged in", user_detail);
-      //   res.status(200).json({
-      //     status: 200,
-      //     message: "User logged in successfully!",
-      //     data: user_detail,
-      //     access_token: access_token,
-      //   });
-    } catch (error) {
-      console.log("catch");
-      res.status(400).json({
-        status: 400,
-        message: `Something went wrong==> ${error}`,
-        error: error,
-      });
-    }
-  }
-};
-
-//dont use below API when otp is giving
+  //dont use below API when otp is giving
 
 const userSignup = async (req, res) => {
   const errors = validationResult(req);
@@ -535,6 +215,321 @@ const loginWithEmail = async (req, res) => {
           access_token: access_token,
         });
       }
+    } catch (error) {
+      console.log("catch");
+      res.status(400).json({
+        status: 400,
+        message: `Something went wrong==> ${error}`,
+        error: error,
+      });
+    }
+  }
+};
+
+//Use this below API for authorization with OTP
+
+const sendOtpTwilio = async (req, res) => {
+  const errors = validationResult(req);
+  const phone = req.body.phone;
+  const email = req.body.email;
+  console.log(twilioAccountSid, twilioAuthToken);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      await Connection(URL);
+      let otp = (await generateOTP(6)).toString();
+      console.log("otp before->", otp);
+      const current_date = new Date();
+      await Users.findOneAndUpdate(
+        { phone },
+        { email, otp, otp_expiration: new Date(current_date.getTime()) },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+      const send_otp_twilio = sendOtpFromTwilio(phone, otp);
+      if (send_otp_twilio) {
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `OTP Sent Successfully:)${otp}`,
+        });
+      } else {
+        return res.status(403).json({
+          status: 400,
+          success: false,
+          message: `OTP not sended :(`,
+        });
+      }
+    } catch (err) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        msg: err.message,
+      });
+    }
+  }
+};
+
+//these 3 API's is working and it should be use 
+const verifyOtpTwilio = async (req, res) => {
+  const errors = validationResult(req);
+  const { otp,phone } = req.body;
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      await Connection(URL);
+      const user_data = await Users.findOne({
+        phone,
+        otp,
+      });
+      if (!user_data) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: `you entered wrong otp or phone number is incorrect:(`,
+        });
+      }
+
+      const is_otp_expired = await otpVerification(user_data.otp_expiration);
+
+      if (is_otp_expired) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: `Your Otp is Expired!`,
+        });
+      }
+      let access_token = await signToken(user_data.role);
+      console.log("access_token->", access_token);
+
+      const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
+      user_data_update.access_token = undefined;
+      return res.status(200).json({
+        status: 200,
+        success: true,
+        message: `OTP verified successfully & User Logged-In successfully:)`,
+        data:user_data_update,
+        access_token
+      });
+    } catch (err) {
+      console.log("err in catch block", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
+    }
+  }
+};
+const userSignupFromTwilio = async (req, res) => {
+  const errors = validationResult(req);
+  const email = req.body.email.toLowerCase();
+  // const password = req.body.password;
+  const username = req.body.username;
+  const phone_no = req.body.phone;
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+   
+        Connection(URL);
+        const exist_user = await Users.findOne({
+          email: email,
+          phone: phone_no,
+        });
+        console.log("exist user", exist_user);
+        if (exist_user) {
+          return res.status(401).json({
+            status: 401,
+            success: false,
+            message: `email or mobile mumber is already registered:(`,
+          });
+        } else {
+          const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
+          let otp = (await generateOTP(6)).toString();
+          console.log("otp before->", otp);
+
+          // console.log("password->", password);
+          let encrypted_password = await bcrypt.hash(password, 10);
+
+          // let access_token = await signToken("personal");
+          // console.log("encrypted_password->", encrypted_password);
+
+          // let user_json_data = {
+          //   email: email,
+          //   username: username,
+          //   password: encrypted_password,
+          //   phone: phone_no,
+          //   user_id: user_id,
+          //   otp: otp,
+          //   verified: false,
+          //   access_token: access_token,
+          // };
+          // const new_user_data_save = new Users(user_json_data);
+          // console.log(new_user_data_save);
+          // await new_user_data_save.save();
+          // res.status(201).json({
+          //   status: 201,
+          //   success: true,
+          //   message: `user signup successfully :)`,
+          //   user_data: new_user_data_save,
+          // });
+
+          const current_date = new Date();
+          const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
+          console.log(send_otp_twilio);
+
+          if (send_otp_twilio) {
+            await Users.findOneAndUpdate(
+              { phone: phone_no, email },
+              {
+                phone: phone_no,
+                email,
+                user_id,
+                username,
+                otp,
+                otp_expiration: new Date(current_date.getTime()),
+              },
+              { upsert: true, setDefaultsOnInsert: true, new: true }
+            );
+            return res.status(200).json({
+              status: 200,
+              success: true,
+              message: `OTP Sent Successfully:)${otp}`,
+            });
+          } else {
+            return res.status(403).json({
+              status: 400,
+              success: false,
+              message: `OTP not sended :(`,
+            });
+          }
+        }
+      }
+     catch (err) {
+      console.log("err in catch block", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
+    }
+  }
+};
+const loginWithTwilio = async (req, res) => {
+  const errors = validationResult(req);
+  // const email = req.body.email;
+  const phone_no = req.body.phone;
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      // if (password_schema.validate(password) != true) {
+      //   console.log("password is invalid");
+      //   res.status(400).json({
+      //     status: 400,
+      //     success: false,
+      //     message: "Password is Invalid",
+      //   });
+      // } else {
+      Connection(URL);
+      const user_detail = await Users.findOne({
+        phone: phone_no,
+      });
+
+      if (!user_detail) {
+        console.log("User not found");
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: "User not found!",
+        });
+      }
+
+      // const isMatch = await bcrypt.compare(password, user_detail.password);
+
+      // if (!isMatch) {
+      //   console.log("Password is incorrect.");
+      //   return res.status(400).json({
+      //     status: 400,
+      //     success: false,
+      //     message: "Incorrect password!",
+      //   });
+      // }
+
+      // console.log("Password is correct.");
+
+      let otp = (await generateOTP(6)).toString();
+      console.log("otp before->", otp);
+
+      let access_token = await signToken(user_detail.role);
+      console.log("access_token->", access_token);
+
+      const current_date = new Date();
+      const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
+      console.log(send_otp_twilio);
+      if (send_otp_twilio) {
+        const update_result = await Users.findOneAndUpdate(
+          { phone: phone_no },
+          {
+            $set: {
+              access_token,
+              otp,
+              otp_expiration: new Date(current_date.getTime()),
+            },
+          },
+          { new: true, upsert: true, setDefaultsOnInsert: true }
+        ).exec();
+        console.log(update_result);
+        if (!update_result) {
+          console.log("User not updated !");
+          return res.status(400).json({
+            status: 400,
+            success: false,
+            message: "User not updated!",
+          });
+        }
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `OTP Sent Successfully:)${otp}`,
+          access_token:access_token
+        });
+      } else {
+        return res.status(403).json({
+          status: 400,
+          success: false,
+          message: `OTP not sended :(`,
+        });
+      }
+
+      //   user_detail.password = undefined;
+      //   user_detail.otp = undefined;
+      //   user_detail.secret = undefined;
+      //   user_detail.access_token = undefined;
+
+      //   console.log("Successfully logged in", user_detail);
+      //   res.status(200).json({
+      //     status: 200,
+      //     message: "User logged in successfully!",
+      //     data: user_detail,
+      //     access_token: access_token,
+      //   });
     } catch (error) {
       console.log("catch");
       res.status(400).json({
