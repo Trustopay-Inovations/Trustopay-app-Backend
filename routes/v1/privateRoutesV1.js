@@ -8,18 +8,10 @@ const { verifyAccessToken } = require('../../middleware/config');
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
 const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
 
-const verifyOTPTwilioValidation = [
-    body('otp')
-    .notEmpty().withMessage('OTP is required'),
-    body('phone')
-    .notEmpty().withMessage('mobile number is required')
-]
-
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyAccessToken,verifyOtpTwilio);
 
 //CRUD API's
 router.post('/create-contract',verifyAccessToken, createContract);
-router.get('/get-contract',getAllContract);
+router.get('/get-all-contracts',verifyAccessToken,getAllContract);
 router.patch('/update-contract',verifyAccessToken,updateContract);
 router.delete('/delete-contract',verifyAccessToken,deleteContract);
 

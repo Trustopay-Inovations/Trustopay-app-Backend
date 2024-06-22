@@ -345,8 +345,8 @@ const userSignupFromTwilio = async (req, res) => {
    
         Connection(URL);
         const exist_user = await Users.findOne({
-          email: email,
-          phone: phone_no,
+         $or :[ {email},
+          { phone: phone_no}]
         });
         console.log("exist user", exist_user);
         if (exist_user) {
@@ -360,37 +360,11 @@ const userSignupFromTwilio = async (req, res) => {
           let otp = (await generateOTP(6)).toString();
           console.log("otp before->", otp);
 
-          // console.log("password->", password);
-          let encrypted_password = await bcrypt.hash(password, 10);
-
-          // let access_token = await signToken("personal");
-          // console.log("encrypted_password->", encrypted_password);
-
-          // let user_json_data = {
-          //   email: email,
-          //   username: username,
-          //   password: encrypted_password,
-          //   phone: phone_no,
-          //   user_id: user_id,
-          //   otp: otp,
-          //   verified: false,
-          //   access_token: access_token,
-          // };
-          // const new_user_data_save = new Users(user_json_data);
-          // console.log(new_user_data_save);
-          // await new_user_data_save.save();
-          // res.status(201).json({
-          //   status: 201,
-          //   success: true,
-          //   message: `user signup successfully :)`,
-          //   user_data: new_user_data_save,
-          // });
-
           const current_date = new Date();
           const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
-          console.log(send_otp_twilio);
+          console.log("promise from send_otp_twilio-->",send_otp_twilio);
 
-          if (send_otp_twilio) {
+          if (send_otp_twilio.res_success) {
             await Users.findOneAndUpdate(
               { phone: phone_no, email },
               {
@@ -412,7 +386,7 @@ const userSignupFromTwilio = async (req, res) => {
             return res.status(403).json({
               status: 400,
               success: false,
-              message: `OTP not sended :(`,
+              message: `OTP not sended because ${send_otp_twilio.res_msg}(`,
             });
           }
         }
@@ -477,18 +451,18 @@ const loginWithTwilio = async (req, res) => {
       let otp = (await generateOTP(6)).toString();
       console.log("otp before->", otp);
 
-      let access_token = await signToken(user_detail.role);
-      console.log("access_token->", access_token);
+      // let access_token = await signToken(user_detail.role);
+      // console.log("access_token->", access_token);
 
       const current_date = new Date();
       const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
       console.log(send_otp_twilio);
-      if (send_otp_twilio) {
+      if (send_otp_twilio.res_success) {
         const update_result = await Users.findOneAndUpdate(
           { phone: phone_no },
           {
             $set: {
-              access_token,
+              // access_token,
               otp,
               otp_expiration: new Date(current_date.getTime()),
             },
@@ -508,13 +482,13 @@ const loginWithTwilio = async (req, res) => {
           status: 200,
           success: true,
           message: `OTP Sent Successfully:)${otp}`,
-          access_token:access_token
+          // access_token:access_token
         });
       } else {
         return res.status(403).json({
           status: 400,
           success: false,
-          message: `OTP not sended :(`,
+          message: `OTP not sended due to ${send_otp_twilio.res_msg} :(`,
         });
       }
 

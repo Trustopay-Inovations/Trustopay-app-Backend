@@ -20,12 +20,7 @@ const otpValidation = [
     body('phone')
     .notEmpty().withMessage('Mobile number is required'),
   ];
-
-    
-const verifyOTPTwilioValidation = [
-  body('otp')
-  .notEmpty().withMessage('OTP is required'),
-];
+  
 const signupValidationWithTwilio = [
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
@@ -98,6 +93,15 @@ const verifyOTPValidation = [
     .notEmpty().withMessage('password is required'),
   ]
   
+  const verifyOTPTwilioValidation = [
+    body('otp')
+    .notEmpty().withMessage('OTP is required'),
+    body('phone')
+    .notEmpty().withMessage('mobile number is required')
+]
+
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
+
 
 // router.post("/signup", signupValidation,userSignup);
 
