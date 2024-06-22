@@ -20,7 +20,7 @@ const otpValidation = [
     body('phone')
     .notEmpty().withMessage('Mobile number is required'),
   ];
-  
+
 const signupValidationWithTwilio = [
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
@@ -108,7 +108,7 @@ router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
 //send-otp-signup and login through twilio
-router.post('/signup-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
+router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
 router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
 
 //send-otp
