@@ -5,6 +5,7 @@ const {body} = require('express-validator');
 
 const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getAllProjectContractWithRespectToUser,updateProjectContractWithRespectToUser ,getContractForm} = require('../../controller/contract_controller');
 const { verifyAccessToken } = require('../../middleware/config');
+const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
 const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
 
@@ -44,17 +45,17 @@ const updateProjectContractValidation = [
 
 
 //CRUD API's
-router.post('/create-contract',verifyAccessToken, createContract);
-router.get('/get-all-contracts',verifyAccessToken,getAllContract);
-router.patch('/update-contract',verifyAccessToken,updateContract);
-router.delete('/delete-contract',verifyAccessToken,deleteContract);
+router.post('/create-contract',verifyAccessToken,customRole('admin','personal'), createContract);
+router.get('/get-all-contracts',verifyAccessToken,customRole('admin','personal'),getAllContract);
+router.patch('/update-contract',verifyAccessToken,customRole('admin','personal'),updateContract);
+router.delete('/delete-contract',verifyAccessToken,customRole('admin','personal'),deleteContract);
 
-router.post('/create-project-contract/:id',createProjectContractValidation,verifyAccessToken,projectContractCreate);
-router.get('/get-all-contract-user/:phone',verifyAccessToken,getAllProjectContractWithRespectToUser);
-router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,updateProjectContractWithRespectToUser)
+router.post('/create-project-contract/:id',createProjectContractValidation,verifyAccessToken,customRole('admin','personal'),projectContractCreate);
+router.get('/get-all-contract-user/:phone',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUser);
+router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
 
 //to fetch all the users 
-router.get('/fetch-all-users',verifyAccessToken,fetchAllUsers);
-router.get('/get-user-data/:id',verifyAccessToken,fetchUserData)
+router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
+router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData)
 
 module.exports = router;
