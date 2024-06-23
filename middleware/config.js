@@ -11,6 +11,7 @@ const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY
 const key = crypto.randomBytes(32);
 const iv = crypto.randomBytes(16);
 
+
   const signToken=(role)=> {
         return new Promise((resolve, reject) => {
             try {
@@ -108,8 +109,9 @@ const iv = crypto.randomBytes(16);
       if (!authHeader) {
         //return res.status(403).send("A token is required for authentication");
         // reponse.missingTokenResponse(res, "A token is required for authentication")
-        res.send({
-          status: 201,
+        res.status(401).send({
+          status: 401,
+          success:false,
           message: 'A token is required for authentication'
         })
       }
@@ -118,18 +120,20 @@ const iv = crypto.randomBytes(16);
           const bearerToken = authHeader.split(' ')
   
           const token = bearerToken[1]
-  
-          const decoded = jwt.verify(token, process.env.ACCESS_SECRET_KEY)
+          // console.log(token);
+          const decoded = jwt.verify(token, ACCESS_SECRET_KEY)
           console.log('decoded->', decoded)
           return next();
           
           
         } catch (err) {
           //return res.status(401).send("Invalid Token");
-          // reponse.unauthorizedResponse(res, "Token expired or Invalid Token")
-          res.send({
-            status: 201,
-            message: 'Token expired or Invalid Token'
+          // reponse.unauthorizedResponse(res, "Token expired or Invalid Token");
+          console.log("err in verifying access-token",err);
+          res.status(401).send({
+            status: 401,
+            success:false,
+            message: `Token expired or Invalid Token ${err} `
           })
         }
       }

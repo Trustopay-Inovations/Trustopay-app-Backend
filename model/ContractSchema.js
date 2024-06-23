@@ -23,7 +23,7 @@ const contract_schema = new mongoose.Schema({
  },
  project_deadline:{
     type:Date,
-    // default:Date.now(),
+    default:Date.now(),
     get:(project_deadline)=>project_deadline.getTime(),
     set:(project_deadline)=> new Date(project_deadline)
  },

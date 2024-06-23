@@ -431,8 +431,8 @@ const loginWithTwilio = async (req, res) => {
         return res.status(404).json({
           status: 404,
           success: false,
-          message: "User not found!",
-        });
+          message: "user not found! please do signup first :)",
+        }); 
       }
 
       // const isMatch = await bcrypt.compare(password, user_detail.password);

@@ -52,7 +52,7 @@ const user_schema = new Schema({
         type: String,
         default: '',
     },
-    user_contract_id:{
+    user_contracts:{
         type:Array,
         default:[],
     },

@@ -5,8 +5,7 @@ const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/UserSchema");
 const { Contract } = require("../model/ContractSchema");
 const { validationResult, body } = require("express-validator");
-const {otpVerification} = require('../helpers/otpValidate');
-const {formFields} = require('../helpers/FormFields');
+const { formFields } = require("../helpers/FormFields");
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
@@ -17,157 +16,282 @@ const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 
-
-
-const createContract =async (req,res) =>{
-    const { trade_type, services, project_name, project_amount, project_deadline, sender, receiver } = req.body;
-    try{
-        Connection(URL);
-    const contract = new Contract({ trade_type, services, project_name, project_amount, project_deadline, sender, receiver });
+const createContract = async (req, res) => {
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    sender,
+    receiver,
+  } = req.body;
+  try {
+    Connection(URL);
+    const contract = new Contract({
+      trade_type,
+      services,
+      project_name,
+      project_amount,
+      project_deadline,
+      sender,
+      receiver,
+    });
     await contract.save();
-    res.status(201).json({ status:201,success:true, message: 'Contract created successfully' });
-    }catch(err){
-        console.log(err);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        })
-    }
+    res
+      .status(201)
+      .json({
+        status: 201,
+        success: true,
+        message: "Contract created successfully",
+      });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
 };
 
-const getAllContract =async (req,res) =>{
-    try{
-        Connection(URL);
-        const contracts = await Contract.find();
-        res.status(200).json({
-            success:true,
-            status:200,
-            contracts});
-    }catch(err){
-        console.log(err);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        })
-    }
+const getAllContract = async (req, res) => {
+  try {
+    Connection(URL);
+    const contracts = await Contract.find();
+    res.status(200).json({
+      success: true,
+      status: 200,
+      contracts,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
 };
-const updateContract =async (req,res) =>{
-    try{
-        Connection(URL);
-
-    }catch(err){
-        console.log(err);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        })
-    }
+const updateContract = async (req, res) => {
+  try {
+    Connection(URL);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
 };
-const deleteContract =async (req,res) =>{
-    try{
-        Connection(URL);
-
-    }catch(err){
-        console.log(err);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        })
-    }
+const deleteContract = async (req, res) => {
+  try {
+    Connection(URL);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
 };
 
-const getContractForm = async(req,res) =>{
-    console.log(formFields);
-    try{    
-        res.status(200).json({
-            status:200,
-            success:true,
-            message:"form field fetched successfully",
-            fields:formFields.fields
-        })
+const getContractForm = async (req, res) => {
+  // console.log(formFields);
+  try {
+    res.status(200).json({
+      status: 200,
+      success: true,
+      message: "form field fetched successfully",
+      fields: formFields.fields,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(200).json({
+      status: 200,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
 
-    }catch(err){
-        console.log(err);
-        res.status(200).json({
-            status:200,
-            success:false,
-            error:`${err.message}`
-        })
+const projectContractCreate = async (req, res) => {
+  const errors = validationResult(req);
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+  } = req.body;
+  const sender = req.params.id;
+  const project_deadline_in_date_format = new Date(project_deadline);
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status:400,  
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const contract_create = new Contract({
+        trade_type,
+        services,
+        project_name,
+        project_amount,
+        project_deadline: project_deadline_in_date_format,
+        sender,
+        receiver,
+      });
+      const user_contract_create = await contract_create.save();
+      if (user_contract_create) {
+        const { _id } = user_contract_create;
+        let user_contract_obj = { contract_id: _id, receiver_number: receiver };
+        const insert_contract_id = await Users.findByIdAndUpdate(
+          { _id: sender },
+          { $push: { user_contracts: user_contract_obj } },
+          { new: true }
+        );
+        res
+          .status(201)
+          .json({
+            status: 201,
+            success: true,
+            message: "Contract created successfully",
+            data: insert_contract_id,
+          });
+      } else {
+        console.log("contract is not created");
+        res
+          .status(401)
+          .json({
+            status: 401,
+            success: false,
+            message: "Contract not created :(",
+          });
+      }
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
     }
-}
+  }
+};
 
-const projectContractCreate = async(req,res) =>{
+const getAllProjectContractWithRespectToUser = async (req, res) => {
+  const sender = req.params.phone;
+  const receiver = req.query.receiver;
+  let query = {}; // Initialize an empty query object
 
-    const { trade_type, services, project_name, project_amount, project_deadline, receiver } = req.body;
-    const sender = req.params.id;
+  if (sender) {
+    query.sender = sender;
+  }
+  if (sender && receiver) {
+    query.sender = sender;
+    query.receiver = receiver;
+  }
 
-    try{
+  try {
+    Connection(URL);
+    const user_data = await Contract.find(query);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const updateProjectContractWithRespectToUser = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.id;
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+  } = req.body;
+  const update_query = {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+  }
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status:400,  
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+
         Connection(URL);
-        const contract_create = new Contract({ trade_type, services, project_name, project_amount, project_deadline, sender, receiver });
-        const user_contract_create = await contract_create.save();
-        if(user_contract_create){
-            const{_id} = user_contract_create
-            const insert_contract_id = await Users.findByIdAndUpdate({_id:sender},{$push:{user_contract_id:_id.toString()}},{new:true});
-            res.status(201).json({ status:201,success:true, message: 'Contract created successfully',data:insert_contract_id });
+        const exist_contract = await Contract.findById({_id:contract_id});
+        console.log("exist contract", exist_contract);
+        if(!exist_contract){
+            console.log("contract not found or not exist");
+            res.status(401).json({
+                status:401,
+                success:false,
+                message:`contract not exist or not founded`
+            })
         }else{
-            console.log("contract is not created");
-            res.status(401).json({ status:401,success:false, message: 'Contract not created :('});
+            const updated_contract = await Contract.findByIdAndUpdate({_id:contract_id},update_query,{new:true});
+            if(updated_contract){
+                console.log("contract is successfully updated");
+                res.status(201).json({
+                    status:201,
+                    success:true,
+                    message:`contract is successfully updated:)`
+                });
+            }else{
+                console.log("contract not updated");
+            res.status(409).json({
+                status:409,
+                success:false,
+                message:`contract not updated:(`
+            })
+            }
         }
-    }catch(err){
-        console.log(err);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        })
+
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
     }
+  }
 };
-
-const getAllProjectContractWithRespectToUser = async(req,res)=>{
-    const sender = req.params.phone;
-    const receiver = req.query.receiver;
-    let query = {}; // Initialize an empty query object
-
-    if (sender) {
-  
-      query.sender = sender;
-    }
-    if (sender && receiver) {
-   
-      query.sender = sender ;
-      query.receiver = receiver;
-     }
-    
-    try{
-        Connection(URL);
-        const user_data = await Contract.find(query);
-
-        res.status(200).json({
-            status:200,
-            success:true,
-            data:user_data
-        });
-    }catch(err){
-        console.log(err.message);
-        res.status(400).json({
-            status:400,
-            success:false,
-            error:`${err.message}`
-        });
-    }
-}
-
 
 module.exports = {
-createContract,
-getAllContract,
-updateContract,
-deleteContract,
-projectContractCreate,
-getAllProjectContractWithRespectToUser,
-getContractForm
-}
+  createContract,
+  getAllContract,
+  updateContract,
+  deleteContract,
+  projectContractCreate,
+  getAllProjectContractWithRespectToUser,
+  getContractForm,
+  updateProjectContractWithRespectToUser,
+};
