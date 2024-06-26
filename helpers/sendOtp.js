@@ -1,5 +1,3 @@
-
-
 const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
 const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
 const twilio_phone_number = process.env.PHONE_NUMBER;
