@@ -18,7 +18,7 @@ module.exports = {
                     status: 403,
                     success:false,
                     message: 'You are not allowed to use this resourceful api OR access granted :('
-                  })
+                  });
             }
             next()
         }
