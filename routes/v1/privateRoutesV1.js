@@ -50,8 +50,10 @@ router.get('/get-all-contracts',verifyAccessToken,customRole('admin','personal')
 router.patch('/update-contract',verifyAccessToken,customRole('admin','personal'),updateContract);
 router.delete('/delete-contract',verifyAccessToken,customRole('admin','personal'),deleteContract);
 
+// CONTRACT's API's
 router.post('/create-project-contract/:id',createProjectContractValidation,verifyAccessToken,customRole('admin','personal'),projectContractCreate);
 router.get('/get-all-contract-user/:phone',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUser);
+router.get('/get-all-contract-receiver/:')
 router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
 
 //to fetch all the users 

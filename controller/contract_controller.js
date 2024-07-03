@@ -151,12 +151,20 @@ const projectContractCreate = async (req, res) => {
       const user_contract_create = await contract_create.save();
       if (user_contract_create) {
         const { _id } = user_contract_create;
-        let user_contract_obj = { contract_id: _id, receiver_number: receiver };
+
+        //on sender side
+        let user_contract_obj = { contract_id: _id, mutual_person: receiver };
         const insert_contract_id = await Users.findByIdAndUpdate(
           { _id: sender },
           { $push: { user_contracts: user_contract_obj } },
           { new: true }
         );
+        //on receiver side
+        let receiver_contract_obj = { contract_id: _id, mutual_person: sender };
+        const insert_on_receiver = await Users.findByIdAndUpdate(
+          {_id:receiver},
+          {$push: {user_contracts:receiver_contract_obj}}
+        )
         res
           .status(201)
           .json({
@@ -217,6 +225,37 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     });
   }
 };
+const getAllProjectContractWithRespectToReciever = async(req,res) =>{
+  const receiver = req.params.receiver;
+  const sender = req.query.sender;
+  let query = {}; // Initialize an empty query object
+
+  if (sender) {
+    query.sender = sender;
+  }
+  if (sender && receiver) {
+    query.sender = sender;
+    query.receiver = receiver;
+  }
+
+  try {
+    Connection(URL);
+    const user_data = await Contract.find(query);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+}
 const updateProjectContractWithRespectToUser = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.id;

@@ -2,8 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path= require('path');
 const  helmet  = require('helmet');
-require('dotenv').config();
-const port = process.env.PORT;
+// require('dotenv').config();
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8080;
 
@@ -28,5 +27,5 @@ app.use('/api/public/v2',publicRoutesV2);
 app.use('/api/private/v2',privateRoutesV2)
 
 app.listen(PORT,()=>{
-    console.log(`Server is listening at port ${port}`);
+    console.log(`Server is listening at port ${PORT}`);
 })
