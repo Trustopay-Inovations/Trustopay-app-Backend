@@ -194,8 +194,27 @@ const projectContractCreate = async (req, res) => {
   }
 };
 
+const getProjectContractFromParams = async(req,res) =>{
+  const contract_id = req.params.id;
+  try{
+    Connection(URL);
+    const contract_details = await Contract.findById({_id:contract_id});
+    res.status(200).json({
+      status:200,
+      message:"contract fetched successfully",
+      data:contract_details
+    })
+  }catch(err){
+    console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
+  }
+};
 const getAllProjectContractWithRespectToUser = async (req, res) => {
-  const sender = req.params.phone;
+  const sender = req.params.id;
   const receiver = req.query.receiver;
   let query = {}; // Initialize an empty query object
 
@@ -225,28 +244,24 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     });
   }
 };
-const getAllProjectContractWithRespectToReciever = async(req,res) =>{
-  const receiver = req.params.receiver;
-  const sender = req.query.sender;
-  let query = {}; // Initialize an empty query object
+const getAllProjectContractWithRespectToUserFriend = async(req,res) =>{
+    const user_id = req.params.id;
 
-  if (sender) {
-    query.sender = sender;
-  }
-  if (sender && receiver) {
-    query.sender = sender;
-    query.receiver = receiver;
-  }
-
-  try {
+  try{
     Connection(URL);
-    const user_data = await Contract.find(query);
+    const user_data = await Users.findById({_id:user_id});
+    console.log(user_data);
+    const {user_contracts} = user_data;
+    if(user_contracts.length>0){
+      let contract_obj_id = [];
+      for(let i = 0; i<user_contracts.length;i++){
+         contract_obj_id[i].contract_id = user_contracts[0].contract_id;
+      };
 
-    res.status(200).json({
-      status: 200,
-      success: true,
-      data: user_data,
-    });
+    }else{
+      console.log("no contract is there")
+    }
+    
   } catch (err) {
     console.log(err.message);
     res.status(400).json({
@@ -330,7 +345,9 @@ module.exports = {
   updateContract,
   deleteContract,
   projectContractCreate,
+  getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
+  getAllProjectContractWithRespectToUserFriend,
   getContractForm,
   updateProjectContractWithRespectToUser,
 };
