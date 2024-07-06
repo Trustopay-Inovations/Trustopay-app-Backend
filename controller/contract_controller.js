@@ -244,6 +244,37 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     });
   }
 };
+const getAllProjectContractWithRespectToReceiver = async (req, res) => {
+  const receiver = req.params.id;
+  const sender = req.query.sender;
+  let query = {}; // Initialize an empty query object
+
+  if (receiver) {
+    query.receiver = receiver;
+  }
+  if (sender && receiver) {
+    query.receiver = receiver;
+    query.sender = sender;
+  }
+
+  try {
+    Connection(URL);
+    const user_data = await Contract.find(query);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
 const getAllProjectContractWithRespectToUserFriend = async(req,res) =>{
     const user_id = req.params.id;
 
@@ -347,6 +378,7 @@ module.exports = {
   projectContractCreate,
   getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
+  getAllProjectContractWithRespectToReceiver,
   getAllProjectContractWithRespectToUserFriend,
   getContractForm,
   updateProjectContractWithRespectToUser,
