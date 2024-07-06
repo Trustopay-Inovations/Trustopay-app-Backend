@@ -153,18 +153,21 @@ const projectContractCreate = async (req, res) => {
         const { _id } = user_contract_create;
 
         //on sender side
-        let user_contract_obj = { contract_id: _id, mutual_person: receiver };
-        const insert_contract_id = await Users.findByIdAndUpdate(
+        let user_contract_obj = { contract_id: _id, mutual_person: receiver, trade_type};
+        const sender_update =  Users.findByIdAndUpdate(
           { _id: sender },
           { $push: { user_contracts: user_contract_obj } },
           { new: true }
         );
         //on receiver side
-        let receiver_contract_obj = { contract_id: _id, mutual_person: sender };
-        const insert_on_receiver = await Users.findByIdAndUpdate(
+        let receiver_contract_obj = { contract_id: _id, mutual_person: sender, trade_type };
+        const receiver_update = Users.findByIdAndUpdate(
           {_id:receiver},
           {$push: {user_contracts:receiver_contract_obj}}
-        )
+        );
+
+        // Execute both updates in parallel
+        const [insert_contract_id, insert_on_receiver] = await Promise.all([sender_update, receiver_update]);
         res
           .status(201)
           .json({
