@@ -252,7 +252,7 @@ const getAllProjectContractWithRespectToReceiver = async (req, res) => {
   if (receiver) {
     query.receiver = receiver;
   }
-  if (sender && receiver) {
+  if (receiver && sender) {
     query.receiver = receiver;
     query.sender = sender;
   }
