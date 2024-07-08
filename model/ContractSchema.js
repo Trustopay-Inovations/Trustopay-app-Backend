@@ -70,6 +70,7 @@ const contract_schema = new mongoose.Schema(
     project_milestone_timeline: {
       type: Object,
       default: {
+        invitation_accept_by_user:false,
         payment_made_to_trustopay: false,
         seller_started_working: false,
         seller_delivered_project: false,

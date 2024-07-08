@@ -128,7 +128,12 @@ const projectContractCreate = async (req, res) => {
     receiver,
   } = req.body;
   const sender = req.params.id;
+  let buyer;
   const project_deadline_in_date_format = new Date(project_deadline);
+  buyer = sender;
+  if( trade_type.toLowerCase() === "selling"){
+    buyer = receiver;
+  }
 
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -147,6 +152,7 @@ const projectContractCreate = async (req, res) => {
         project_deadline: project_deadline_in_date_format,
         sender,
         receiver,
+        buyer,
       });
       const user_contract_create = await contract_create.save();
       if (user_contract_create) {
@@ -278,33 +284,7 @@ const getAllProjectContractWithRespectToReceiver = async (req, res) => {
     });
   }
 };
-const getAllProjectContractWithRespectToUserFriend = async(req,res) =>{
-    const user_id = req.params.id;
 
-  try{
-    Connection(URL);
-    const user_data = await Users.findById({_id:user_id});
-    console.log(user_data);
-    const {user_contracts} = user_data;
-    if(user_contracts.length>0){
-      let contract_obj_id = [];
-      for(let i = 0; i<user_contracts.length;i++){
-         contract_obj_id[i].contract_id = user_contracts[0].contract_id;
-      };
-
-    }else{
-      console.log("no contract is there")
-    }
-    
-  } catch (err) {
-    console.log(err.message);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err.message}`,
-    });
-  }
-}
 const updateProjectContractWithRespectToUser = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.id;
@@ -382,7 +362,6 @@ module.exports = {
   getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
   getAllProjectContractWithRespectToReceiver,
-  getAllProjectContractWithRespectToUserFriend,
   getContractForm,
   updateProjectContractWithRespectToUser,
 };

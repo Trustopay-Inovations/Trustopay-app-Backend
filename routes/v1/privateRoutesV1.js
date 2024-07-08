@@ -3,7 +3,7 @@ const router = express.Router();
 
 const {body} = require('express-validator');
 
-const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getProjectContractFromParams,getAllProjectContractWithRespectToUser,getAllProjectContractWithRespectToReceiver,updateProjectContractWithRespectToUser ,getContractForm, getAllProjectContractWithRespectToUserFriend} = require('../../controller/contract_controller');
+const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getProjectContractFromParams,getAllProjectContractWithRespectToUser,getAllProjectContractWithRespectToReceiver,updateProjectContractWithRespectToUser ,getContractForm} = require('../../controller/contract_controller');
 const { verifyAccessToken } = require('../../middleware/config');
 const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
@@ -54,11 +54,11 @@ router.delete('/delete-contract',verifyAccessToken,customRole('admin','personal'
 router.post('/create-project-contract/:id',createProjectContractValidation,verifyAccessToken,customRole('admin','personal'),projectContractCreate);
 router.get('/get-all-contract-user/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUser);
 router.get('/get-all-contract-user-receiver/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToReceiver);
-router.get('/get-all-contract-user-friend/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUserFriend)
+// router.get('/get-all-contract-user-friend/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUserFriend)
 router.get('/get-contract-details/:id',verifyAccessToken,customRole('admin','personal'),getProjectContractFromParams)
 router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
 
-//to fetch all the users 
+//USER's API's 
 router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
 router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData)
 
