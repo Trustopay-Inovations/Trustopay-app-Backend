@@ -125,6 +125,7 @@ const projectContractCreate = async (req, res) => {
     project_name,
     project_amount,
     project_deadline,
+    project_description,
     receiver,
   } = req.body;
   const sender = req.params.id;
@@ -144,16 +145,18 @@ const projectContractCreate = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const contract_create = new Contract({
+      const contract_create_query = {
         trade_type,
         services,
         project_name,
         project_amount,
         project_deadline: project_deadline_in_date_format,
+        project_description,
         sender,
         receiver,
         buyer,
-      });
+      }
+      const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
       if (user_contract_create) {
         const { _id } = user_contract_create;
