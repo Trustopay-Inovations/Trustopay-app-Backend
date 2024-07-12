@@ -155,7 +155,7 @@ const projectContractCreate = async (req, res) => {
         sender,
         receiver,
         buyer,
-      }
+      };
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
       if (user_contract_create) {
