@@ -415,10 +415,10 @@ const updateContractAcceptanceStatus = async(req,res) =>{
           "status": true
       });
     }
-    
+
     console.log(contract_acceptance_status);
     Connection(URL);
-    const updatedContract = await Contract.findByIdAndUpdate(contractId,{$set:{contract_acceptance_status}},{ new: true });
+    const updatedContract = await Contract.findByIdAndUpdate(contractId,{$set:{contract_acceptance_status,"project_milestone_timeline.invitation_accept_by_user":true}},{ new: true });
     console.log(updatedContract);
 
     if (!updatedContract) {
