@@ -42,6 +42,10 @@ const updateProjectContractValidation = [
     body('receiver')
     .notEmpty().withMessage('receiver is required'),
 ];
+const updateAcceptanceStatusValidation = [
+    body('action_type')
+    .notEmpty().withMessage('action type is required')
+]
 
 
 //CRUD API's
@@ -57,7 +61,7 @@ router.get('/get-all-contract-user-receiver/:id',verifyAccessToken,customRole('a
 // router.get('/get-all-contract-user-friend/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUserFriend)
 router.get('/get-contract-details/:id',verifyAccessToken,customRole('admin','personal'),getProjectContractFromParams)
 router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
-router.patch('/action-update-contract/:id',verifyAccessToken,customRole('admin','personal'),updateContractAcceptanceStatus)
+router.patch('/action-update-contract/:id',updateAcceptanceStatusValidation,verifyAccessToken,customRole('admin','personal'),updateContractAcceptanceStatus)
 
 //USER's API's 
 router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);

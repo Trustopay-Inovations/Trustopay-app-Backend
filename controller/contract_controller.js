@@ -356,16 +356,23 @@ const updateProjectContractWithRespectToUser = async (req, res) => {
   }
 };
 const updateContractAcceptanceStatus = async(req,res) =>{
+  const errors = validationResult(req)
   const contractId = req.params.id;
-  const acceptAction = req.body.accept_action;
-  const rejectAction = req.body.reject_action;
+  const action_type = req.body.action_type
 
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status:400,  
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else{
   try {
     // Perform update
 
     let contract_acceptance_status = [];
 
-    if (acceptAction) {
+    if (action_type === "ACCEPTED") {
         // updateFields = {
         //     $set: {
         //         "contract_acceptance_status.$[elem].status": true,
@@ -387,7 +394,7 @@ const updateContractAcceptanceStatus = async(req,res) =>{
       })
     }
 
-    if (rejectAction) {
+    if (action_type === "DECLINED") {
         // updateFields = {
         //     $set: {
         //         "contract_acceptance_status.$[elem].status": true,
@@ -408,6 +415,7 @@ const updateContractAcceptanceStatus = async(req,res) =>{
           "status": true
       });
     }
+    
     console.log(contract_acceptance_status);
     Connection(URL);
     const updatedContract = await Contract.findByIdAndUpdate(contractId,{$set:{contract_acceptance_status}},{ new: true });
@@ -427,6 +435,7 @@ const updateContractAcceptanceStatus = async(req,res) =>{
       error: `${err.message}`,
     });
   }
+}
 }
 
 module.exports = {
