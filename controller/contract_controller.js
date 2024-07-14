@@ -355,6 +355,79 @@ const updateProjectContractWithRespectToUser = async (req, res) => {
     }
   }
 };
+const updateContractAcceptanceStatus = async(req,res) =>{
+  const contractId = req.params.id;
+  const acceptAction = req.body.accept_action;
+  const rejectAction = req.body.reject_action;
+
+  try {
+    // Perform update
+
+    let contract_acceptance_status = [];
+
+    if (acceptAction) {
+        // updateFields = {
+        //     $set: {
+        //         "contract_acceptance_status.$[elem].status": true,
+        //         "project_milestone_timeline.invitation_accept_by_user": true
+        //     }
+        // };
+        // updateFields.arrayFilters = [{ "elem.contract_enum_name": "ACCEPTED" }];
+        contract_acceptance_status.push({
+          "contract_enum_name": "PENDING",
+          "status": false
+      },
+      {
+          "contract_enum_name": "ACCEPTED",
+          "status":true
+      },
+      {
+          "contract_enum_name": "DECLINED",
+          "status": false
+      })
+    }
+
+    if (rejectAction) {
+        // updateFields = {
+        //     $set: {
+        //         "contract_acceptance_status.$[elem].status": true,
+        //         "project_milestone_timeline.invitation_accept_by_user": false
+        //     }
+        // };
+        // updateFields.arrayFilters = [{ "elem.contract_enum_name": "DECLINED" }];
+        contract_acceptance_status.push({
+          "contract_enum_name": "PENDING",
+          "status": false
+      },
+      {
+          "contract_enum_name": "ACCEPTED",
+          "status":false
+      },
+      {
+          "contract_enum_name": "DECLINED",
+          "status": true
+      });
+    }
+    console.log(contract_acceptance_status);
+    Connection(URL);
+    const updatedContract = await Contract.findByIdAndUpdate(contractId,{$set:{contract_acceptance_status}},{ new: true });
+    console.log(updatedContract);
+
+    if (!updatedContract) {
+      return res.status(404).json({ message: 'Contract not found' });
+    }
+
+    res.status(201).json({ status:201,message: 'Contract updated successfully', contract: updatedContract });
+
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+}
 
 module.exports = {
   createContract,
@@ -367,4 +440,5 @@ module.exports = {
   getAllProjectContractWithRespectToReceiver,
   getContractForm,
   updateProjectContractWithRespectToUser,
+  updateContractAcceptanceStatus
 };
