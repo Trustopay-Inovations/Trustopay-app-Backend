@@ -88,6 +88,10 @@ const contract_schema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    map_data:{
+      type:Object,
+      default:{}
+    }
   },
   { versionKey: false }
 );
