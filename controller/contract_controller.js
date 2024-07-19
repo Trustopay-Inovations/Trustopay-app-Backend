@@ -127,6 +127,7 @@ const projectContractCreate = async (req, res) => {
     project_deadline,
     project_description,
     receiver,
+    map_data
   } = req.body;
   const sender = req.params.id;
   let buyer;
@@ -155,6 +156,7 @@ const projectContractCreate = async (req, res) => {
         sender,
         receiver,
         buyer,
+        map_data
       };
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
