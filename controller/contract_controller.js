@@ -97,26 +97,6 @@ const deleteContract = async (req, res) => {
     });
   }
 };
-
-const getContractForm = async (req, res) => {
-  // console.log(formFields);
-  try {
-    res.status(200).json({
-      status: 200,
-      success: true,
-      message: "form field fetched successfully",
-      fields: formFields.fields,
-    });
-  } catch (err) {
-    console.log(err);
-    res.status(200).json({
-      status: 200,
-      success: false,
-      error: `${err.message}`,
-    });
-  }
-};
-
 const projectContractCreate = async (req, res) => {
   const errors = validationResult(req);
   const {
