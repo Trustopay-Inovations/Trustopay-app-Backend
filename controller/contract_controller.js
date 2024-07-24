@@ -429,7 +429,6 @@ module.exports = {
   getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
   getAllProjectContractWithRespectToReceiver,
-  getContractForm,
   updateProjectContractWithRespectToUser,
   updateContractAcceptanceStatus
 };

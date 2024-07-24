@@ -2,10 +2,14 @@ const express = require('express');
 const cors = require('cors');
 const path= require('path');
 const  helmet  = require('helmet');
+// const axios = require('axios');
+const fs = require('fs');
+const cron = require('node-cron');
+
 // require('dotenv').config();
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8080;
-
+const {createAndFetchAuthTokenOfSubspace} = require('./controller/auth_controller')
 
 const app = express();
 app.use(express.json());
@@ -25,6 +29,12 @@ app.use('/api/private/v1',privateRoutesV1)
 
 app.use('/api/public/v2',publicRoutesV2);
 app.use('/api/private/v2',privateRoutesV2)
+
+createAndFetchAuthTokenOfSubspace();
+// Schedule token refresh every 12 hours
+cron.schedule('0 0 */12 * *', () => {
+    createAndFetchAuthTokenOfSubspace();
+});
 
 app.listen(PORT,()=>{
     console.log(`Server is listening at port ${PORT}`);

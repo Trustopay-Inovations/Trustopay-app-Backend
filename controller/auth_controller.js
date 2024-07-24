@@ -1,7 +1,14 @@
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
+const axios = require('axios');
+const fs = require('fs');
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
+const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
+const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
+const API_URL = 'https://superflow.run/b2b/createAuthToken';
+const TOKEN_FILE = 'authToken.txt'; // File to store the token
+
 const { Users } = require("../model/UserSchema");
 const { validationResult, body } = require("express-validator");
 const { otpVerification } = require("../helpers/otpValidate");
@@ -683,6 +690,40 @@ const signupWithOtpLessAuth = async (req, res) => {
     }
   }
 };
+
+const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
+
+    try {
+    const response = await axios.post(API_URL, {
+        clientId: SUBSPACE_CLIENT_ID,
+        clientSecret: SUBSPACE_CLIENT_SECRET
+    });
+    // console.log(response);
+    const authToken = response.data.auth_token; // Adjust according to API response structure
+    // console.log(authToken);
+    if (authToken) {
+        // Store the token securely
+        fs.writeFileSync(TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
+        console.log('Auth token updated successfully.');
+    } else {
+        console.error('Failed to retrieve auth token from API.');
+    }
+} catch (error) {
+    console.error('Error fetching auth token:', error.message);
+}
+}
+
+// Function to retrieve the auth token from the file
+const getAuthToken = async(req,res) =>{
+  
+    try {
+        return fs.readFileSync(TOKEN_FILE, 'utf8').trim();
+    } catch (error) {
+        console.error('Error reading auth token file:', error.message);
+        return null;
+    }
+
+}
 module.exports = {
   userSignup,
   loginWithEmail,
@@ -692,4 +733,6 @@ module.exports = {
   verifyOtpTwilio,
   userSignupFromTwilio,
   loginWithTwilio,
+  createAndFetchAuthTokenOfSubspace,
+  getAuthToken
 };

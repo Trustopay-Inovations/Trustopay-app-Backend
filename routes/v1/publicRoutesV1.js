@@ -120,7 +120,6 @@ router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
 router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
 
-router.get('/form-fields',getContractForm);
 router.post('/create-form',createForm);
 router.get('/fetch-form/:service_name',getForm);
 // router.post('/verify-otp',verifyOTPValidation, verifyOTP);

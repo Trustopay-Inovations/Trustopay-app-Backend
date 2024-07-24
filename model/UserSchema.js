@@ -22,7 +22,10 @@ const user_schema = new Schema({
         type: String, //5-6 character long alphanumeric and unique
         default: ''
     },
-
+    kyc_verified:{
+        type:Boolean,
+        default:false
+    },
     otp: {
         type: String,
         default:''
