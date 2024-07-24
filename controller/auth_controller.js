@@ -7,7 +7,7 @@ const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
 const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
 const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE = process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
-const TOKEN_FILE = process.env.TOKEN_FILE; // File to store the token
+const SUBSPACE_TOKEN_FILE = process.env.SUBSPACE_TOKEN_FILE; // File to store the token
 
 const { Users } = require("../model/UserSchema");
 const { validationResult, body } = require("express-validator");
@@ -703,7 +703,7 @@ const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
     // console.log(authToken);
     if (authToken) {
         // Store the token securely
-        fs.writeFileSync(TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
+        fs.writeFileSync(SUBSPACE_TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
         console.log('Auth token updated successfully.');
     } else {
         console.error('Failed to retrieve auth token from API.');
@@ -717,7 +717,7 @@ const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
 const getAuthToken = async(req,res) =>{
   
     try {
-        return fs.readFileSync(TOKEN_FILE, 'utf8').trim();
+        return fs.readFileSync(SUBSPACE_TOKEN_FILE, 'utf8').trim();
     } catch (error) {
         console.error('Error reading auth token file:', error.message);
         return null;
