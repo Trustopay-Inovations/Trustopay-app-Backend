@@ -33,13 +33,13 @@ app.use('/api/private/v2',privateRoutesV2)
 createAndFetchAuthTokenOfSubspace();
 
 // Schedule token refresh every 12 hours
-cron.schedule('0 * * * *', () => {
+cron.schedule('* * * * * *', () => {
     createAndFetchAuthTokenOfSubspace();
     const gg = getAuthToken()
-console.log("get-auth-token",gg);
-});
+console.log("get-auth-token-in cron",gg);
+})
 const gg = getAuthToken();
-console.log("get-auth-token",gg);
+console.log("get-auth-token-in-global",gg);
 app.listen(PORT,()=>{
     console.log(`Server is listening at port ${PORT}`);
 })
