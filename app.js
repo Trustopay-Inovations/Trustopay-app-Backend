@@ -33,7 +33,7 @@ app.use('/api/private/v2',privateRoutesV2)
 createAndFetchAuthTokenOfSubspace();
 
 // Schedule token refresh every 12 hours
-cron.schedule('0 * * * *', () => {
+cron.schedule('* */12 * * *', () => {
     createAndFetchAuthTokenOfSubspace();
     const gg = getAuthToken()
 console.log("get-auth-token-in cron",gg);
