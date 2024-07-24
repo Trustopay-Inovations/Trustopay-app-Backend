@@ -9,7 +9,7 @@ const cron = require('node-cron');
 // require('dotenv').config();
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8080;
-const {createAndFetchAuthTokenOfSubspace} = require('./controller/auth_controller')
+const {createAndFetchAuthTokenOfSubspace,getAuthToken} = require('./controller/auth_controller')
 
 const app = express();
 app.use(express.json());
@@ -35,7 +35,8 @@ createAndFetchAuthTokenOfSubspace();
 cron.schedule('0 0 */12 * *', () => {
     createAndFetchAuthTokenOfSubspace();
 });
-
+const gg = getAuthToken()
+console.log("get-auth-token",gg);
 app.listen(PORT,()=>{
     console.log(`Server is listening at port ${PORT}`);
 })
