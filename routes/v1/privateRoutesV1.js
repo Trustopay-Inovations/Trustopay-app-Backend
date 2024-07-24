@@ -8,6 +8,7 @@ const { verifyAccessToken } = require('../../middleware/config');
 const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
 const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
+const {sendUPIPaymentRequestOfSubspace} = require('../../controller/payment_controller')
 
 const createProjectContractValidation = [
 
@@ -46,6 +47,22 @@ const updateAcceptanceStatusValidation = [
     body('action_type')
     .notEmpty().withMessage('action type is required')
 ]
+const upiPaymentRequestOfSubspaceValidation =[
+    body('phone')
+    .notEmpty().withMessage('phone number is required'),
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('vpa')
+    .notEmpty().withMessage('vpa-id or upi-id is required'),
+    body('pan')
+    .notEmpty().withMessage('pan number is required'),
+    body('purpose')
+    .notEmpty().withMessage('purpose is required'),
+    body('amount')
+    .notEmpty().withMessage('amount is required'),
+    body('metadata')
+    .notEmpty().withMessage('meta-data should required')
+]
 
 
 //CRUD API's
@@ -65,6 +82,7 @@ router.patch('/action-update-contract/:id',updateAcceptanceStatusValidation,veri
 
 //USER's API's 
 router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
-router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData)
+router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData);
+router.post('/upi-payment-request',upiPaymentRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendUPIPaymentRequestOfSubspace)
 
 module.exports = router;

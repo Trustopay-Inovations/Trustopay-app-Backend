@@ -6,8 +6,8 @@ const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
 const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
-const API_URL = 'https://superflow.run/b2b/createAuthToken';
-const TOKEN_FILE = 'authToken.txt'; // File to store the token
+const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE = process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
+const TOKEN_FILE = process.env.TOKEN_FILE; // File to store the token
 
 const { Users } = require("../model/UserSchema");
 const { validationResult, body } = require("express-validator");
@@ -694,7 +694,7 @@ const signupWithOtpLessAuth = async (req, res) => {
 const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
 
     try {
-    const response = await axios.post(API_URL, {
+    const response = await axios.post(API_URL_FOR_CREATE_AUTH_OF_SUBSPACE, {
         clientId: SUBSPACE_CLIENT_ID,
         clientSecret: SUBSPACE_CLIENT_SECRET
     });
