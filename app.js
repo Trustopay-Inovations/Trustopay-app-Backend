@@ -31,11 +31,14 @@ app.use('/api/public/v2',publicRoutesV2);
 app.use('/api/private/v2',privateRoutesV2)
 
 createAndFetchAuthTokenOfSubspace();
+
 // Schedule token refresh every 12 hours
 cron.schedule('0 * * * *', () => {
     createAndFetchAuthTokenOfSubspace();
+    const gg = getAuthToken()
+console.log("get-auth-token",gg);
 });
-const gg = getAuthToken()
+const gg = getAuthToken();
 console.log("get-auth-token",gg);
 app.listen(PORT,()=>{
     console.log(`Server is listening at port ${PORT}`);
