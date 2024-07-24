@@ -38,8 +38,8 @@ cron.schedule('* */12 * * *', async() => {
     // const gg =await getAuthToken()
 // console.log("get-auth-token-in cron",gg);
 })
-const gg = getAuthToken();
-console.log("get-auth-token-in-global",gg);
+// const gg = getAuthToken();
+// console.log("get-auth-token-in-global",gg);
 app.listen(PORT,()=>{
     console.log(`Server is listening at port ${PORT}`);
 })
