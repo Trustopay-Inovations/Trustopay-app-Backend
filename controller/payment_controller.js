@@ -29,18 +29,28 @@ const sendUPIPaymentRequestOfSubspace= async(req,res)=> {
         };
 
         const response = await axios.post(API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE, payload,{headers});
-        if(response.response.status === 400){
-            return res.status(400).json({
-                status:400,
-                message:response.data.message
+        // if(response.response.status === 400){
+        //     return res.status(400).json({
+        //         status:400,
+        //         message:response.data.message
+        //     })
+        // }
+        console.log(response?.data);
+        console.log('Payment request sent successfully:', response?.data);
+        
+        if(response?.status === 200){
+             return res.status(200).json({
+                status:200,
+                success:true,
+                message:`UPI-Payment request send successfully`,
+                data:response.data
             })
         }
-        console.log('Payment request sent successfully:', response.data);
         // return response.data; // Optionally return the response data
     } catch (error) {
-        console.error('Error sending payment request:', error.response.status);
+        console.error('Error sending payment request:', error.response);
         return res.status(400).json({
-            error:`${error.data}`
+            error:`${error}`
         })
         // throw error; // Propagate the error to handle it in the caller function
     }
