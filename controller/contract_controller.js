@@ -418,6 +418,25 @@ const updateContractAcceptanceStatus = async(req,res) =>{
     });
   }
 }
+};
+const updatePaymentDoneToTrustopay = async(req,res) =>{
+  const errors = validationResult(req)
+  const contractId = req.params.id;
+  const action_type = req.body.action_type
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status:400,  
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else{
+    try{
+      
+    }catch(err){
+
+    }
+  }
 }
 
 module.exports = {

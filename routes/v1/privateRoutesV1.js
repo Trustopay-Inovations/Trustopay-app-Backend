@@ -8,7 +8,7 @@ const { verifyAccessToken } = require('../../middleware/config');
 const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
 const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
-const {sendUPIPaymentRequestOfSubspace} = require('../../controller/payment_controller')
+const {sendUPIPaymentRequestOfSubspace, sendBankPayoutRequest} = require('../../controller/payment_controller')
 
 const createProjectContractValidation = [
 
@@ -62,7 +62,40 @@ const upiPaymentRequestOfSubspaceValidation =[
     .notEmpty().withMessage('amount is required'),
     body('metadata')
     .notEmpty().withMessage('meta-data should required')
-]
+];
+const bankPayoutRequestOfSubspaceValidation =[
+    body('phone')
+    .notEmpty().withMessage('phone number is required'),
+    body('email')
+    .notEmpty().withMessage('email is required'),
+    body('bankAccountNumber')
+    .notEmpty().withMessage('bank-account number is required'),
+    body('bankIFSC')
+    .notEmpty().withMessage('bank-IFSC number is required'),
+    body('pan')
+    .notEmpty().withMessage('pan number is required'),
+    body('purpose')
+    .notEmpty().withMessage('purpose is required'),
+    body('amount')
+    .notEmpty().withMessage('amount is required'),
+    body('metadata')
+    .notEmpty().withMessage('meta-data should required')
+];
+const updatePaymentMadeToTrustopayValidation = [
+
+];
+const updateSellerStartedWorkingValidation = [
+
+];
+const updatedSellerDeliveredProjectValidation = [
+
+];
+const updateBuyerConfirmDeliveryValidation = [
+
+];
+const updatePaymentReleasedfromSellerValidation =[
+
+] 
 
 
 //CRUD API's
@@ -79,10 +112,17 @@ router.get('/get-all-contract-user-receiver/:id',verifyAccessToken,customRole('a
 router.get('/get-contract-details/:id',verifyAccessToken,customRole('admin','personal'),getProjectContractFromParams)
 router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
 router.patch('/action-update-contract/:id',updateAcceptanceStatusValidation,verifyAccessToken,customRole('admin','personal'),updateContractAcceptanceStatus)
-
+router.patch('/payment-made-to-trustopay-of-contract/:id',updatePaymentMadeToTrustopayValidation,verifyAccessToken,customRole('admin','personal'),)
+router.patch('/seller-started-working/:id',updateSellerStartedWorkingValidation,verifyAccessToken,customRole('admin','personal'),)
+router.patch('/seller-delivered-project/:id',updatedSellerDeliveredProjectValidation,verifyAccessToken,customRole('admin','personal'),)
+router.patch('/buyer-confirm-delivery/:id',updateBuyerConfirmDeliveryValidation,verifyAccessToken,customRole('admin','personal'),)
+router.patch('/payment-released-from-seller/:id',updatePaymentReleasedfromSellerValidation,verifyAccessToken,customRole('admin','personal'),)
 //USER's API's 
 router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
 router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData);
+
+//****Payment Related API's linked to subspace *****
 router.post('/upi-payment-request',upiPaymentRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendUPIPaymentRequestOfSubspace)
+router.post('/bank-payout-request',bankPayoutRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendBankPayoutRequest)
 
 module.exports = router;
