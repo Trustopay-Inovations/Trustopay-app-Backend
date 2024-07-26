@@ -232,9 +232,14 @@ const sendBankPayoutRequest = async(req,res) =>{
             }
         }
       }
+};
+const webCallBackHook = async(req,res) =>{
+    console.log("req payload",res);
+    console.log("res-status",res);
 }
 
 module.exports = {
     sendUPIPaymentRequestOfSubspace,
-    sendBankPayoutRequest
+    sendBankPayoutRequest,
+    webCallBackHook
 }

@@ -8,7 +8,7 @@ const { verifyAccessToken } = require('../../middleware/config');
 const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
 const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
-const {sendUPIPaymentRequestOfSubspace, sendBankPayoutRequest} = require('../../controller/payment_controller')
+const {sendUPIPaymentRequestOfSubspace, sendBankPayoutRequest, webCallBackHook} = require('../../controller/payment_controller')
 
 const createProjectContractValidation = [
 
@@ -124,5 +124,5 @@ router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal')
 //****Payment Related API's linked to subspace *****
 router.post('/upi-payment-request',upiPaymentRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendUPIPaymentRequestOfSubspace)
 router.post('/bank-payout-request',bankPayoutRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendBankPayoutRequest)
-
+router.post('/web-callback-hook',webCallBackHook)
 module.exports = router;
