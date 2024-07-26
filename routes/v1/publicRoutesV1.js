@@ -5,6 +5,7 @@ const { body } = require("express-validator");
 const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/auth_controller");
 const { getContractForm } = require("../../controller/contract_controller");
 const { createForm, getForm } = require("../../controller/forms_controller");
+const { webCallBackHook } = require("../../controller/payment_controller");
 
 
 const emailLoginValidation = [
@@ -128,5 +129,6 @@ router.get('/fetch-form/:service_name',getForm);
 
 // router.post('/forgot-password',forgotPasswordValidation, newForgotPassword)
 // router.post('/reset-password',resetPasswordValidation, newResetPassword)
+router.post('web-callback-hook',webCallBackHook)
 
 module.exports = router;

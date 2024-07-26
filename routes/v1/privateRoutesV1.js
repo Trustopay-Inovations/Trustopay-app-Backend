@@ -124,5 +124,5 @@ router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal')
 //****Payment Related API's linked to subspace *****
 router.post('/upi-payment-request',upiPaymentRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendUPIPaymentRequestOfSubspace)
 router.post('/bank-payout-request',bankPayoutRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendBankPayoutRequest)
-router.post('/web-callback-hook',webCallBackHook)
+// router.post('/web-callback-hook',webCallBackHook)
 module.exports = router;
