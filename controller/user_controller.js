@@ -18,26 +18,26 @@ const {
   encryptPassword,
 } = require("../middleware/config");
 
-var password_schema = new passwordValidator();
-password_schema
-  .is()
-  .min(8) // Minimum length 8
-  .is()
-  .max(100) // Maximum length 100
-  .has()
-  .uppercase() // Must have uppercase letters
-  .has()
-  .lowercase() // Must have lowercase letters
-  .has()
-  .digits(1) // Must have at least 2 digits
-  .has()
-  .not()
-  .spaces() // Should not have spaces
-  .has()
-  .symbols()
-  .is()
-  .not()
-  .oneOf(["Passw0rd", "Password123"]);
+// var password_schema = new passwordValidator();
+// password_schema
+//   .is()
+//   .min(8) // Minimum length 8
+//   .is()
+//   .max(100) // Maximum length 100
+//   .has()
+//   .uppercase() // Must have uppercase letters
+//   .has()
+//   .lowercase() // Must have lowercase letters
+//   .has()
+//   .digits(1) // Must have at least 2 digits
+//   .has()
+//   .not()
+//   .spaces() // Should not have spaces
+//   .has()
+//   .symbols()
+//   .is()
+//   .not()
+//   .oneOf(["Passw0rd", "Password123"]);
 
 const fetchAllUsers = async (req, res) => {
   const page = parseInt(req.query.page) || 1;
