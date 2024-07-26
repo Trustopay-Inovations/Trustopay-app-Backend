@@ -8,8 +8,8 @@ const Connection = async(URL)=>{
     try{
         mongoose.set('strictQuery', true);
         await mongoose.connect(URL,{
-            useNewUrlParser: true,
-            useUnifiedTopology:true,
+            // useNewUrlParser: true,
+            // useUnifiedTopology:true,
         });
         console.log(`MongoDB Atlas connection is Successful :)`)
 
@@ -20,8 +20,8 @@ const Connection = async(URL)=>{
 const Disconnection = async(URL) =>{
     try{
         await mongoose.disconnect(URL,{
-            useNewUrlParser:true,
-            useUnifiedTopology:true,
+            // useNewUrlParser:true,
+            // useUnifiedTopology:true,
         
         })
         console.log(`MongoDB Atlas disconnection is Successfull :)`);
