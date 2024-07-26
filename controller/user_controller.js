@@ -69,8 +69,47 @@ const fetchAllUsers = async(req,res) =>{
             err: `${err}`,
           });
     }
-}   ;
+};
+const fetchOneUser = async(req,res) =>{
+    const errors = validationResult(req);
+   const phone_number = req.params.phone;
 
+   if (!errors.isEmpty()) {
+    return res.status(400).json({ status:400,message:"Bad request error", errors: errors.array() });
+  }else{
+    try{
+        Connection(URL);
+        
+        const user_data = await Users.findOne({phone:phone_number},{reset_password_bool:0,password:0,secret:0,access_token:0,otp:0,otp_expiration:0});
+;
+        console.log(user_data);
+        
+        if(user_data){
+            res.status(200).json({
+                status:200,
+                success:true,
+                data:user_data,
+            });
+        }else{
+            res.status(404).json({
+                status:404,
+                success:false,
+                message:"user data not found :(",
+            });
+        }
+
+      
+
+    }catch(err){
+        console.log("err in catch block-->",err);
+        res.status(400).json({
+            status: 400,
+            success: false,
+            err: `${err}`,
+          });
+    }
+}
+} 
 const fetchUserData = async(req,res)=>{
     const _id = req.params.id;
 
@@ -96,5 +135,6 @@ const fetchUserData = async(req,res)=>{
 
 module.exports = {
     fetchAllUsers,
-    fetchUserData
+    fetchUserData,
+    fetchOneUser
 }

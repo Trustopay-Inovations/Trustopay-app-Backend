@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
 
-const {body} = require('express-validator');
+const {body,param} = require('express-validator');
 
 const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getProjectContractFromParams,getAllProjectContractWithRespectToUser,getAllProjectContractWithRespectToReceiver,updateProjectContractWithRespectToUser ,getContractForm, updateContractAcceptanceStatus} = require('../../controller/contract_controller');
 const { verifyAccessToken } = require('../../middleware/config');
 const {customRole} = require('../../middleware/users')
 const { verifyOtpTwilio } = require('../../controller/auth_controller');
-const { fetchAllUsers, fetchUserData } = require('../../controller/user_controller');
+const { fetchAllUsers, fetchUserData, fetchOneUser } = require('../../controller/user_controller');
 const {sendUPIPaymentRequestOfSubspace, sendBankPayoutRequest, webCallBackHook} = require('../../controller/payment_controller')
 
 const createProjectContractValidation = [
@@ -95,7 +95,17 @@ const updateBuyerConfirmDeliveryValidation = [
 ];
 const updatePaymentReleasedfromSellerValidation =[
 
-] 
+] ;
+const fetchOneUserValidation = [
+    param('phone') 
+        .notEmpty().withMessage('ID is required')                     
+        .isInt().withMessage('ID must be an integer')
+       ,
+       param('phone')             // Validate the 'phone Number' parameter from the URL
+       .matches(/^\+\d{10,15}$/).withMessage('Phone number must be in international format, e.g., +919123456789')
+       .notEmpty().withMessage('Phone number is required'),
+
+]
 
 
 //CRUD API's
@@ -117,8 +127,10 @@ router.patch('/seller-started-working/:id',updateSellerStartedWorkingValidation,
 router.patch('/seller-delivered-project/:id',updatedSellerDeliveredProjectValidation,verifyAccessToken,customRole('admin','personal'),)
 router.patch('/buyer-confirm-delivery/:id',updateBuyerConfirmDeliveryValidation,verifyAccessToken,customRole('admin','personal'),)
 router.patch('/payment-released-from-seller/:id',updatePaymentReleasedfromSellerValidation,verifyAccessToken,customRole('admin','personal'),)
+
 //USER's API's 
 router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
+router.get('/fetch-one-user/:phone',fetchOneUserValidation,verifyAccessToken,customRole('admin','personal'),fetchOneUser);
 router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData);
 
 //****Payment Related API's linked to subspace *****
