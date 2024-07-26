@@ -129,6 +129,6 @@ router.get('/fetch-form/:service_name',getForm);
 
 // router.post('/forgot-password',forgotPasswordValidation, newForgotPassword)
 // router.post('/reset-password',resetPasswordValidation, newResetPassword)
-router.post('web-callback-hook',webCallBackHook)
+router.post('/web-callback-hook',webCallBackHook)
 
 module.exports = router;
