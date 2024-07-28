@@ -65,6 +65,11 @@ const upiPaymentRequestOfSubspaceValidation = [
   body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
 const bankPayoutRequestOfSubspaceValidation = [
+    param("contract_id")
+    .notEmpty()
+    .withMessage("contract-id is required")
+    .isMongoId()
+    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("phone").notEmpty().withMessage("phone number is required"),
   body("email").notEmpty().withMessage("email is required"),
   body("bankAccountNumber")
@@ -239,7 +244,7 @@ router.patch(
   checkUPIPaymentStatus
 );
 router.post(
-  "/bank-payout-request",
+  "/bank-payout-request/:contract_id",
   bankPayoutRequestOfSubspaceValidation,
   verifyAccessToken,
   customRole("admin", "personal"),
