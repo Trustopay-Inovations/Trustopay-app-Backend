@@ -1,140 +1,249 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-const {body,param} = require('express-validator');
+const { body, param } = require("express-validator");
 
-const {createContract,getAllContract,updateContract,deleteContract,projectContractCreate,getProjectContractFromParams,getAllProjectContractWithRespectToUser,getAllProjectContractWithRespectToReceiver,updateProjectContractWithRespectToUser ,getContractForm, updateContractAcceptanceStatus} = require('../../controller/contract_controller');
-const { verifyAccessToken } = require('../../middleware/config');
-const {customRole} = require('../../middleware/users')
-const { verifyOtpTwilio } = require('../../controller/auth_controller');
-const { fetchAllUsers, fetchUserData, fetchOneUser } = require('../../controller/user_controller');
-const {sendUPIPaymentRequestOfSubspace, sendBankPayoutRequest, webCallBackHook} = require('../../controller/payment_controller')
+const {
+  createContract,
+  getAllContract,
+  updateContract,
+  deleteContract,
+  projectContractCreate,
+  getProjectContractFromParams,
+  getAllProjectContractWithRespectToUser,
+  getAllProjectContractWithRespectToReceiver,
+  updateProjectContractWithRespectToUser,
+  getContractForm,
+  updateContractAcceptanceStatus,
+} = require("../../controller/contract_controller");
+const { verifyAccessToken } = require("../../middleware/config");
+const { customRole } = require("../../middleware/users");
+const { verifyOtpTwilio } = require("../../controller/auth_controller");
+const {
+  fetchAllUsers,
+  fetchUserData,
+  fetchOneUser,
+} = require("../../controller/user_controller");
+const {
+  sendUPIPaymentRequestOfSubspace,
+  sendBankPayoutRequest,
+  webCallBackHook,
+  checkUPIPaymentStatus,
+} = require("../../controller/payment_controller");
 
 const createProjectContractValidation = [
-
-    body('trade_type')
-    .notEmpty().withMessage('trade_type is required'),
-    body('services')
-    .notEmpty().withMessage('services is required'),
-    body('project_name')
-    .notEmpty().withMessage('project_name is required'),
-    body('project_amount')
-    .notEmpty().withMessage('project_amount is required'),
-    body('project_deadline')
-    .notEmpty().withMessage('project_deadline is required'),
-    body('receiver')
-    .notEmpty().withMessage('receiver is required'),
-    
+  body("trade_type").notEmpty().withMessage("trade_type is required"),
+  body("services").notEmpty().withMessage("services is required"),
+  body("project_name").notEmpty().withMessage("project_name is required"),
+  body("project_amount").notEmpty().withMessage("project_amount is required"),
+  body("project_deadline")
+    .notEmpty()
+    .withMessage("project_deadline is required"),
+  body("receiver").notEmpty().withMessage("receiver is required"),
 ];
-const getAllProjectContractValidation = [
-
-];
+const getAllProjectContractValidation = [];
 const updateProjectContractValidation = [
-    body('trade_type')
-    .notEmpty().withMessage('trade_type is required'),
-    body('services')
-    .notEmpty().withMessage('services is required'),
-    body('project_name')
-    .notEmpty().withMessage('project_name is required'),
-    body('project_amount')
-    .notEmpty().withMessage('project_amount is required'),
-    body('project_deadline')
-    .notEmpty().withMessage('project_deadline is required'),
-    body('receiver')
-    .notEmpty().withMessage('receiver is required'),
+  body("trade_type").notEmpty().withMessage("trade_type is required"),
+  body("services").notEmpty().withMessage("services is required"),
+  body("project_name").notEmpty().withMessage("project_name is required"),
+  body("project_amount").notEmpty().withMessage("project_amount is required"),
+  body("project_deadline")
+    .notEmpty()
+    .withMessage("project_deadline is required"),
+  body("receiver").notEmpty().withMessage("receiver is required"),
 ];
 const updateAcceptanceStatusValidation = [
-    body('action_type')
-    .notEmpty().withMessage('action type is required')
-]
-const upiPaymentRequestOfSubspaceValidation =[
-    body('phone')
-    .notEmpty().withMessage('phone number is required'),
-    body('email')
-    .notEmpty().withMessage('email is required'),
-    body('vpa')
-    .notEmpty().withMessage('vpa-id or upi-id is required'),
-    body('pan')
-    .notEmpty().withMessage('pan number is required'),
-    body('purpose')
-    .notEmpty().withMessage('purpose is required'),
-    body('amount')
-    .notEmpty().withMessage('amount is required'),
-    body('metadata')
-    .notEmpty().withMessage('meta-data should required')
+  body("action_type").notEmpty().withMessage("action type is required"),
 ];
-const bankPayoutRequestOfSubspaceValidation =[
-    body('phone')
-    .notEmpty().withMessage('phone number is required'),
-    body('email')
-    .notEmpty().withMessage('email is required'),
-    body('bankAccountNumber')
-    .notEmpty().withMessage('bank-account number is required'),
-    body('bankIFSC')
-    .notEmpty().withMessage('bank-IFSC number is required'),
-    body('pan')
-    .notEmpty().withMessage('pan number is required'),
-    body('purpose')
-    .notEmpty().withMessage('purpose is required'),
-    body('amount')
-    .notEmpty().withMessage('amount is required'),
-    body('metadata')
-    .notEmpty().withMessage('meta-data should required')
+const upiPaymentRequestOfSubspaceValidation = [
+  body("phone").notEmpty().withMessage("phone number is required"),
+  body("email").notEmpty().withMessage("email is required"),
+  body("vpa").notEmpty().withMessage("vpa-id or upi-id is required"),
+  body("pan").notEmpty().withMessage("pan number is required"),
+  body("purpose").notEmpty().withMessage("purpose is required"),
+  body("amount").notEmpty().withMessage("amount is required"),
+  body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
-const updatePaymentMadeToTrustopayValidation = [
-
+const bankPayoutRequestOfSubspaceValidation = [
+  body("phone").notEmpty().withMessage("phone number is required"),
+  body("email").notEmpty().withMessage("email is required"),
+  body("bankAccountNumber")
+    .notEmpty()
+    .withMessage("bank-account number is required"),
+  body("bankIFSC").notEmpty().withMessage("bank-IFSC number is required"),
+  body("pan").notEmpty().withMessage("pan number is required"),
+  body("purpose").notEmpty().withMessage("purpose is required"),
+  body("amount").notEmpty().withMessage("amount is required"),
+  body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
-const updateSellerStartedWorkingValidation = [
-
-];
-const updatedSellerDeliveredProjectValidation = [
-
-];
-const updateBuyerConfirmDeliveryValidation = [
-
-];
-const updatePaymentReleasedfromSellerValidation =[
-
-] ;
+const updatePaymentMadeToTrustopayValidation = [];
+const updateSellerStartedWorkingValidation = [];
+const updatedSellerDeliveredProjectValidation = [];
+const updateBuyerConfirmDeliveryValidation = [];
+const updatePaymentReleasedfromSellerValidation = [];
 const fetchOneUserValidation = [
-    param('phone') 
-        .notEmpty().withMessage('ID is required')                     
-        .isInt().withMessage('ID must be an integer')
-       ,
-       param('phone')             // Validate the 'phone Number' parameter from the URL
-       .matches(/^\+\d{10,15}$/).withMessage('Phone number must be in international format, e.g., +919123456789')
-       .notEmpty().withMessage('Phone number is required'),
-
-]
-
+  param("phone")
+    .notEmpty()
+    .withMessage("ID is required")
+    .isInt()
+    .withMessage("ID must be an integer"),
+  param("phone") // Validate the 'phone Number' parameter from the URL
+    .matches(/^\+\d{10,15}$/)
+    .withMessage(
+      "Phone number must be in international format, e.g., +919123456789"
+    )
+    .notEmpty()
+    .withMessage("Phone number is required"),
+];
+const verifyPaymentStatusValidation = [
+  param("contract_id")
+    .notEmpty()
+    .withMessage("contract-id is required")
+    .isMongoId()
+    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  body("payment_id").notEmpty().withMessage("payment_id is required"),
+];
 
 //CRUD API's
-router.post('/create-contract',verifyAccessToken,customRole('admin','personal'), createContract);
-router.get('/get-all-contracts',verifyAccessToken,customRole('admin','personal'),getAllContract);
-router.patch('/update-contract',verifyAccessToken,customRole('admin','personal'),updateContract);
-router.delete('/delete-contract',verifyAccessToken,customRole('admin','personal'),deleteContract);
+router.post(
+  "/create-contract",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  createContract
+);
+router.get(
+  "/get-all-contracts",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getAllContract
+);
+router.patch(
+  "/update-contract",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateContract
+);
+router.delete(
+  "/delete-contract",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  deleteContract
+);
 
 // CONTRACT's API's
-router.post('/create-project-contract/:id',createProjectContractValidation,verifyAccessToken,customRole('admin','personal'),projectContractCreate);
-router.get('/get-all-contract-user/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUser);
-router.get('/get-all-contract-user-receiver/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToReceiver);
+router.post(
+  "/create-project-contract/:id",
+  createProjectContractValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  projectContractCreate
+);
+router.get(
+  "/get-all-contract-user/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getAllProjectContractWithRespectToUser
+);
+router.get(
+  "/get-all-contract-user-receiver/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getAllProjectContractWithRespectToReceiver
+);
 // router.get('/get-all-contract-user-friend/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUserFriend)
-router.get('/get-contract-details/:id',verifyAccessToken,customRole('admin','personal'),getProjectContractFromParams)
-router.patch('/update-contract-user/:id',updateProjectContractValidation,verifyAccessToken,customRole('admin','personal'),updateProjectContractWithRespectToUser)
-router.patch('/action-update-contract/:id',updateAcceptanceStatusValidation,verifyAccessToken,customRole('admin','personal'),updateContractAcceptanceStatus)
-router.patch('/payment-made-to-trustopay-of-contract/:id',updatePaymentMadeToTrustopayValidation,verifyAccessToken,customRole('admin','personal'),)
-router.patch('/seller-started-working/:id',updateSellerStartedWorkingValidation,verifyAccessToken,customRole('admin','personal'),)
-router.patch('/seller-delivered-project/:id',updatedSellerDeliveredProjectValidation,verifyAccessToken,customRole('admin','personal'),)
-router.patch('/buyer-confirm-delivery/:id',updateBuyerConfirmDeliveryValidation,verifyAccessToken,customRole('admin','personal'),)
-router.patch('/payment-released-from-seller/:id',updatePaymentReleasedfromSellerValidation,verifyAccessToken,customRole('admin','personal'),)
+router.get(
+  "/get-contract-details/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getProjectContractFromParams
+);
+router.patch(
+  "/update-contract-user/:id",
+  updateProjectContractValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateProjectContractWithRespectToUser
+);
+router.patch(
+  "/action-update-contract/:id",
+  updateAcceptanceStatusValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateContractAcceptanceStatus
+);
+router.patch(
+  "/payment-made-to-trustopay-of-contract/:id",
+  updatePaymentMadeToTrustopayValidation,
+  verifyAccessToken,
+  customRole("admin", "personal")
+);
+router.patch(
+  "/seller-started-working/:id",
+  updateSellerStartedWorkingValidation,
+  verifyAccessToken,
+  customRole("admin", "personal")
+);
+router.patch(
+  "/seller-delivered-project/:id",
+  updatedSellerDeliveredProjectValidation,
+  verifyAccessToken,
+  customRole("admin", "personal")
+);
+router.patch(
+  "/buyer-confirm-delivery/:id",
+  updateBuyerConfirmDeliveryValidation,
+  verifyAccessToken,
+  customRole("admin", "personal")
+);
+router.patch(
+  "/payment-released-from-seller/:id",
+  updatePaymentReleasedfromSellerValidation,
+  verifyAccessToken,
+  customRole("admin", "personal")
+);
 
-//USER's API's 
-router.get('/fetch-all-users',verifyAccessToken,customRole('admin','personal'),fetchAllUsers);
-router.get('/fetch-one-user/:phone',fetchOneUserValidation,verifyAccessToken,customRole('admin','personal'),fetchOneUser);
-router.get('/get-user-data/:id',verifyAccessToken,customRole('admin','personal'),fetchUserData);
+//USER's API's
+router.get(
+  "/fetch-all-users",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  fetchAllUsers
+);
+router.get(
+  "/fetch-one-user/:phone",
+  fetchOneUserValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  fetchOneUser
+);
+router.get(
+  "/get-user-data/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  fetchUserData
+);
 
 //****Payment Related API's linked to subspace *****
-router.post('/upi-payment-request',upiPaymentRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendUPIPaymentRequestOfSubspace)
-router.post('/bank-payout-request',bankPayoutRequestOfSubspaceValidation,verifyAccessToken,customRole('admin','personal'),sendBankPayoutRequest)
+router.post(
+  "/upi-payment-request/:contract_id",
+  upiPaymentRequestOfSubspaceValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  sendUPIPaymentRequestOfSubspace
+);
+router.patch(
+  "/check-payment-status/:contract_id",
+  verifyPaymentStatusValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  checkUPIPaymentStatus
+);
+router.post(
+  "/bank-payout-request",
+  bankPayoutRequestOfSubspaceValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  sendBankPayoutRequest
+);
 // router.post('/web-callback-hook',webCallBackHook)
 module.exports = router;

@@ -38,13 +38,11 @@ const createContract = async (req, res) => {
       receiver,
     });
     await contract.save();
-    res
-      .status(201)
-      .json({
-        status: 201,
-        success: true,
-        message: "Contract created successfully",
-      });
+    res.status(201).json({
+      status: 201,
+      success: true,
+      message: "Contract created successfully",
+    });
   } catch (err) {
     console.log(err);
     res.status(400).json({
@@ -107,19 +105,19 @@ const projectContractCreate = async (req, res) => {
     project_deadline,
     project_description,
     receiver,
-    map_data
+    map_data,
   } = req.body;
   const sender = req.params.id;
   let buyer;
   const project_deadline_in_date_format = new Date(project_deadline);
   buyer = sender;
-  if( trade_type.toLowerCase() === "selling"){
+  if (trade_type.toLowerCase() === "selling") {
     buyer = receiver;
   }
 
   if (!errors.isEmpty()) {
     res.status(400).json({
-      status:400,  
+      status: 400,
       message: "Something went wrong!",
       error: errors,
     });
@@ -136,7 +134,7 @@ const projectContractCreate = async (req, res) => {
         sender,
         receiver,
         buyer,
-        map_data
+        map_data,
       };
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
@@ -144,38 +142,45 @@ const projectContractCreate = async (req, res) => {
         const { _id } = user_contract_create;
 
         //on sender side
-        let user_contract_obj = { contract_id: _id, mutual_person: receiver, trade_type};
-        const sender_update =  Users.findByIdAndUpdate(
+        let user_contract_obj = {
+          contract_id: _id,
+          mutual_person: receiver,
+          trade_type,
+        };
+        const sender_update = Users.findByIdAndUpdate(
           { _id: sender },
           { $push: { user_contracts: user_contract_obj } },
           { new: true }
         );
         //on receiver side
-        let receiver_contract_obj = { contract_id: _id, mutual_person: sender, trade_type };
+        let receiver_contract_obj = {
+          contract_id: _id,
+          mutual_person: sender,
+          trade_type,
+        };
         const receiver_update = Users.findByIdAndUpdate(
-          {_id:receiver},
-          {$push: {user_contracts:receiver_contract_obj}}
+          { _id: receiver },
+          { $push: { user_contracts: receiver_contract_obj } }
         );
 
         // Execute both updates in parallel
-        const [insert_contract_id, insert_on_receiver] = await Promise.all([sender_update, receiver_update]);
-        res
-          .status(201)
-          .json({
-            status: 201,
-            success: true,
-            message: "Contract created successfully",
-            data: insert_contract_id,
-          });
+        const [insert_contract_id, insert_on_receiver] = await Promise.all([
+          sender_update,
+          receiver_update,
+        ]);
+        res.status(201).json({
+          status: 201,
+          success: true,
+          message: "Contract created successfully",
+          data: insert_contract_id,
+        });
       } else {
         console.log("contract is not created");
-        res
-          .status(401)
-          .json({
-            status: 401,
-            success: false,
-            message: "Contract not created :(",
-          });
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: "Contract not created :(",
+        });
       }
     } catch (err) {
       console.log(err);
@@ -188,23 +193,23 @@ const projectContractCreate = async (req, res) => {
   }
 };
 
-const getProjectContractFromParams = async(req,res) =>{
+const getProjectContractFromParams = async (req, res) => {
   const contract_id = req.params.id;
-  try{
+  try {
     Connection(URL);
-    const contract_details = await Contract.findById({_id:contract_id});
+    const contract_details = await Contract.findById({ _id: contract_id });
     res.status(200).json({
-      status:200,
-      message:"contract fetched successfully",
-      data:contract_details
-    })
-  }catch(err){
+      status: 200,
+      message: "contract fetched successfully",
+      data: contract_details,
+    });
+  } catch (err) {
     console.log(err);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        error: `${err.message}`,
-      });
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
   }
 };
 const getAllProjectContractWithRespectToUser = async (req, res) => {
@@ -288,45 +293,47 @@ const updateProjectContractWithRespectToUser = async (req, res) => {
     project_amount,
     project_deadline,
     receiver,
-  }
+  };
   if (!errors.isEmpty()) {
     res.status(400).json({
-      status:400,  
+      status: 400,
       message: "Something went wrong!",
       error: errors,
     });
   } else {
     try {
-
-        Connection(URL);
-        const exist_contract = await Contract.findById({_id:contract_id});
-        console.log("exist contract", exist_contract);
-        if(!exist_contract){
-            console.log("contract not found or not exist");
-            res.status(401).json({
-                status:401,
-                success:false,
-                message:`contract not exist or not founded`
-            })
-        }else{
-            const updated_contract = await Contract.findByIdAndUpdate({_id:contract_id},update_query,{new:true});
-            if(updated_contract){
-                console.log("contract is successfully updated");
-                res.status(201).json({
-                    status:201,
-                    success:true,
-                    message:`contract is successfully updated:)`
-                });
-            }else{
-                console.log("contract not updated");
-            res.status(409).json({
-                status:409,
-                success:false,
-                message:`contract not updated:(`
-            })
-            }
+      Connection(URL);
+      const exist_contract = await Contract.findById({ _id: contract_id });
+      console.log("exist contract", exist_contract);
+      if (!exist_contract) {
+        console.log("contract not found or not exist");
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: `contract not exist or not founded`,
+        });
+      } else {
+        const updated_contract = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          update_query,
+          { new: true }
+        );
+        if (updated_contract) {
+          console.log("contract is successfully updated");
+          res.status(201).json({
+            status: 201,
+            success: true,
+            message: `contract is successfully updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
         }
-
+      }
     } catch (err) {
       console.log("error in catch -->", err.message);
       res.status(400).json({
@@ -337,24 +344,24 @@ const updateProjectContractWithRespectToUser = async (req, res) => {
     }
   }
 };
-const updateContractAcceptanceStatus = async(req,res) =>{
-  const errors = validationResult(req)
+const updateContractAcceptanceStatus = async (req, res) => {
+  const errors = validationResult(req);
   const contractId = req.params.id;
-  const action_type = req.body.action_type
+  const action_type = req.body.action_type;
 
   if (!errors.isEmpty()) {
     res.status(400).json({
-      status:400,  
+      status: 400,
       message: "Something went wrong!",
       error: errors,
     });
-  } else{
-  try {
-    // Perform update
+  } else {
+    try {
+      // Perform update
 
-    let contract_acceptance_status = [];
+      let contract_acceptance_status = [];
 
-    if (action_type === "ACCEPTED") {
+      if (action_type === "ACCEPTED") {
         // updateFields = {
         //     $set: {
         //         "contract_acceptance_status.$[elem].status": true,
@@ -362,21 +369,23 @@ const updateContractAcceptanceStatus = async(req,res) =>{
         //     }
         // };
         // updateFields.arrayFilters = [{ "elem.contract_enum_name": "ACCEPTED" }];
-        contract_acceptance_status.push({
-          "contract_enum_name": "PENDING",
-          "status": false
-      },
-      {
-          "contract_enum_name": "ACCEPTED",
-          "status":true
-      },
-      {
-          "contract_enum_name": "DECLINED",
-          "status": false
-      })
-    }
+        contract_acceptance_status.push(
+          {
+            contract_enum_name: "PENDING",
+            status: false,
+          },
+          {
+            contract_enum_name: "ACCEPTED",
+            status: true,
+          },
+          {
+            contract_enum_name: "DECLINED",
+            status: false,
+          }
+        );
+      }
 
-    if (action_type === "DECLINED") {
+      if (action_type === "DECLINED") {
         // updateFields = {
         //     $set: {
         //         "contract_acceptance_status.$[elem].status": true,
@@ -384,60 +393,87 @@ const updateContractAcceptanceStatus = async(req,res) =>{
         //     }
         // };
         // updateFields.arrayFilters = [{ "elem.contract_enum_name": "DECLINED" }];
-        contract_acceptance_status.push({
-          "contract_enum_name": "PENDING",
-          "status": false
-      },
-      {
-          "contract_enum_name": "ACCEPTED",
-          "status":false
-      },
-      {
-          "contract_enum_name": "DECLINED",
-          "status": true
+        contract_acceptance_status.push(
+          {
+            contract_enum_name: "PENDING",
+            status: false,
+          },
+          {
+            contract_enum_name: "ACCEPTED",
+            status: false,
+          },
+          {
+            contract_enum_name: "DECLINED",
+            status: true,
+          }
+        );
+      }
+
+      // console.log(contract_acceptance_status);
+
+      // const updatedContract = await Contract.updateOne(
+      //   {
+      //     _id: contract_id,
+      //     contract_acceptance_status: {
+      //       $elemMatch: { contract_enum_name: action_type },
+      //     },
+      //   },
+      //   {
+      //     $set: {
+      //       "contract_acceptance_status.$.status": true,
+      //       "project_milestone_timeline.invitation_accept_by_user": true,
+      //     },
+      //   },
+      //   { new: true }
+
+      Connection(URL);
+      const updatedContract = await Contract.findByIdAndUpdate(
+        contractId,
+        {
+          $set: {
+            contract_acceptance_status,
+            "project_milestone_timeline.invitation_accept_by_user": true,
+          },
+        },
+        { new: true }
+      );
+      console.log(updatedContract);
+
+      if (!updatedContract) {
+        return res.status(404).json({ message: "Contract not found" });
+      }
+
+      res.status(201).json({
+        status: 201,
+        message: "Contract updated successfully",
+        contract: updatedContract,
+      });
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
       });
     }
-
-    console.log(contract_acceptance_status);
-    Connection(URL);
-    const updatedContract = await Contract.findByIdAndUpdate(contractId,{$set:{contract_acceptance_status,"project_milestone_timeline.invitation_accept_by_user":true}},{ new: true });
-    console.log(updatedContract);
-
-    if (!updatedContract) {
-      return res.status(404).json({ message: 'Contract not found' });
-    }
-
-    res.status(201).json({ status:201,message: 'Contract updated successfully', contract: updatedContract });
-
-  } catch (err) {
-    console.log(err);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err.message}`,
-    });
   }
-}
 };
-const updatePaymentDoneToTrustopay = async(req,res) =>{
-  const errors = validationResult(req)
+const updatePaymentDoneToTrustopay = async (req, res) => {
+  const errors = validationResult(req);
   const contractId = req.params.id;
-  const action_type = req.body.action_type
+  const action_type = req.body.action_type;
 
   if (!errors.isEmpty()) {
     res.status(400).json({
-      status:400,  
+      status: 400,
       message: "Something went wrong!",
       error: errors,
     });
-  } else{
-    try{
-      
-    }catch(err){
-
-    }
+  } else {
+    try {
+    } catch (err) {}
   }
-}
+};
 
 module.exports = {
   createContract,
@@ -449,5 +485,5 @@ module.exports = {
   getAllProjectContractWithRespectToUser,
   getAllProjectContractWithRespectToReceiver,
   updateProjectContractWithRespectToUser,
-  updateContractAcceptanceStatus
+  updateContractAcceptanceStatus,
 };
