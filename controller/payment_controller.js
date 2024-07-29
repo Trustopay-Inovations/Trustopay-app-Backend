@@ -23,15 +23,11 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const contract_id = req.params.contract_id;
 
   const { phone, email, vpa, pan, purpose, amount, metadata } = req.body;
-  console.log("amnt in rs", amount);
+
   const new_amount_after_trustopay_commision =
     payingCommisionToTrustopay(amount);
   console.log("amt after commision", new_amount_after_trustopay_commision);
 
-  const converted_currency_amount = convertRupeesToPaise(
-    new_amount_after_trustopay_commision
-  );
-  console.log("convert to paise", converted_currency_amount);
   metadata.contract_id = contract_id;
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -49,7 +45,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         vpa,
         pan,
         purpose,
-        amount: converted_currency_amount,
+        amount: new_amount_after_trustopay_commision,
         metadata,
       };
       const get_auth_token_of_subspace = await getAuthToken();
@@ -182,50 +178,73 @@ const checkUPIPaymentStatus = async (req, res) => {
     });
   } else {
     try {
-      const payload = {
-        paymentId: payment_id,
-      };
-      const get_auth_token_of_subspace = await getAuthToken();
-      console.log(payload);
-      const headers = {
-        Authorization: `Bearer ${get_auth_token_of_subspace}`,
-        "Content-Type": "application/json",
-      };
-
-      const response = await axios.post(
-        API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
-        payload,
-        { headers }
-      );
-
-      console.log("axios response status-->", response?.status);
-      if (response?.status === 200) {
-        console.log("Payment made successfully:", response?.data);
-
-        Connection(URL);
-        const update_contract_payments_status = await Contract.updateOne(
-          {
-            _id: contract_id,
-            payments_to_trustopay: { $elemMatch: { payment_id } },
-          },
-          {
-            $set: {
-              "payments_to_trustopay.$.payment_done_status": pay_status,
-              "project_milestone_timeline.payment_made_to_trustopay":
-                pay_status,
-            },
-          },
-          { new: true }
+      Connection(URL);
+      const {payments_to_trustopay} = await Contract.findById({_id:contract_id});
+      // const  = payment_id_from_contract;
+      const payment_id_found = payments_to_trustopay.find((payment)=>payment?.payment_id === payment_id);
+      
+      if(payment_id_found !== undefined && payment_id_found?.payment_id === payment_id){
+        const payload = {
+          paymentId: payment_id,
+        };
+        const get_auth_token_of_subspace = await getAuthToken();
+    
+        const headers = {
+          Authorization: `Bearer ${get_auth_token_of_subspace}`,
+          "Content-Type": "application/json",
+        };
+  
+        const response = await axios.post(
+          API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+          payload,
+          { headers }
         );
-        // console.log(update_contract_payments_status);
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `Payment Successfull :)`,
-          data: response.data,
+  
+        console.log("axios response status-->", response?.status);
+        if (response?.status === 200 && response?.data.status==="SUCCESS" ) {
+          console.log("Payment made successfully:");
+  
+            const update_contract_payments_status = await Contract.updateOne(
+              {
+                _id: contract_id,
+                payments_to_trustopay: { $elemMatch: { payment_id } },
+              },
+              {
+                $set: {
+                  "payments_to_trustopay.$.payment_done_status": pay_status,
+                  "project_milestone_timeline.payment_made_to_trustopay":
+                    pay_status,
+                },
+              },
+              { new: true }
+            );
+  
+          
+          // console.log(update_contract_payments_status);
+          return res.status(200).json({
+            status: 200,
+            success: true,
+            message: `Payment Successfull :)`,
+            data: response.data,
+          });
+          // console.log(update_contract_payments_status);
+        }else {
+       console.log("payment is pending :(");
+          return res.status(200).json({
+            status: 200,
+            success: "PENDING",
+            message: "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!",
+            data: response.data,
+          });
+        }
+      }else{
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: `No payment record was found for the provided contract ID. Please verify the contract ID and try again. If you need assistance, feel free to reach out :).`,
         });
-        // console.log(update_contract_payments_status);
       }
+ 
     } catch (error) {
       if (error.response) {
         // The request was made and the server responded with a status code
@@ -319,11 +338,7 @@ const sendBankPayoutRequest = async (req, res) => {
   metadata.contract_id = contract_id;
   const new_amount_after_trustopay_commision =
     payoutCommisionFromTrustopay(amount);
-  const converted_currency_amount = convertRupeesToPaise(
-    new_amount_after_trustopay_commision
-  );
-  console.log("amt convert to paise", converted_currency_amount);
-
+ 
   // console.log(new_amount_after_trustopay_commision);
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -361,7 +376,7 @@ const sendBankPayoutRequest = async (req, res) => {
           bankIFSC,
           pan,
           purpose,
-          amount: converted_currency_amount,
+          amount: new_amount_after_trustopay_commision,
           metadata,
         };
         const get_auth_token_of_subspace = await getAuthToken();
