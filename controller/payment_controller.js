@@ -3,7 +3,7 @@ const {
   payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
-const { convertRupeesToPaise } = require("../helpers/ConvertCurrency");
+// const { convertRupeesToPaise } = require("../helpers/ConvertCurrency");
 const axios = require("axios");
 const { validationResult, body } = require("express-validator");
 const { Contract } = require("../model/ContractSchema");
@@ -22,11 +22,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
 
-  const { phone, email, vpa, pan, purpose, amount, metadata } = req.body;
-
-  const new_amount_after_trustopay_commision =
-    payingCommisionToTrustopay(amount);
-  console.log("amt after commision", new_amount_after_trustopay_commision);
+  const { phone, email, vpa, pan, purpose, metadata } = req.body;
 
   metadata.contract_id = contract_id;
   if (!errors.isEmpty()) {
@@ -39,6 +35,12 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
     let payment_object_update = {};
 
     try {
+      Connection(URL);
+      const { project_amount } = await Contract.findById({ _id: contract_id });
+      const new_amount_after_trustopay_commision =
+        payingCommisionToTrustopay(project_amount);
+      console.log("amt after commision", new_amount_after_trustopay_commision);
+
       const payload = {
         phone,
         email,
@@ -70,8 +72,6 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
       console.log("Payment request sent successfully:", response?.data);
 
       if (response?.status === 200) {
-        Connection(URL);
-
         payment_object_update.payment_id = response.data.paymentId;
         payment_object_update.payment_done_status = false;
 
@@ -179,47 +179,53 @@ const checkUPIPaymentStatus = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const {payments_to_trustopay} = await Contract.findById({_id:contract_id});
+      const { payments_to_trustopay } = await Contract.findById({
+        _id: contract_id,
+      });
       // const  = payment_id_from_contract;
-      const payment_id_found = payments_to_trustopay.find((payment)=>payment?.payment_id === payment_id);
-      
-      if(payment_id_found !== undefined && payment_id_found?.payment_id === payment_id){
+      const payment_id_found = payments_to_trustopay.find(
+        (payment) => payment?.payment_id === payment_id
+      );
+
+      if (
+        payment_id_found !== undefined &&
+        payment_id_found?.payment_id === payment_id
+      ) {
         const payload = {
           paymentId: payment_id,
         };
         const get_auth_token_of_subspace = await getAuthToken();
-    
+
         const headers = {
           Authorization: `Bearer ${get_auth_token_of_subspace}`,
           "Content-Type": "application/json",
         };
-  
+
         const response = await axios.post(
           API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
           payload,
           { headers }
         );
-  
+
         console.log("axios response status-->", response?.status);
-        if (response?.status === 200 && response?.data.status==="SUCCESS" ) {
+        if (response?.status === 200 && response?.data.status === "SUCCESS") {
           console.log("Payment made successfully:");
-  
-            const update_contract_payments_status = await Contract.updateOne(
-              {
-                _id: contract_id,
-                payments_to_trustopay: { $elemMatch: { payment_id } },
+
+          const update_contract_payments_status = await Contract.updateOne(
+            {
+              _id: contract_id,
+              payments_to_trustopay: { $elemMatch: { payment_id } },
+            },
+            {
+              $set: {
+                "payments_to_trustopay.$.payment_done_status": pay_status,
+                "project_milestone_timeline.payment_made_to_trustopay":
+                  pay_status,
               },
-              {
-                $set: {
-                  "payments_to_trustopay.$.payment_done_status": pay_status,
-                  "project_milestone_timeline.payment_made_to_trustopay":
-                    pay_status,
-                },
-              },
-              { new: true }
-            );
-  
-          
+            },
+            { new: true }
+          );
+
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -228,23 +234,23 @@ const checkUPIPaymentStatus = async (req, res) => {
             data: response.data,
           });
           // console.log(update_contract_payments_status);
-        }else {
-       console.log("payment is pending :(");
+        } else {
+          console.log("payment is pending :(");
           return res.status(200).json({
             status: 200,
             success: "PENDING",
-            message: "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!",
+            message:
+              "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!",
             data: response.data,
           });
         }
-      }else{
+      } else {
         return res.status(404).json({
           status: 404,
           success: false,
           message: `No payment record was found for the provided contract ID. Please verify the contract ID and try again. If you need assistance, feel free to reach out :).`,
         });
       }
- 
     } catch (error) {
       if (error.response) {
         // The request was made and the server responded with a status code
@@ -338,7 +344,7 @@ const sendBankPayoutRequest = async (req, res) => {
   metadata.contract_id = contract_id;
   const new_amount_after_trustopay_commision =
     payoutCommisionFromTrustopay(amount);
- 
+
   // console.log(new_amount_after_trustopay_commision);
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -391,7 +397,7 @@ const sendBankPayoutRequest = async (req, res) => {
           payload,
           { headers }
         );
-     
+
         console.log(response?.data);
         console.log("Payment request sent successfully:", response?.data);
 

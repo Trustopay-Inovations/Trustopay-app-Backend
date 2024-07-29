@@ -1,7 +1,9 @@
 const mongoose = require("mongoose");
 
+
 const contract_schema = new mongoose.Schema(
   {
+   
     trade_type: {
       type: String,
       default: "",
@@ -49,19 +51,19 @@ const contract_schema = new mongoose.Schema(
     contract_acceptance_status: {
       type: Array,
       default: [
-        { 
-          contract_enum_name:"PENDING",
-          status:true
+        {
+          contract_enum_name: "PENDING",
+          status: true,
         },
         {
-          contract_enum_name:"ACCEPTED",
-          status:false,
+          contract_enum_name: "ACCEPTED",
+          status: false,
         },
         {
-          contract_enum_name:"DECLINED",
-          status:false
-        }
-    ],
+          contract_enum_name: "DECLINED",
+          status: false,
+        },
+      ],
     },
     project_completed_status: {
       type: Boolean,
@@ -70,7 +72,7 @@ const contract_schema = new mongoose.Schema(
     project_milestone_timeline: {
       type: Object,
       default: {
-        invitation_accept_by_user:false,
+        invitation_accept_by_user: false,
         payment_made_to_trustopay: false,
         seller_started_working: false,
         seller_delivered_project: false,
@@ -88,20 +90,19 @@ const contract_schema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-    map_data:{
-      type:Object,
-      default:{}
+    map_data: {
+      type: Object,
+      default: {},
     },
-    payments_to_trustopay:{
-      type:Array,
-      default:[
+    payments_to_trustopay: {
+      type: Array,
+      default: [
         {
-        payment_id:"",
-        payment_done_status:false
-        }
-      ]
+          payment_id: "",
+          payment_done_status: false,
+        },
+      ],
     },
-    
   },
   { versionKey: false }
 );
