@@ -23,15 +23,11 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const contract_id = req.params.contract_id;
 
   const { phone, email, vpa, pan, purpose, amount, metadata } = req.body;
-  console.log("amnt in rs", amount);
+
   const new_amount_after_trustopay_commision =
     payingCommisionToTrustopay(amount);
   console.log("amt after commision", new_amount_after_trustopay_commision);
 
-  const converted_currency_amount = convertRupeesToPaise(
-    new_amount_after_trustopay_commision
-  );
-  console.log("convert to paise", converted_currency_amount);
   metadata.contract_id = contract_id;
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -49,7 +45,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         vpa,
         pan,
         purpose,
-        amount: converted_currency_amount,
+        amount: new_amount_after_trustopay_commision,
         metadata,
       };
       const get_auth_token_of_subspace = await getAuthToken();
@@ -186,7 +182,7 @@ const checkUPIPaymentStatus = async (req, res) => {
         paymentId: payment_id,
       };
       const get_auth_token_of_subspace = await getAuthToken();
-      console.log(payload);
+  
       const headers = {
         Authorization: `Bearer ${get_auth_token_of_subspace}`,
         "Content-Type": "application/json",
@@ -199,24 +195,26 @@ const checkUPIPaymentStatus = async (req, res) => {
       );
 
       console.log("axios response status-->", response?.status);
-      if (response?.status === 200) {
+      if (response?.status === 200 && response?.data.status==="SUCCESS" ) {
         console.log("Payment made successfully:", response?.data);
 
-        Connection(URL);
-        const update_contract_payments_status = await Contract.updateOne(
-          {
-            _id: contract_id,
-            payments_to_trustopay: { $elemMatch: { payment_id } },
-          },
-          {
-            $set: {
-              "payments_to_trustopay.$.payment_done_status": pay_status,
-              "project_milestone_timeline.payment_made_to_trustopay":
-                pay_status,
+          Connection(URL);
+          const update_contract_payments_status = await Contract.updateOne(
+            {
+              _id: contract_id,
+              payments_to_trustopay: { $elemMatch: { payment_id } },
             },
-          },
-          { new: true }
-        );
+            {
+              $set: {
+                "payments_to_trustopay.$.payment_done_status": pay_status,
+                "project_milestone_timeline.payment_made_to_trustopay":
+                  pay_status,
+              },
+            },
+            { new: true }
+          );
+
+        
         // console.log(update_contract_payments_status);
         return res.status(200).json({
           status: 200,
@@ -225,6 +223,13 @@ const checkUPIPaymentStatus = async (req, res) => {
           data: response.data,
         });
         // console.log(update_contract_payments_status);
+      }else {
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `Payment is Pending :)`,
+          data: response.data,
+        });
       }
     } catch (error) {
       if (error.response) {
@@ -319,11 +324,7 @@ const sendBankPayoutRequest = async (req, res) => {
   metadata.contract_id = contract_id;
   const new_amount_after_trustopay_commision =
     payoutCommisionFromTrustopay(amount);
-  const converted_currency_amount = convertRupeesToPaise(
-    new_amount_after_trustopay_commision
-  );
-  console.log("amt convert to paise", converted_currency_amount);
-
+ 
   // console.log(new_amount_after_trustopay_commision);
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -361,7 +362,7 @@ const sendBankPayoutRequest = async (req, res) => {
           bankIFSC,
           pan,
           purpose,
-          amount: converted_currency_amount,
+          amount: new_amount_after_trustopay_commision,
           metadata,
         };
         const get_auth_token_of_subspace = await getAuthToken();
