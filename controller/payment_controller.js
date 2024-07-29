@@ -178,59 +178,73 @@ const checkUPIPaymentStatus = async (req, res) => {
     });
   } else {
     try {
-      const payload = {
-        paymentId: payment_id,
-      };
-      const get_auth_token_of_subspace = await getAuthToken();
+      Connection(URL);
+      const {payments_to_trustopay} = await Contract.findById({_id:contract_id});
+      // const  = payment_id_from_contract;
+      const payment_id_found = payments_to_trustopay.find((payment)=>payment?.payment_id === payment_id);
+      
+      if(payment_id_found !== undefined && payment_id_found?.payment_id === payment_id){
+        const payload = {
+          paymentId: payment_id,
+        };
+        const get_auth_token_of_subspace = await getAuthToken();
+    
+        const headers = {
+          Authorization: `Bearer ${get_auth_token_of_subspace}`,
+          "Content-Type": "application/json",
+        };
   
-      const headers = {
-        Authorization: `Bearer ${get_auth_token_of_subspace}`,
-        "Content-Type": "application/json",
-      };
-
-      const response = await axios.post(
-        API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
-        payload,
-        { headers }
-      );
-
-      console.log("axios response status-->", response?.status);
-      if (response?.status === 200 && response?.data.status==="SUCCESS" ) {
-        console.log("Payment made successfully:", response?.data);
-
-          Connection(URL);
-          const update_contract_payments_status = await Contract.updateOne(
-            {
-              _id: contract_id,
-              payments_to_trustopay: { $elemMatch: { payment_id } },
-            },
-            {
-              $set: {
-                "payments_to_trustopay.$.payment_done_status": pay_status,
-                "project_milestone_timeline.payment_made_to_trustopay":
-                  pay_status,
+        const response = await axios.post(
+          API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+          payload,
+          { headers }
+        );
+  
+        console.log("axios response status-->", response?.status);
+        if (response?.status === 200 && response?.data.status==="SUCCESS" ) {
+          console.log("Payment made successfully:");
+  
+            const update_contract_payments_status = await Contract.updateOne(
+              {
+                _id: contract_id,
+                payments_to_trustopay: { $elemMatch: { payment_id } },
               },
-            },
-            { new: true }
-          );
-
-        
-        // console.log(update_contract_payments_status);
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `Payment Successfull :)`,
-          data: response.data,
-        });
-        // console.log(update_contract_payments_status);
-      }else {
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `Payment is Pending :)`,
-          data: response.data,
+              {
+                $set: {
+                  "payments_to_trustopay.$.payment_done_status": pay_status,
+                  "project_milestone_timeline.payment_made_to_trustopay":
+                    pay_status,
+                },
+              },
+              { new: true }
+            );
+  
+          
+          // console.log(update_contract_payments_status);
+          return res.status(200).json({
+            status: 200,
+            success: true,
+            message: `Payment Successfull :)`,
+            data: response.data,
+          });
+          // console.log(update_contract_payments_status);
+        }else {
+       console.log("payment is pending :(");
+          return res.status(200).json({
+            status: 200,
+            success: "PENDING",
+            message: "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!",
+            data: response.data,
+          });
+        }
+      }else{
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: `No payment record was found for the provided contract ID. Please verify the contract ID and try again. If you need assistance, feel free to reach out :).`,
         });
       }
+ 
     } catch (error) {
       if (error.response) {
         // The request was made and the server responded with a status code
