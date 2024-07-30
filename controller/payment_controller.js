@@ -221,6 +221,7 @@ const checkUPIPaymentStatus = async (req, res) => {
                 "payments_to_trustopay.$.payment_done_status": pay_status,
                 "project_milestone_timeline.payment_made_to_trustopay":
                   pay_status,
+                  "project_milestone_timeline.seller_started_working":true
               },
             },
             { new: true }
