@@ -365,7 +365,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
       // Perform update
 
       let contract_acceptance_status = [];
-
+      let contract_invitation
       if (action_type === "ACCEPTED") {
         // updateFields = {
         //     $set: {
@@ -463,9 +463,63 @@ const updateContractAcceptanceStatus = async (req, res) => {
     }
   }
 };
-const updatePaymentDoneToTrustopay = async (req, res) => {
+const updateSellerDeliveredProject = async (req, res) => {
   const errors = validationResult(req);
-  const contractId = req.params.id;
+  const contract_id = req.params.contract_id;
+  const action_type = req.body.action_type;
+   
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    if(action_type === "SUCCESS"){
+      try {
+        Connection(URL);
+        const updated_contract = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          {$set:{"project_milestone_timeline.seller_delivered_project":true}},
+          { new: true }
+        );
+        if (updated_contract) {
+          console.log("Seller delivered is successfully updated");
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: `from Seller; contract is delivered and updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
+        }
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
+    }
+    }else{
+      console.log("contract delivered fail from seller");
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: `contract delivered fail from seller`,
+      });
+    }
+  
+  }
+};
+const updateBuyerConfirmDeliveredProject = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
   const action_type = req.body.action_type;
 
   if (!errors.isEmpty()) {
@@ -475,10 +529,48 @@ const updatePaymentDoneToTrustopay = async (req, res) => {
       error: errors,
     });
   } else {
+    if(action_type === "SUCCESS"){
     try {
-    } catch (err) {}
+      Connection(URL);
+      const updated_contract = await Contract.findByIdAndUpdate(
+        { _id: contract_id },
+        {$set:{"project_milestone_timeline.buyer_confirms_delivery":true}},
+        { new: true }
+      );
+      if (updated_contract) {
+        console.log("from Buyer contract is successfully confirmed delivered");
+        res.status(200).json({
+          status: 200,
+          success: true,
+          message: `from Buyer contract is successfully confirmed delivered:)`,
+        });
+      } else {
+        console.log("contract not updated");
+        res.status(409).json({
+          status: 409,
+          success: false,
+          message: `contract not updated:(`,
+        });
+      }
+  } catch (err) {
+    console.log("error in catch -->", err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err}`,
+    });
+  }
+}else{
+  console.log("contract delivered confirmed fail from buyer");
+  res.status(400).json({
+    status: 400,
+    success: false,
+    message: `contract delivered confirms fail from buyer`,
+  });
+}
   }
 };
+
 
 module.exports = {
   createContract,
@@ -491,4 +583,6 @@ module.exports = {
   getAllProjectContractWithRespectToReceiver,
   updateProjectContractWithRespectToUser,
   updateContractAcceptanceStatus,
+  updateSellerDeliveredProject,
+  updateBuyerConfirmDeliveredProject
 };

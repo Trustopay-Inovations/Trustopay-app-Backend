@@ -15,6 +15,8 @@ const {
   updateProjectContractWithRespectToUser,
   getContractForm,
   updateContractAcceptanceStatus,
+  updateSellerDeliveredProject,
+  updateBuyerConfirmDeliveredProject,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -83,8 +85,24 @@ const bankPayoutRequestOfSubspaceValidation = [
 ];
 const updatePaymentMadeToTrustopayValidation = [];
 const updateSellerStartedWorkingValidation = [];
-const updatedSellerDeliveredProjectValidation = [];
-const updateBuyerConfirmDeliveryValidation = [];
+
+const updatedSellerDeliveredProjectValidation = [
+  param("contract_id")
+  .notEmpty()
+  .withMessage("contract-id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  body("action_type").notEmpty().withMessage("action type is required"),
+];
+const updateBuyerConfirmDeliveryValidation = [
+  param("contract_id")
+  .notEmpty()
+  .withMessage("contract-id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  body("action_type").notEmpty().withMessage("action type is required"),
+];
+
 const updatePaymentReleasedfromSellerValidation = [];
 const fetchOneUserValidation = [
   param("phone")
@@ -177,31 +195,33 @@ router.patch(
   updateContractAcceptanceStatus
 );
 router.patch(
-  "/payment-made-to-trustopay-of-contract/:id",
+  "/payment-made-to-trustopay-of-contract/:contract_id",
   updatePaymentMadeToTrustopayValidation,
   verifyAccessToken,
   customRole("admin", "personal")
 );
 router.patch(
-  "/seller-started-working/:id",
+  "/seller-started-working/:contract_id",
   updateSellerStartedWorkingValidation,
   verifyAccessToken,
   customRole("admin", "personal")
 );
 router.patch(
-  "/seller-delivered-project/:id",
+  "/seller-delivered-project/:contract_id",
   updatedSellerDeliveredProjectValidation,
   verifyAccessToken,
-  customRole("admin", "personal")
+  customRole("admin", "personal"),
+  updateSellerDeliveredProject
 );
 router.patch(
-  "/buyer-confirm-delivery/:id",
+  "/buyer-confirm-delivery/:contract_id",
   updateBuyerConfirmDeliveryValidation,
   verifyAccessToken,
-  customRole("admin", "personal")
+  customRole("admin", "personal"),
+  updateBuyerConfirmDeliveredProject
 );
 router.patch(
-  "/payment-released-from-seller/:id",
+  "/payment-released-from-seller/:contract_id",
   updatePaymentReleasedfromSellerValidation,
   verifyAccessToken,
   customRole("admin", "personal")
