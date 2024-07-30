@@ -4,6 +4,11 @@ const mongoose = require("mongoose");
 const contract_schema = new mongoose.Schema(
   {
    
+    contract_unique_id:{
+      type:String,
+      unique:true,
+      default:""
+    },
     trade_type: {
       type: String,
       default: "",

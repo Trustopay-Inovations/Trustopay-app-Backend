@@ -15,6 +15,7 @@ const jwt = require("jsonwebtoken");
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+const {generateContractId} = require('../helpers/generate_random_id')
 
 const createContract = async (req, res) => {
   const {
@@ -28,6 +29,7 @@ const createContract = async (req, res) => {
   } = req.body;
   try {
     Connection(URL);
+    const random_contract_id = generateContractId();
     const contract = new Contract({
       trade_type,
       services,
@@ -36,6 +38,7 @@ const createContract = async (req, res) => {
       project_deadline,
       sender,
       receiver,
+      contract_unique_id:random_contract_id
     });
     await contract.save();
     res.status(201).json({
@@ -124,6 +127,7 @@ const projectContractCreate = async (req, res) => {
   } else {
     try {
       Connection(URL);
+      const random_contract_id = generateContractId();
       const contract_create_query = {
         trade_type,
         services,
@@ -135,6 +139,7 @@ const projectContractCreate = async (req, res) => {
         receiver,
         buyer,
         map_data,
+        contract_unique_id:random_contract_id
       };
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
