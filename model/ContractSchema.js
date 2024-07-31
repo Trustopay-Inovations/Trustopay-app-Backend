@@ -101,12 +101,7 @@ const contract_schema = new mongoose.Schema(
     },
     payments_to_trustopay: {
       type: Array,
-      default: [
-        {
-          payment_id: "",
-          payment_done_status: false,
-        },
-      ],
+      default: [],
     },
   },
   { versionKey: false }
