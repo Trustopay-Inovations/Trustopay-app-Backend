@@ -3,7 +3,11 @@ const mongoose = require("mongoose");
 
 const contract_payout_approval_schema = new mongoose.Schema(
   {
-   
+    contract_unique_id:{
+      type:String,
+      unique:true,
+      default:""
+    },
     trade_type: {
       type: String,
       default: "",
@@ -103,16 +107,20 @@ const contract_payout_approval_schema = new mongoose.Schema(
         },
       ],
     },
-    admin_contract_payout_approval: {
-      type: Boolean,
-      default: false,
+    payout_request:{
+      type:Boolean,
+      default:false
     },
+    user_bank_data:{
+      type:Object,
+      default:{}
+    }
   },
   { versionKey: false }
 );
 
 const AdminContractPayoutApproval = mongoose.model(
-  "contract_payout_approval",
+  "admin_payout_approval",
   contract_payout_approval_schema
 );
 
