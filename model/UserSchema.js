@@ -99,7 +99,7 @@ const user_schema = new Schema({
         type:Object,
         default:{
             aadhar_card:"",
-            pancard:"",
+            pan_card:"",
             bank_data:{
                 type:Array,
                 default:[
@@ -118,7 +118,6 @@ const user_schema = new Schema({
                             type:String,
                             unique:true,
                             default:""
-
                         }
                     }
                 ]
