@@ -100,29 +100,25 @@ const user_schema = new Schema({
         default:{
             aadhar_card:"",
             pan_card:"",
-            bank_data:{
-                type:Array,
-                default:[
-                    {   
-                        bank_unique_id:{
-                            type:String,
-                            unique:true,
-                            default:""
-                        },
-                        bank_account_number:{
-                            type:String,
-                            unique:true,
-                            default:""
-                        },
-                        bank_ifsc:{
-                            type:String,
-                            unique:true,
-                            default:""
-                        }
-                    }
-                ]
+            bank_data:[ {   
+                bank_unique_id:{
+                    type:String,
+                    unique:true,
+                    default:""
+                },
+                bank_account_number:{
+                    type:String,
+                    unique:true,
+                    default:""
+                },
+                bank_ifsc:{
+                    type:String,
+                    unique:true,
+                    default:""
+                }
+            }]
             }
-        }
+        
     },
     kyc_verified:{
         type:Boolean,
