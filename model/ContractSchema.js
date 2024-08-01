@@ -103,6 +103,10 @@ const contract_schema = new mongoose.Schema(
       type: Array,
       default: [],
     },
+    payout_request:{
+      type:Boolean,
+      default:false
+    }
   },
   { versionKey: false }
 );

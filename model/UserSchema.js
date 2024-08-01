@@ -18,14 +18,19 @@ const user_schema = new Schema({
         type: String,
         default: '',
     },
+    identity:{
+        type:Object,
+        default:{
+            has_aadharcard_added:false,
+            had_pancard_added:false
+        }
+    },
+ 
     user_id: {
         type: String, //5-6 character long alphanumeric and unique
         default: ''
     },
-    kyc_verified:{
-        type:Boolean,
-        default:false
-    },
+   
     otp: {
         type: String,
         default:''
@@ -89,7 +94,41 @@ const user_schema = new Schema({
     isBanned:{
         type:Boolean,
         default:false
-    }
+    },
+    user_confidential_data:{
+        type:Object,
+        default:{
+            aadhar_card:"",
+            pancard:"",
+            bank_data:{
+                type:Array,
+                default:[
+                    {   
+                        bank_unique_id:{
+                            type:String,
+                            unique:true,
+                            default:""
+                        },
+                        bank_account_number:{
+                            type:String,
+                            unique:true,
+                            default:""
+                        },
+                        bank_ifsc:{
+                            type:String,
+                            unique:true,
+                            default:""
+
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    kyc_verified:{
+        type:Boolean,
+        default:false
+    },
 
 }, { versionKey: false });
 
