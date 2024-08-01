@@ -230,12 +230,12 @@ if (!errors.isEmpty()) {
       const fetch_bank_document = await Users.findById({_id}, {
         user_confidential_data: { bank_data: 1 }
       });
-      let bank_Data= []
-       fetch_bank_document.user_confidential_data.bank_data.forEach(bankData => {
-        bank_Data.push.bank_account_number = bankData.bank_account_number.toString().slice(-4);
-        bank_Data.push.bank_ifsc_number = bankData.bank_ifsc_number.slice(-4);
-      });
-      console.log(fetch_bank_document,bank_Data);
+      // let bank_Data= []
+      //  fetch_bank_document.user_confidential_data.bank_data.forEach(bankData => {
+      //   bank_Data.push.bank_account_number = bankData.bank_account_number.toString().slice(-4);
+      //   bank_Data.bank_ifsc_number = bankData.bank_ifsc_number.slice(-4);
+      // });
+      // console.log(fetch_bank_document,bank_Data);
       if(fetch_bank_document){
         res.status(200).json({
           status: 200,
