@@ -8,7 +8,7 @@ const cron = require('node-cron');
 
 // require('dotenv').config();
 const URL = process.env.MONGO_CONN;
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 8081;
 const {createAndFetchAuthTokenOfSubspace,getAuthToken} = require('./controller/auth_controller')
 
 const app = express();

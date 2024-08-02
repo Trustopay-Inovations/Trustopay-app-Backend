@@ -230,17 +230,36 @@ if (!errors.isEmpty()) {
       const fetch_bank_document = await Users.findById({_id}, {
         user_confidential_data: { bank_data: 1 }
       });
+    
       // let bank_Data= []
       //  fetch_bank_document.user_confidential_data.bank_data.forEach(bankData => {
       //   bank_Data.push.bank_account_number = bankData.bank_account_number.toString().slice(-4);
       //   bank_Data.bank_ifsc_number = bankData.bank_ifsc_number.slice(-4);
       // });
-      // console.log(fetch_bank_document,bank_Data);
+      // console.log(fetch_bank_document);
+
+      // Transforming the data
+const transformData = (data) => {
+  // console.log(data);
+  return {
+      ...data,
+          bank_data: data.bank_data.map(bank => ({
+              ...bank,
+              bank_account_number: `XXXXXXXXXX${String(bank.bank_account_number).slice(-4)}`,
+              bank_ifsc_number: `${bank.bank_ifsc_number}`
+          }))
+      
+  };
+};
+
+// Applying the transformation
+const transformedData = transformData(fetch_bank_document.user_confidential_data);
       if(fetch_bank_document){
         res.status(200).json({
           status: 200,
           success: true,
-          data:fetch_bank_document
+          data:transformedData,
+          // transformedData
         });
         
       }else{
