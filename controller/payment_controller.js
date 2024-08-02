@@ -507,7 +507,7 @@ const sendBankPayoutRequest = async (req, res) => {
 const updatePayoutRequestFromUser = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
-  const user_confidential_data = req.body
+
   // console.log(new_amount_after_trustopay_commision);
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -517,6 +517,87 @@ const updatePayoutRequestFromUser = async (req, res) => {
     });
   } else {
     try {
+      Connection(URL);
+      const update_payout_request = await Contract.findByIdAndUpdate(
+        { _id: contract_id },
+        { $set: { payout_request: true } },
+        { new: true }
+      );
+      // console.log(update_payout_request);
+      // const send_to_admin_for_approval  = await AdminContractPayoutApproval.in({
+      // })
+      const {contract_unique_id,
+        trade_type,services,
+        project_name,
+        project_description,
+        project_deadline,
+        sender,
+        receiver,
+        buyer,
+        seller,
+        contract_acceptance_status,
+        project_completed_status,
+        project_milestone_timeline,
+        contract_created,
+        new_project_notify,
+        map_data,
+        payments_to_trustopay,
+        payout_request
+      } = update_payout_request
+      const send_to_admin_for_approval = new AdminContractPayoutApproval({
+        contract_unique_id,
+        trade_type,services,
+        project_name,
+        project_description,
+        project_deadline,
+        sender,
+        receiver,
+        buyer,
+        seller,
+        contract_acceptance_status,
+        project_completed_status,
+        project_milestone_timeline,
+        contract_created,
+        new_project_notify,
+        map_data,
+        payments_to_trustopay,
+        payout_request,
+        
+      });
+      send_to_admin_for_approval.save();
+      res.status(200).json({
+        status:200,
+        success:true,
+        message:"payout request has been send, ur payment will credited in 24 hr"
+      })
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: err.message,
+      });
+    }
+  }
+};
+const webCallBackHook = async (req, res) => {
+  console.log("req payload", res);
+  console.log("res-status", res);
+};
+const updateStatusOfPayout = async(req,res) =>{
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
+  const user_id = req.body.user_id;
+  const bank_id = req.body.bank_id;
+   // console.log(new_amount_after_trustopay_commision);
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else { 
+    try{
       Connection(URL);
       const update_payout_request = await Contract.findByIdAndUpdate(
         { _id: contract_id },
@@ -562,28 +643,22 @@ const updatePayoutRequestFromUser = async (req, res) => {
         map_data,
         payments_to_trustopay,
         payout_request,
-        user_bank_data:user_confidential_data
+        
       });
       send_to_admin_for_approval.save();
-      res.status(200).json({
-        status:200,
-        success:true,
-        message:"payout request has been send, ur payment will credited in 24 hr"
-      })
-    } catch (err) {
-      console.log(err);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        err: err.message,
-      });
+    }catch(err)
+      {
+        console.log(err);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          err: err.message,
+        });
+      
     }
   }
-};
-const webCallBackHook = async (req, res) => {
-  console.log("req payload", res);
-  console.log("res-status", res);
-};
+
+}
 
 module.exports = {
   sendUPIPaymentRequestOfSubspace,
@@ -591,4 +666,5 @@ module.exports = {
   webCallBackHook,
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
+  updateStatusOfPayout
 };

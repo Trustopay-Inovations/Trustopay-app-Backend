@@ -34,6 +34,7 @@ const {
   webCallBackHook,
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
+  updateStatusOfPayout,
 } = require("../../controller/payment_controller");
 
 const createProjectContractValidation = [
@@ -252,6 +253,13 @@ router.patch(
   updatePaymentReleasedfromSellerValidation,
   verifyAccessToken,
   customRole("admin", "personal")
+);
+router.patch(
+  "/update-status-of-payout/:contract_id",
+  // updateBuyerConfirmDeliveryValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateStatusOfPayout
 );
 
 //USER's API's
