@@ -25,6 +25,8 @@ const {
   fetchAllUsers,
   fetchUserData,
   fetchOneUser,
+  addBankAccount,
+  fetchBankAccount,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -128,6 +130,23 @@ const verifyPaymentStatusValidation = [
   body("payment_id").notEmpty().withMessage("payment_id is required"),
 ];
 
+const fetchBankAccountValidation = [
+  param("user_id")
+    .notEmpty()
+    .withMessage("user-id is required")
+    .isMongoId()
+    .withMessage("User ID must be a valid MongoDB ObjectId")
+
+];
+const addBankAccountValidation = [
+  param("user_id")
+  .notEmpty()
+  .withMessage("user-id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
+  body("bank_account_number").notEmpty().withMessage("Bank Account Number is required"),
+  body("bank_ifsc_number").notEmpty().withMessage("Bank IFSC is required"),
+]
 //CRUD API's
 router.post(
   "/create-contract",
@@ -254,6 +273,20 @@ router.get(
   verifyAccessToken,
   customRole("admin", "personal"),
   fetchUserData
+);
+router.get(
+  "/fetch-bank-account/:user_id",
+  fetchBankAccountValidation,
+  verifyAccessToken,
+  customRole("admin","personal"),
+  fetchBankAccount
+)
+router.patch(
+  "/add-bank-account/:user_id",
+  addBankAccountValidation,
+  verifyAccessToken,
+  customRole("admin","personal"),
+  addBankAccount
 );
 
 //****Payment Related API's linked to subspace *****
