@@ -3,3 +3,4 @@
 /node_modules
 /authToken.txt
 /.env
+./authToken.txt
