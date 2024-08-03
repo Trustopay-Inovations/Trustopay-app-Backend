@@ -111,9 +111,12 @@ const contract_payout_approval_schema = new mongoose.Schema(
       type:Boolean,
       default:false
     },
-    user_bank_data:{
+    payout_id_details:{
       type:Object,
-      default:{}
+      default:{
+        bank_id:"",
+        user_id:""
+      }
     }
   },
   { versionKey: false }

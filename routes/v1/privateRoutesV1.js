@@ -147,6 +147,15 @@ const addBankAccountValidation = [
   .withMessage("User ID must be a valid MongoDB ObjectId"),
   body("bank_account_number").notEmpty().withMessage("Bank Account Number is required"),
   body("bank_ifsc_number").notEmpty().withMessage("Bank IFSC is required"),
+];
+const updatePayoutRequestValidation = [
+  param("contract_id")
+  .notEmpty()
+  .withMessage("contract id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  body("bank_id").notEmpty().withMessage("Bank Account ID is required"),
+  body("user_id").notEmpty().withMessage("User-ID is required"),
 ]
 //CRUD API's
 router.post(
@@ -243,7 +252,7 @@ router.patch(
 );
 router.patch(
   "/payout-request-from-user/:contract_id",
-  // updateBuyerConfirmDeliveryValidation,
+  updatePayoutRequestValidation,
   verifyAccessToken,
   customRole("admin", "personal"),
   updatePayoutRequestFromUser
