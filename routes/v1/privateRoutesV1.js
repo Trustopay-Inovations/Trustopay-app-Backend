@@ -35,6 +35,7 @@ const {
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
   updateStatusOfPayout,
+  paymentFromAdminToUserForPayout,
 } = require("../../controller/payment_controller");
 
 const createProjectContractValidation = [
@@ -270,6 +271,12 @@ router.patch(
   customRole("admin", "personal"),
   updateStatusOfPayout
 );
+router.patch(
+  "/payout-from-admin/:admin_payout_id",
+  verifyAccessToken,
+  customRole('admin'),
+  paymentFromAdminToUserForPayout
+)
 
 //USER's API's
 router.get(

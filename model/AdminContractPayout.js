@@ -8,6 +8,10 @@ const contract_payout_approval_schema = new mongoose.Schema(
       unique:true,
       default:""
     },
+    contract_id:{
+      type:String,
+      default:""
+    },
     trade_type: {
       type: String,
       default: "",
