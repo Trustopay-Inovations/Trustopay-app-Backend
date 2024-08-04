@@ -35,8 +35,9 @@ const {
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
   updateStatusOfPayout,
-  paymentFromAdminToUserForPayout,
 } = require("../../controller/payment_controller");
+
+const { paymentFromAdminToUserForPayout} = require('../../controller/admin_controller')
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
