@@ -115,6 +115,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                               $set: {
                                 "project_milestone_timeline.payment_released":
                                   pay_status,
+                                 "project_completed_status":pay_status 
                               },
                             }
                           );
@@ -124,6 +125,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                               $set: {
                                 "project_milestone_timeline.payment_released":
                                   pay_status,
+                                 "project_completed_status":pay_status 
                               },
                             }
                           );

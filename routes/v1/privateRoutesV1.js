@@ -280,12 +280,12 @@ router.patch(
 )
 
 //USER's API's
-router.get(
-  "/fetch-all-users",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  fetchAllUsers
-);
+// router.get(
+//   "/fetch-all-users",
+//   verifyAccessToken,
+//   customRole("admin", "personal"),
+//   fetchAllUsers
+// );
 router.get(
   "/fetch-one-user/:phone",
   fetchOneUserValidation,
