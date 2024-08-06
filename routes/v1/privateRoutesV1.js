@@ -163,7 +163,7 @@ const updatePayoutRequestValidation = [
 router.post(
   "/create-contract",
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin"),
   createContract
 );
 router.get(
@@ -175,13 +175,13 @@ router.get(
 router.patch(
   "/update-contract",
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin"),
   updateContract
 );
 router.delete(
   "/delete-contract",
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin"),
   deleteContract
 );
 

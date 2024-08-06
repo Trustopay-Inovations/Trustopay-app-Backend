@@ -16,6 +16,7 @@ const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const {generateContractId} = require('../helpers/generate_random_id')
+const { extractUserIdAfterToken } = require("../middleware/config");
 
 const createContract = async (req, res) => {
   const {
@@ -221,7 +222,7 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
   const sender = req.params.id;
   const receiver = req.query.receiver;
   let query = {}; // Initialize an empty query object
-
+ 
   if (sender) {
     query.sender = sender;
   }
