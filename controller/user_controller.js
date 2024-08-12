@@ -8,6 +8,7 @@ const bcrypt = require("bcrypt");
 const uuid = require("uuid");
 const {generateBankId} = require('../helpers/generate_random_id')
 const {getLastFourCharacters} = require('../helpers/TakeLastCharacter')
+const { extractUserIdAfterToken } = require("../middleware/config");
 
 const {
   signToken,
@@ -167,51 +168,63 @@ const addBankAccount = async(req,res) =>{
   const errors = validationResult(req);
   const _id = req.params.user_id;
   const {bank_ifsc_number,bank_account_number} = req.body;
-  if (!errors.isEmpty()) {
-    return res
-      .status(400)
-      .json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
-  } else { 
-
-    try{
-      Connection(URL);
-      const bank_id = generateBankId();
-      // console.log(bank_id);
-      let bank_obj = {
-        bank_unique_id:bank_id,
-        bank_account_number,
-        bank_ifsc_number
-      }
-      const update_bank_account = await Users.findOneAndUpdate({_id,"user_confidential_data.bank_data.bank_account_number":{ $ne: bank_obj.bank_account_number }},{$push:{"user_confidential_data.bank_data":bank_obj}});
-      // console.log(update_bank_account);
-      if(update_bank_account){
-        res.status(200).json({
-          status: 200,
-          success: true,
-          message: "bank account added :)"
+  const user_id_from_token = extractUserIdAfterToken(req,res);
+  if(_id === user_id_from_token ){
+    console.log("access");
+    if (!errors.isEmpty()) {
+      return res
+        .status(400)
+        .json({
+          status: 400,
+          message: "Bad request error",
+          errors: errors.array(),
         });
+    } else { 
   
-      }else{
-        res.status(409).json({
-          status:404,
+      try{
+        Connection(URL);
+        const bank_id = generateBankId();
+        // console.log(bank_id);
+        let bank_obj = {
+          bank_unique_id:bank_id,
+          bank_account_number,
+          bank_ifsc_number
+        }
+        const update_bank_account = await Users.findOneAndUpdate({_id,"user_confidential_data.bank_data.bank_account_number":{ $ne: bank_obj.bank_account_number }},{$push:{"user_confidential_data.bank_data":bank_obj}});
+        // console.log(update_bank_account);
+        if(update_bank_account){
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: "bank account added :)"
+          });
+    
+        }else{
+          res.status(409).json({
+            status:404,
+            success: false,
+            message: "bank account is already exist :)"
+          })
+        }
+  
+      }catch(err){
+        console.log("error in catch-->",err);
+        res.status(400).json({
+          status:400,
           success: false,
-          message: "bank account is already exist :)"
+          error: `${err.message}`
         })
       }
-
-    }catch(err){
-      console.log("error in catch-->",err);
-      res.status(400).json({
-        status:400,
-        success: false,
-        error: `${err.message}`
-      })
     }
+  }else{
+    console.log(" Not access");
+    res.status(400).json({
+      status:400,
+      success: false,
+      error: `Token is not valid : relogin`
+    })
   }
+ 
 }
 const fetchBankAccount = async(req,res) =>{
   const errors = validationResult(req);

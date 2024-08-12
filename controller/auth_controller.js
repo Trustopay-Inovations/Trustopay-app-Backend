@@ -1,7 +1,10 @@
-const { Connection, Disconnection } = require("../database/connect");
-const URL = process.env.MONGO_CONN;
 const axios = require('axios');
 const fs = require('fs');
+
+const { Connection, Disconnection } = require("../database/connect");
+const URL = process.env.MONGO_CONN;
+const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
+
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
@@ -36,6 +39,7 @@ const {
   decrypt,
   encodePassword,
   encryptPassword,
+  encryptWithCryptoJs,decryptWithCryptoJs
 } = require("../middleware/config");
 
 var password_schema = new passwordValidator();
@@ -312,18 +316,23 @@ const verifyOtpTwilio = async (req, res) => {
           success: false,
           message: `Your Otp is Expired!`,
         });
-      }
-      let access_token = await signToken(user_data.role);
-      console.log("access_token->", access_token);
+      };
 
+      let access_token_from_sign_token = await signToken(user_data.role);
+      console.log("access_token->", access_token_from_sign_token);
       const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
+
+      
+      let access_token_with_user_id = access_token_from_sign_token +"_@!_"+ user_data_update._id;
+      const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id,DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
+
       user_data_update.access_token = undefined;
       return res.status(200).json({
         status: 200,
         success: true,
         message: `OTP verified successfully & User Logged-In successfully:)`,
         data:user_data_update,
-        access_token
+        access_token:encrypted_access_token
       });
     } catch (err) {
       console.log("err in catch block", err);
