@@ -9,8 +9,8 @@ const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SEC
 // const {Users} = require('../model/utility.model')
 
 // Replace these with your own secret key and initialization vector (IV)
-const key = crypto.randomBytes(32);
-const iv = crypto.randomBytes(16);
+const key = crypto.randomBytes(32);  // 256-bit key
+const iv = crypto.randomBytes(16); // 128-bit IV
 
 
 const signToken = (role) => {
@@ -323,7 +323,6 @@ const verifyToken = async (req, res, next) => {
         }
       }
     })
-
 
   }
   catch (error) {
