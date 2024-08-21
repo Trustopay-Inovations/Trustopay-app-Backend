@@ -30,4 +30,21 @@ const Disconnection = async(URL) =>{
         console.log(`MongoDB Atlas disconnection Error :(`,err.message);
     }
 }
-module.exports = { Connection, Disconnection };
+const runTransaction = async(transactionCallback) =>{
+    const session  = await mongoose.startSession();
+    session.startTransaction();
+  
+    try{
+      await transactionCallback(session);
+      await session.commitTransaction();
+      console.log("transaction committed");
+  
+    }catch(error){
+      await session.abortTransaction();
+      console.log('Transaction aborted due to an error:', error.message);
+  
+    }finally{
+      session.endSession();
+    }
+  }
+module.exports = { Connection, Disconnection , runTransaction};
