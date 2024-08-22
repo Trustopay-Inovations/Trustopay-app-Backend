@@ -40,7 +40,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
     try {
       Connection(URL);
-      const { project_amount } = await Contract.findById({ _id: contract_id });
+      const { project_amount,buyer } = await Contract.findById({ _id: contract_id });
       const new_amount_after_trustopay_commision =
         payingCommisionToTrustopay(project_amount);
       console.log("amt after commision", new_amount_after_trustopay_commision);
@@ -55,7 +55,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         metadata,
       };
       const get_auth_token_of_subspace = await getAuthToken();
-      console.log(payload);
+      // console.log(payload);
       const headers = {
         Authorization: `Bearer ${get_auth_token_of_subspace}`,
         "Content-Type": "application/json",

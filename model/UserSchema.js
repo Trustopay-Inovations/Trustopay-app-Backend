@@ -134,6 +134,24 @@ const user_schema = new Schema(
       type: Boolean,
       default: false,
     },
+    transactions_record:{
+      type:Object,
+      default:{
+        pay_in_transaction_record:[],
+        pay_out_transaction_record:[]
+        /*
+        [{ 
+           payment_id:"asasa",
+           paid_status:true,
+           amt:555,
+           metadata:{
+            time:24-10-222,
+            vpa:"asas@da"
+           }
+            }] 
+        */
+      }
+    }
   },
   { versionKey: false }
 );
