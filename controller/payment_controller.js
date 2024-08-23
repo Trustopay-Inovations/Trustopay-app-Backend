@@ -79,12 +79,29 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         payment_object_update.payment_id = response.data.paymentId;
         payment_object_update.payment_done_status = false;
 
+        let transaction_record_pay_in = {
+          payment_id:payment_object_update.payment_id,
+          paid_status:payment_object_update.payment_done_status,
+          transaction_amount:new_amount_after_trustopay_commision,
+          meta_data:{
+            transaction_timing: Date.now(),
+            transaction_vpa_id: vpa
+          }
+        };
+        // console.log(transaction_record_pay_in);
+        
+
         const payment_id_store = await Contract.findByIdAndUpdate(
           { _id: contract_id },
           { $push: { payments_to_trustopay: payment_object_update } },
           { new: true }
         );
 
+        const update_user_transaction = await Users.findByIdAndUpdate(
+          {_id:buyer},
+          { $push : { "transactions_record.pay_in_transaction_record":transaction_record_pay_in }},
+          { new : true}
+        );
         // console.log("",payment_id_store);
         return res.status(200).json({
           status: 200,
@@ -183,7 +200,7 @@ const checkUPIPaymentStatus = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const { payments_to_trustopay } = await Contract.findById({
+      const { payments_to_trustopay ,buyer} = await Contract.findById({
         _id: contract_id,
       });
       // const  = payment_id_from_contract;
@@ -230,7 +247,16 @@ const checkUPIPaymentStatus = async (req, res) => {
             },
             { new: true }
           );
-
+          const update_user_payment_status = await Users.updateOne(
+            { _id:buyer,
+              "transactions_record.pay_in_transaction_record":{ $elemMatch : {payment_id}}
+            },
+            {
+              $set :{
+                "transactions_record.pay_in_transaction_record.$.paid_status":pay_status
+              }
+            }
+          )
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,

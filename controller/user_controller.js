@@ -292,11 +292,49 @@ const transformedData = transformData(fetch_bank_document.user_confidential_data
       })
     }
   }
+};
+
+const fetchUserTransactionRecordHistory = async(req,res)=> {
+  const errors = validationResult(req);
+  const _id = req.params.user_id;
+
+  if (!errors.isEmpty()) {
+    return res
+      .status(400)
+      .json({
+        status: 400,
+        message: "Bad request error",
+        errors: errors.array(),
+      });
+  } else { 
+  try {
+    Connection(URL);
+    const user_data = await Users.findById(
+      { _id },
+      { transactions_record:1 }
+    );
+    // console.log(user_data);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      user_transaction_data:user_data,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      err: `${err}`,
+    });
+  }
+}
 }
 module.exports = {
   fetchAllUsers,
   fetchUserData,
   fetchOneUser,
   addBankAccount,
-  fetchBankAccount
+  fetchBankAccount,
+  fetchUserTransactionRecordHistory
 };
