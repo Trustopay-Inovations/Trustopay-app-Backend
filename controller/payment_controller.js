@@ -84,7 +84,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
           paid_status:payment_object_update.payment_done_status,
           transaction_amount:new_amount_after_trustopay_commision,
           meta_data:{
-            transaction_timing: Date.now(),
+            transaction_timing:new Date(Date.now()),
             transaction_vpa_id: vpa
           }
         };
