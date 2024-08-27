@@ -40,7 +40,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
     try {
       Connection(URL);
-      const { project_amount,buyer } = await Contract.findById({ _id: contract_id });
+      const { project_amount,buyer,project_name } = await Contract.findById({ _id: contract_id });
       const new_amount_after_trustopay_commision =
         payingCommisionToTrustopay(project_amount);
       console.log("amt after commision", new_amount_after_trustopay_commision);
@@ -85,7 +85,10 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
           transaction_amount:new_amount_after_trustopay_commision,
           meta_data:{
             transaction_timing:new Date(Date.now()),
-            transaction_vpa_id: vpa
+            transaction_vpa_id: vpa,
+            contract_id,
+            project_name
+
           }
         };
         // console.log(transaction_record_pay_in);
