@@ -101,33 +101,12 @@ const user_schema = new Schema(
     user_confidential_data: {
       type: Object,
       default: {
-        aadhar_card: {
-            type:String,
-            default:""
+        aadhar_card: "",
+        pan_card: "",
+        bank_data: {
+          type:Array,
+          default:[]
         },
-        pan_card: {
-            type:String,
-            default:""
-        },
-        bank_data: [
-          {
-            bank_unique_id: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-            bank_account_number: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-            bank_ifsc_number: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-          },
-        ],
       },
     },
     kyc_verified: {
