@@ -86,8 +86,8 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
           meta_data:{
             transaction_timing:new Date(Date.now()),
             transaction_vpa_id: vpa,
-            contract_id,
-            project_name
+            contract_id:contract_id,
+            project_name:project_name
 
           }
         };
