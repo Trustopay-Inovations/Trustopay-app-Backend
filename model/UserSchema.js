@@ -130,6 +130,7 @@ const user_schema = new Schema(
         ],
       },
     },
+    
     kyc_verified: {
       type: Boolean,
       default: false,
