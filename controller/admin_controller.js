@@ -44,6 +44,8 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
             contract_unique_id,
             contract_id,
             project_amount,
+            project_name,
+            receiver,
             payout_id_details: { bank_id, user_id },
             project_milestone_timeline
           } = fetch_contract_from_admin;
@@ -109,6 +111,18 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                         console.log("Payment request sent successfully:", response?.data);
     
                         if (response?.status === 200) {
+                          let transaction_record_pay_out = {
+                            // payment_id:payment_object_update.payment_id,
+                            paid_status:pay_status,
+                            transaction_amount:new_amount_after_trustopay_commision,
+                            meta_data:{
+                              transaction_timing:new Date(Date.now()),
+                              transaction_bank_account: bank_data_details.bank_account_number,
+                              contract_id:contract_id,
+                              project_name:project_name
+                  
+                            }
+                          };
                           await Contract.findByIdAndUpdate(
                             { _id: contract_id },
                             {
@@ -128,6 +142,11 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                                  "project_completed_status":pay_status 
                               },
                             }
+                          );
+                          await Users.findByIdAndUpdate(
+                            {_id:receiver},
+                            { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
+                            { new : true}
                           );
                           return res.status(200).json({
                             status: 200,

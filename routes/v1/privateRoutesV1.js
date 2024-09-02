@@ -27,6 +27,7 @@ const {
   fetchOneUser,
   addBankAccount,
   fetchBankAccount,
+  fetchUserTransactionRecordHistory,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -69,7 +70,7 @@ const upiPaymentRequestOfSubspaceValidation = [
   body("vpa").notEmpty().withMessage("vpa-id or upi-id is required"),
   body("pan").notEmpty().withMessage("pan number is required"),
   body("purpose").notEmpty().withMessage("purpose is required"),
-  body("amount").notEmpty().withMessage("amount is required"),
+  // body("amount").notEmpty().withMessage("amount is required"),
   body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
 const bankPayoutRequestOfSubspaceValidation = [
@@ -158,6 +159,13 @@ const updatePayoutRequestValidation = [
   .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("bank_id").notEmpty().withMessage("Bank Account ID is required"),
   body("user_id").notEmpty().withMessage("User-ID is required"),
+];
+const fetchTransactionRecordHistoryValidation = [
+  param("user_id")
+  .notEmpty()
+  .withMessage("User id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
 ]
 //CRUD API's
 router.post(
@@ -226,18 +234,18 @@ router.patch(
   customRole("admin", "personal"),
   updateContractAcceptanceStatus
 );
-router.patch(
-  "/payment-made-to-trustopay-of-contract/:contract_id",
-  updatePaymentMadeToTrustopayValidation,
-  verifyAccessToken,
-  customRole("admin", "personal")
-);
-router.patch(
-  "/seller-started-working/:contract_id",
-  updateSellerStartedWorkingValidation,
-  verifyAccessToken,
-  customRole("admin", "personal")
-);
+// router.patch(
+//   "/payment-made-to-trustopay-of-contract/:contract_id",
+//   updatePaymentMadeToTrustopayValidation,
+//   verifyAccessToken,
+//   customRole("admin", "personal")
+// );
+// router.patch(
+//   "/seller-started-working/:contract_id",
+//   updateSellerStartedWorkingValidation,
+//   verifyAccessToken,
+//   customRole("admin", "personal")
+// );
 router.patch(
   "/seller-delivered-project/:contract_id",
   updatedSellerDeliveredProjectValidation,
@@ -259,12 +267,12 @@ router.patch(
   customRole("admin", "personal"),
   updatePayoutRequestFromUser
 );
-router.patch(
-  "/payment-released-from-seller/:contract_id",
-  updatePaymentReleasedfromSellerValidation,
-  verifyAccessToken,
-  customRole("admin", "personal")
-);
+// router.patch(
+//   "/payment-released-from-seller/:contract_id",
+//   updatePaymentReleasedfromSellerValidation,
+//   verifyAccessToken,
+//   customRole("admin", "personal")
+// );
 router.patch(
   "/update-status-of-payout/:contract_id",
   // updateBuyerConfirmDeliveryValidation,
@@ -286,6 +294,8 @@ router.patch(
 //   customRole("admin", "personal"),
 //   fetchAllUsers
 // );
+
+//API's to fetch the single user data
 router.get(
   "/fetch-one-user/:phone",
   fetchOneUserValidation,
@@ -299,6 +309,7 @@ router.get(
   customRole("admin", "personal"),
   fetchUserData
 );
+//API's to fetch the bank account
 router.get(
   "/fetch-bank-account/:user_id",
   fetchBankAccountValidation,
@@ -306,6 +317,7 @@ router.get(
   customRole("admin","personal"),
   fetchBankAccount
 )
+//API's to add the Bank Account
 router.patch(
   "/add-bank-account/:user_id",
   addBankAccountValidation,
@@ -337,4 +349,13 @@ router.post(
   sendBankPayoutRequest
 );
 // router.post('/web-callback-hook',webCallBackHook)
+
+//API's to check the transaction-record of user
+router.get(
+  "/get-transaction-history-data/:user_id",
+  fetchTransactionRecordHistoryValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  fetchUserTransactionRecordHistory
+);
 module.exports = router;

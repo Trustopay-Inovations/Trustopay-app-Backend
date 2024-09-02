@@ -101,33 +101,11 @@ const user_schema = new Schema(
     user_confidential_data: {
       type: Object,
       default: {
-        aadhar_card: {
-            type:String,
-            default:""
+        aadhar_card: "",
+        pan_card: "",
+        bank_data: {
+          type:Array,
         },
-        pan_card: {
-            type:String,
-            default:""
-        },
-        bank_data: [
-          {
-            bank_unique_id: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-            bank_account_number: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-            bank_ifsc_number: {
-              type: String,
-              unique: true,
-              default: "",
-            },
-          },
-        ],
       },
     },
     
@@ -135,6 +113,24 @@ const user_schema = new Schema(
       type: Boolean,
       default: false,
     },
+    transactions_record:{
+      type:Object,
+      default:{
+        pay_in_transaction_record:[],
+        pay_out_transaction_record:[]
+        /*
+        [{ 
+           payment_id:"asasa",
+           paid_status:true,
+           amt:555,
+           metadata:{
+            time:24-10-222,
+            vpa:"asas@da"
+           }
+            }] 
+        */
+      }
+    }
   },
   { versionKey: false }
 );
