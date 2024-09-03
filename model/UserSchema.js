@@ -110,10 +110,13 @@ const user_schema = new Schema(
     },
     
     kyc_verified: {
-      type: Boolean,
-      default: false,
+      type: Object,
+      default: {
+        pan_verification:false,
+        aadhar_verification:false
+      },
     },
-    kyc_verification_transaction:{
+    kyc_verification_transactions_id:{
       type:Object,
       default:''
     },

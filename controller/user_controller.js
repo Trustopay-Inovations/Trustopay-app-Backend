@@ -337,7 +337,7 @@ const fetchUserTransactionRecordHistory = async(req,res)=> {
 const sendOtpAadharKyc = async(req,res)=>{
 const errors = validationResult(req);
 const user_id = req.params.user_id;
-const { aadhar_otp } = req.body;
+const { aadhar_number } = req.body;
 
 // console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
 
@@ -362,7 +362,7 @@ if(!errors.isEmpty()){
     };
 
     const response = await axios.get(
-      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${kyc_verification_transaction.aadhar_number}&refId=${kyc_verification_transaction.ref_id}&orderId=${kyc_verification_transaction.order_id}&otp=${aadhar_otp}`,
+      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
       { headers }
     );
     console.log(response?.data);
@@ -463,7 +463,7 @@ if(!errors.isEmpty()){
 const verifyOtpAadharKyc = async(req,res)=>{
   const errors = validationResult(req);
 const user_id = req.params.user_id;
-const { aadhar_number } = req.body;
+const { aadhar_number,aadhar_otp } = req.body;
 if(!errors.isEmpty()){
   return res
   .status(400)
@@ -484,7 +484,7 @@ if(!errors.isEmpty()){
     };
 
     const response = await axios.get(
-      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}&refId=${22112820}&orderId=2493bd4d-33d0-4b45-9058-008ea1687b61&otp=${123123}"`,
+      `${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}&refId=${23343507}&orderId=b0c2c312-f946-4295-95ed-f4b931ec6ae7&otp=599296"`,
       { headers }
     );
     console.log(response?.data);
