@@ -9,7 +9,10 @@ const uuid = require("uuid");
 const {generateBankId} = require('../helpers/generate_random_id')
 const {getLastFourCharacters} = require('../helpers/TakeLastCharacter')
 const { extractUserIdAfterToken } = require("../middleware/config");
-
+const { getAuthToken } = require("../controller/auth_controller");
+const axios = require("axios");
+const API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE = process.env.API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE;
+const API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE = process.env.API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE;
 const {
   signToken,
   signEmailToken,
@@ -329,6 +332,247 @@ const fetchUserTransactionRecordHistory = async(req,res)=> {
     });
   }
 }
+};
+const sendOtpAadharKyc = async(req,res)=>{
+const errors = validationResult(req);
+const user_id = req.params.user_id;
+const { aadhar_otp } = req.body;
+
+// console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
+
+if(!errors.isEmpty()){
+  return res
+  .status(400)
+  .json({
+    status: 400,
+    message: "Bad request error",
+    errors: errors.array(),
+  });
+}else{
+  
+  try{
+    Connection(URL);
+    const {kyc_verification_transaction} = await Users.findById({_id:user_id});
+    const get_auth_token_of_subspace = await getAuthToken();
+    // console.log(payload);
+    const headers = {
+      Authorization: `Bearer ${get_auth_token_of_subspace}`,
+      "Content-Type": "application/json",
+    };
+
+    const response = await axios.get(
+      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${kyc_verification_transaction.aadhar_number}&refId=${kyc_verification_transaction.ref_id}&orderId=${kyc_verification_transaction.order_id}&otp=${aadhar_otp}`,
+      { headers }
+    );
+    console.log(response?.data);
+    console.log("aadhar otp request sent successfully:", response?.data);
+
+    if (response?.status === 200) {
+        let kyc_transaction_record = {
+          aadhar_number,
+          ref_id:response.data.refId,
+          order_id:response.data.orderId
+        }
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verification_transaction:kyc_transaction_record}})
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `Aadhar OTP request send successfully`,
+          data: response.data,
+        });
+    }
+
+
+  }catch(error){
+    if (error.response) {
+      // The request was made and the server responded with a status code
+      // that falls out of the range of 2xx
+      console.error("Error response data:", error.response.data);
+      console.error("Error response status:", error.response.status);
+      console.error("Error response headers:", error.response.headers);
+      let status_code, error_message;
+      // Handle specific status codes
+      switch (error.response.status) {
+        case 400:
+          // Bad Request
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Bad Request: ", error.response.data.message);
+
+          break;
+        case 401:
+          // Unauthorized
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Unauthorized: ", error.response.data.message);
+          break;
+        case 403:
+          // Forbidden
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Forbidden: ", error.response.data.message);
+          break;
+        case 404:
+          // Not Found
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Not Found: ", error.response.data.message);
+          break;
+        case 500:
+          // Internal Server Error
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error(
+            "Internal Server Error: ",
+            error.response.data.message
+          );
+          break;
+        default:
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("An error occurred: ", error.response.data.message);
+          break;
+      }
+      res.status(error.response.status).json({
+        status: status_code,
+        success: false,
+        message: error_message || "An error occurred",
+      });
+    } else if (error.request) {
+      // The request was made but no response was received
+      console.error("No response received:", error.request);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: error.request,
+      });
+    } else {
+      // Something happened in setting up the request that triggered an Error
+      console.error("Error:", error.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+}
+
+}
+const verifyOtpAadharKyc = async(req,res)=>{
+  const errors = validationResult(req);
+const user_id = req.params.user_id;
+const { aadhar_number } = req.body;
+if(!errors.isEmpty()){
+  return res
+  .status(400)
+  .json({
+    status: 400,
+    message: "Bad request error",
+    errors: errors.array(),
+  });
+}else{
+  try{
+
+    Connection(URL);
+    const get_auth_token_of_subspace = await getAuthToken();
+    // console.log(payload);
+    const headers = {
+      Authorization: `Bearer ${get_auth_token_of_subspace}`,
+      "Content-Type": "application/json",
+    };
+
+    const response = await axios.get(
+      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
+      { headers }
+    );
+    console.log(response?.data);
+    console.log("aadhar otp request sent successfully:", response?.data);
+
+    if (response?.status === 200) {
+       
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `Aadhar OTP request send successfully`,
+          data: response.data,
+        });
+    }
+  }catch(error){
+    if (error.response) {
+      // The request was made and the server responded with a status code
+      // that falls out of the range of 2xx
+      console.error("Error response data:", error.response.data);
+      console.error("Error response status:", error.response.status);
+      console.error("Error response headers:", error.response.headers);
+      let status_code, error_message;
+      // Handle specific status codes
+      switch (error.response.status) {
+        case 400:
+          // Bad Request
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Bad Request: ", error.response.data.message);
+
+          break;
+        case 401:
+          // Unauthorized
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Unauthorized: ", error.response.data.message);
+          break;
+        case 403:
+          // Forbidden
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Forbidden: ", error.response.data.message);
+          break;
+        case 404:
+          // Not Found
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("Not Found: ", error.response.data.message);
+          break;
+        case 500:
+          // Internal Server Error
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error(
+            "Internal Server Error: ",
+            error.response.data.message
+          );
+          break;
+        default:
+          status_code = error.response.status;
+          error_message = error.response.data.message;
+          console.error("An error occurred: ", error.response.data.message);
+          break;
+      }
+      res.status(error.response.status).json({
+        status: status_code,
+        success: false,
+        message: error_message || "An error occurred",
+      });
+    } else if (error.request) {
+      // The request was made but no response was received
+      console.error("No response received:", error.request);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: error.request,
+      });
+    } else {
+      // Something happened in setting up the request that triggered an Error
+      console.error("Error:", error.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: error.message,
+      });
+    }
+  }
+}
 }
 module.exports = {
   fetchAllUsers,
@@ -336,5 +580,7 @@ module.exports = {
   fetchOneUser,
   addBankAccount,
   fetchBankAccount,
-  fetchUserTransactionRecordHistory
+  fetchUserTransactionRecordHistory,
+  sendOtpAadharKyc,
+  verifyOtpAadharKyc
 };

@@ -28,6 +28,8 @@ const {
   addBankAccount,
   fetchBankAccount,
   fetchUserTransactionRecordHistory,
+  sendOtpAadharKyc,
+  verifyOtpAadharKyc,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -349,6 +351,20 @@ router.post(
   sendBankPayoutRequest
 );
 // router.post('/web-callback-hook',webCallBackHook)
+
+//API's for KYC of Aadhar and Pan-card
+router.get(
+  '/send-aadhar-otp/:user_id',
+  verifyAccessToken,
+  customRole('admin','personal'),
+  sendOtpAadharKyc
+)
+router.get(
+  '/verify-aadhar-otp/:user_id',
+  verifyAccessToken,
+  customRole('admin','personal'),
+  verifyOtpAadharKyc
+)
 
 //API's to check the transaction-record of user
 router.get(

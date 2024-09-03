@@ -112,6 +112,10 @@ const user_schema = new Schema(
       type: Boolean,
       default: false,
     },
+    kyc_verification_transaction:{
+      type:Object,
+      default:''
+    },
     transactions_record:{
       type:Object,
       default:{
