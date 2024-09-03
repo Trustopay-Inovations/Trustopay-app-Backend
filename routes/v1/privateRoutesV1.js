@@ -30,6 +30,7 @@ const {
   fetchUserTransactionRecordHistory,
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
+  fetchPanDetailsKyc,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -364,6 +365,12 @@ router.get(
   verifyAccessToken,
   customRole('admin','personal'),
   verifyOtpAadharKyc
+)
+router.get(
+  '/fetch-pan-card-details/:user_id',
+  verifyAccessToken,
+  customRole('admin','personal'),
+  fetchPanDetailsKyc
 )
 
 //API's to check the transaction-record of user
