@@ -178,14 +178,6 @@ const verifyAccessToken = async (req, res, next) => {
 
 };
 
-// Simple encryption function
-function generateRandomKey(length) {
-  // Generate random bytes
-  const bytes = crypto.randomBytes(length);
-  // Convert bytes to a base64 string
-  return bytes.toString('base64').slice(0, length);
-}
-
 const verifyUser = async (...roles) => {
   return (req, res, next) => {
     console.log('roles->', roles);
