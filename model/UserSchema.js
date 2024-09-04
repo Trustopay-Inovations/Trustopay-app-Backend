@@ -113,7 +113,7 @@ const user_schema = new Schema(
       type: Boolean,
       default: false,
     },
-    kyc_verification_transaction:{
+    kyc_verification_transaction_id:{
       type:Object,
       default:''
     },
