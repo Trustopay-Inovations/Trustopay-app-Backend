@@ -101,8 +101,12 @@ const user_schema = new Schema(
     user_confidential_data: {
       type: Object,
       default: {
-        aadhar_card: "",
-        pan_card: "",
+        aadhar_card_data: {
+          type:Object,
+        },
+        pan_card_data:{
+          type:Object
+        },
         bank_data: {
           type:Array,
         },
@@ -110,10 +114,13 @@ const user_schema = new Schema(
     },
     
     kyc_verified: {
-      type: Boolean,
-      default: false,
+      type: Object,
+      default: {
+        pan_card_verification:false,
+        aadhar_card_verification:false
+      },
     },
-    kyc_verification_transaction_id:{
+    kyc_verification_transactions_id:{
       type:Object,
       default:''
     },

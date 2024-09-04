@@ -337,7 +337,7 @@ const fetchUserTransactionRecordHistory = async(req,res)=> {
 const sendOtpAadharKyc = async(req,res)=>{
 const errors = validationResult(req);
 const user_id = req.params.user_id;
-const { aadhar_otp } = req.body;
+const { aadhar_number } = req.body;
 
 // console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
 
@@ -353,16 +353,16 @@ if(!errors.isEmpty()){
   
   try{
     Connection(URL);
-    const {kyc_verification_transaction} = await Users.findById({_id:user_id});
+
     const get_auth_token_of_subspace = await getAuthToken();
-    // console.log(payload);
+   
     const headers = {
       Authorization: `Bearer ${get_auth_token_of_subspace}`,
       "Content-Type": "application/json",
     };
 
     const response = await axios.get(
-      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${kyc_verification_transaction.aadhar_number}&refId=${kyc_verification_transaction.ref_id}&orderId=${kyc_verification_transaction.order_id}&otp=${aadhar_otp}`,
+      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
       { headers }
     );
     console.log(response?.data);
@@ -370,11 +370,11 @@ if(!errors.isEmpty()){
 
     if (response?.status === 200) {
         let kyc_transaction_record = {
-          aadhar_number,
           ref_id:response.data.refId,
           order_id:response.data.orderId
-        }
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verification_transaction:kyc_transaction_record}})
+        };
+        
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verification_transactions_id:kyc_transaction_record,"user_confidential_data.aadhar_card_data.aadhar_number":aadhar_number}})
         return res.status(200).json({
           status: 200,
           success: true,
@@ -463,7 +463,7 @@ if(!errors.isEmpty()){
 const verifyOtpAadharKyc = async(req,res)=>{
   const errors = validationResult(req);
 const user_id = req.params.user_id;
-const { aadhar_number } = req.body;
+const { aadhar_number_otp } = req.body;
 if(!errors.isEmpty()){
   return res
   .status(400)
@@ -476,29 +476,35 @@ if(!errors.isEmpty()){
   try{
 
     Connection(URL);
+    const {kyc_verification_transactions_id:{ref_id,order_id},user_confidential_data:{aadhar_card_data}} = await Users.findById({_id:user_id})
     const get_auth_token_of_subspace = await getAuthToken();
-    // console.log(payload);
+    // console.log(aadhar_card_data,"    -->",ref_id,order_id);
     const headers = {
       Authorization: `Bearer ${get_auth_token_of_subspace}`,
       "Content-Type": "application/json",
     };
-
+    // console.log(`${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`);
+    
     const response = await axios.get(
-      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}&refId=${22112820}&orderId=2493bd4d-33d0-4b45-9058-008ea1687b61&otp=${123123}"`,
+      `${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`,
       { headers }
     );
     console.log(response?.data);
     
-    if (response?.status === 200) {
+    if (response?.status === 200 ) {
         
         console.log("aadhar successfully verified:", response?.data);
-       
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
+        let aadhar_card_details = {
+          aadhar_number:response.data.number,
+          aadhar_dob:response.data.dob,
+          aadhar_address:response.data.address          
+        }
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.aadhar_card_verification":true,"user_confidential_data.aadhar_card_data":aadhar_card_details}})
         
         return res.status(200).json({
           status: 200,
           success: true,
-          message: `Aadhar verified successfully :)`,
+          message: `Aadhar Card verified successfully :)`,
           data: response.data,
         });
     }
@@ -579,7 +585,7 @@ if(!errors.isEmpty()){
 }
 const fetchPanDetailsKyc = async(req,res)=>{
   const errors = validationResult(req);
-  const user_id = req.params.user_id;
+  const {user_id} = req.params;
   const {pan_card_number} = req.body
   if(!errors.isEmpty()){
     return res
@@ -604,16 +610,23 @@ const fetchPanDetailsKyc = async(req,res)=>{
         `${API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE}?pan=${pan_card_number}`,
         { headers }
       );
-      console.log(response?.data);
+      // console.log(response?.data);
       
       if (response?.status === 200) {
-        
+        let pan_card_details = {
+          valid: response.data.valid,
+          first_name: response.data.first_name,
+          last_name: response.data.last_name,
+          pan_category: response.data.pan_category,
+          aadhaar_linked: response.data.aadhaar_linked
+        }
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.pan_card_verification":true,"user_confidential_data.pan_card_data":pan_card_details}});
         console.log("pan card fetched successfully:", response?.data);
           // await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
           return res.status(200).json({
             status: 200,
             success: true,
-            message: `PAN card fetched successfully :)`,
+            message: `PAN card fetched and validated successfully :)`,
             data: response.data,
           });
       }
