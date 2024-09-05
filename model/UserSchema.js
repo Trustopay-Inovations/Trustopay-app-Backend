@@ -107,9 +107,7 @@ const user_schema = new Schema(
         pan_card_data:{
           type:Object
         },
-        bank_data: {
-          type:Array,
-        },
+        bank_data:[],
       },
     },
     
