@@ -41,7 +41,7 @@ const {
   updateStatusOfPayout,
 } = require("../../controller/payment_controller");
 
-const { paymentFromAdminToUserForPayout} = require('../../controller/admin_controller')
+const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller')
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -381,4 +381,24 @@ router.get(
   customRole("admin", "personal"),
   fetchUserTransactionRecordHistory
 );
+
+//Admin CRUD's API's
+router.get(
+  '/contract-fetch-from-admin-level',
+  verifyAccessToken,
+  customRole("admin","personal"),
+  fetchContractsFromAdmin
+)
+router.post(
+  '/contract-create-from-admin-level',
+  createContractFromAdmin
+);
+router.patch(
+  '/contract-update-from-admin-level',
+  updateContractFromAdmin
+);
+router.delete(
+  '/contract-delete-from-admin-level',
+  deleteContractFromAdmin
+)
 module.exports = router;
