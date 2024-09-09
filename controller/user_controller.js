@@ -499,7 +499,7 @@ if(!errors.isEmpty()){
           aadhar_dob:response.data.dob,
           aadhar_address:response.data.address          
         }
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.aadhar_card_verification":true,"user_confidential_data.aadhar_card_data":aadhar_card_details}})
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.aadhar_card_verification":true,"identity.has_aadharcard_added":true,"user_confidential_data.aadhar_card_data":aadhar_card_details}})
         
         return res.status(200).json({
           status: 200,
@@ -620,7 +620,7 @@ const fetchPanDetailsKyc = async(req,res)=>{
           pan_category: response.data.pan_category,
           aadhaar_linked: response.data.aadhaar_linked
         }
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.pan_card_verification":true,"user_confidential_data.pan_card_data":pan_card_details}});
+        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.pan_card_verification":true,"identity.has_pancard_added":true,"user_confidential_data.pan_card_data":pan_card_details}});
         console.log("pan card fetched successfully:", response?.data);
           // await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
           return res.status(200).json({
