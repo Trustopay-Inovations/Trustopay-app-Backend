@@ -247,6 +247,14 @@ if (!errors.isEmpty()) {
       const fetch_bank_document = await Users.findById({_id}, {
         user_confidential_data: { bank_data: 1 }
       });
+        // Check if document was found
+    if (!fetch_bank_document) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "User not found to fetch the bank details"
+      });
+    }
     
       // let bank_Data= []
       //  fetch_bank_document.user_confidential_data.bank_data.forEach(bankData => {
@@ -258,12 +266,17 @@ if (!errors.isEmpty()) {
       // Transforming the data
 const transformData = (data) => {
   // console.log(data);
+  if (!data || !data.bank_data || data.bank_data.length === 0) return {bank_data:[]} ;
   return {
       ...data,
           bank_data: data.bank_data.map(bank => ({
               ...bank,
-              bank_account_number: `XXXXXXXXXX${String(bank.bank_account_number).slice(-4)}`,
-              bank_ifsc_number: `${bank.bank_ifsc_number}`
+              bank_account_number:bank.bank_account_number
+              ? `XXXXXXXXXX${String(bank.bank_account_number).slice(-4)}`
+              : 'N/A',
+              bank_ifsc_number: bank.bank_ifsc_number
+              ? bank.bank_ifsc_number
+              : 'N/A'
           }))
       
   };
@@ -280,10 +293,10 @@ const transformedData = transformData(fetch_bank_document.user_confidential_data
         });
         
       }else{
-        res.status(409).json({
+        res.status(404).json({
           status:404,
           success: false,
-          message: "bank account is already exist :)"
+          message: "bank account is not exist :)"
         })
       }
 
