@@ -708,7 +708,7 @@ const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
         clientSecret: SUBSPACE_CLIENT_SECRET
     });
     // console.log(response);
-    const authToken = response.data.auth_token; // Adjust according to API response structure
+    const authToken = response.data.authToken; // Adjust according to API response structure
     // console.log(authToken);
     if (authToken) {
         // Store the token securely
