@@ -6,14 +6,17 @@ const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
-const {generateBankId} = require('../helpers/generate_random_id')
-const {getLastFourCharacters} = require('../helpers/TakeLastCharacter')
+const { generateBankId } = require("../helpers/generate_random_id");
+const { getLastFourCharacters } = require("../helpers/TakeLastCharacter");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
-const API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE = process.env.API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE;
-const API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE = process.env.API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE;
-const API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE = process.env.API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE;
+const API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE =
+  process.env.API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE;
+const API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE =
+  process.env.API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE;
+const API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE =
+  process.env.API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE;
 const {
   signToken,
   signEmailToken,
@@ -91,13 +94,11 @@ const fetchOneUser = async (req, res) => {
   const phone_number = req.params.phone;
 
   if (!errors.isEmpty()) {
-    return res
-      .status(400)
-      .json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
   } else {
     try {
       Connection(URL);
@@ -168,469 +169,233 @@ const fetchUserData = async (req, res) => {
     });
   }
 };
-const addBankAccount = async(req,res) =>{
+const addBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
-  const {bank_ifsc_number,bank_account_number} = req.body;
-  const user_id_from_token = extractUserIdAfterToken(req,res);
-  if(_id === user_id_from_token ){
+  const { bank_ifsc_number, bank_account_number } = req.body;
+  const user_id_from_token = extractUserIdAfterToken(req, res);
+  if (_id === user_id_from_token) {
     console.log("access");
     if (!errors.isEmpty()) {
-      return res
-        .status(400)
-        .json({
-          status: 400,
-          message: "Bad request error",
-          errors: errors.array(),
-        });
-    } else { 
-  
-      try{
+      return res.status(400).json({
+        status: 400,
+        message: "Bad request error",
+        errors: errors.array(),
+      });
+    } else {
+      try {
         Connection(URL);
         const bank_id = generateBankId();
         // console.log(bank_id);
         let bank_obj = {
-          bank_unique_id:bank_id,
+          bank_unique_id: bank_id,
           bank_account_number,
-          bank_ifsc_number
-        }
-        const update_bank_account = await Users.findOneAndUpdate({_id,"user_confidential_data.bank_data.bank_account_number":{ $ne: bank_obj.bank_account_number }},{$push:{"user_confidential_data.bank_data":bank_obj}});
+          bank_ifsc_number,
+        };
+        const update_bank_account = await Users.findOneAndUpdate(
+          {
+            _id,
+            "user_confidential_data.bank_data.bank_account_number": {
+              $ne: bank_obj.bank_account_number,
+            },
+          },
+          { $push: { "user_confidential_data.bank_data": bank_obj } }
+        );
         // console.log(update_bank_account);
-        if(update_bank_account){
+        if (update_bank_account) {
           res.status(200).json({
             status: 200,
             success: true,
-            message: "bank account added :)"
+            message: "bank account added :)",
           });
-    
-        }else{
+        } else {
           res.status(409).json({
-            status:404,
+            status: 404,
             success: false,
-            message: "bank account is already exist :)"
-          })
+            message: "bank account is already exist :)",
+          });
         }
-  
-      }catch(err){
-        console.log("error in catch-->",err);
+      } catch (err) {
+        console.log("error in catch-->", err);
         res.status(400).json({
-          status:400,
+          status: 400,
           success: false,
-          error: `${err.message}`
-        })
+          error: `${err.message}`,
+        });
       }
     }
-  }else{
+  } else {
     console.log(" Not access");
     res.status(400).json({
-      status:400,
+      status: 400,
       success: false,
-      error: `Token is not valid : relogin`
-    })
+      error: `Token is not valid : relogin`,
+    });
   }
- 
-}
-const fetchBankAccount = async(req,res) =>{
+};
+const fetchBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
-if (!errors.isEmpty()) {
-    return res
-      .status(400)
-      .json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
-  } else { 
-    try{
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
       Connection(URL);
-      const fetch_bank_document = await Users.findById({_id}, {
-        user_confidential_data: { bank_data: 1 }
-      });
-    
-      // let bank_Data= []
-      //  fetch_bank_document.user_confidential_data.bank_data.forEach(bankData => {
-      //   bank_Data.push.bank_account_number = bankData.bank_account_number.toString().slice(-4);
-      //   bank_Data.bank_ifsc_number = bankData.bank_ifsc_number.slice(-4);
-      // });
-      // console.log(fetch_bank_document);
-
+      const fetch_bank_document = await Users.findById(
+        { _id },
+        {
+          user_confidential_data: { bank_data: 1 },
+        }
+      );
+      // Check if document was found
+      if (!fetch_bank_document) {
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: "User not found to fetch the bank details",
+        });
+      }
       // Transforming the data
-const transformData = (data) => {
-  // console.log(data);
-  return {
-      ...data,
-          bank_data: data.bank_data.map(bank => ({
-              ...bank,
-              bank_account_number: `XXXXXXXXXX${String(bank.bank_account_number).slice(-4)}`,
-              bank_ifsc_number: `${bank.bank_ifsc_number}`
-          }))
-      
-  };
-};
+      const transformData = (data) => {
+        // console.log(data);
+        if (!data || !data.bank_data || data.bank_data.length === 0)
+          return { bank_data: [] };
+        return {
+          ...data,
+          bank_data: data.bank_data.map((bank) => ({
+            ...bank,
+            bank_account_number: bank.bank_account_number
+              ? `XXXXXXXXXX${String(bank.bank_account_number).slice(-4)}`
+              : "N/A",
+            bank_ifsc_number: bank.bank_ifsc_number
+              ? bank.bank_ifsc_number
+              : "N/A",
+          })),
+        };
+      };
 
-// Applying the transformation
-const transformedData = transformData(fetch_bank_document.user_confidential_data);
-      if(fetch_bank_document){
+      // Applying the transformation
+      const transformedData = transformData(
+        fetch_bank_document.user_confidential_data
+      );
+      if (fetch_bank_document) {
         res.status(200).json({
           status: 200,
           success: true,
-          data:transformedData,
+          data: transformedData,
           // transformedData
         });
-        
-      }else{
-        res.status(409).json({
-          status:404,
+      } else {
+        res.status(404).json({
+          status: 404,
           success: false,
-          message: "bank account is already exist :)"
-        })
+          message: "bank account is not exist :)",
+        });
       }
-
-    }catch(err){
-      console.log("error in catch ->",err);
+    } catch (err) {
+      console.log("error in catch ->", err);
       res.status(400).json({
-        status:400,
+        status: 400,
         success: false,
-        error: `${err.message}`
-      })
+        error: `${err.message}`,
+      });
     }
   }
 };
 
-const fetchUserTransactionRecordHistory = async(req,res)=> {
+const fetchUserTransactionRecordHistory = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
 
   if (!errors.isEmpty()) {
-    return res
-      .status(400)
-      .json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
-  } else { 
-  try {
-    Connection(URL);
-    const user_data = await Users.findById(
-      { _id },
-      { transactions_record:1 }
-    );
-    // console.log(user_data);
-
-    res.status(200).json({
-      status: 200,
-      success: true,
-      user_transaction_data:user_data,
-    });
-  } catch (err) {
-    console.log(err);
-    res.status(400).json({
+    return res.status(400).json({
       status: 400,
-      success: false,
-      err: `${err}`,
+      message: "Bad request error",
+      errors: errors.array(),
     });
+  } else {
+    try {
+      Connection(URL);
+      const user_data = await Users.findById(
+        { _id },
+        { transactions_record: 1 }
+      );
+      // console.log(user_data);
+
+      res.status(200).json({
+        status: 200,
+        success: true,
+        user_transaction_data: user_data,
+      });
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        err: `${err}`,
+      });
+    }
   }
-}
 };
-const sendOtpAadharKyc = async(req,res)=>{
-const errors = validationResult(req);
-const user_id = req.params.user_id;
-const { aadhar_number } = req.body;
+const sendOtpAadharKyc = async (req, res) => {
+  const errors = validationResult(req);
+  const user_id = req.params.user_id;
+  const { aadhar_number } = req.body;
 
-// console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
+  // console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
 
-if(!errors.isEmpty()){
-  return res
-  .status(400)
-  .json({
-    status: 400,
-    message: "Bad request error",
-    errors: errors.array(),
-  });
-}else{
-  
-  try{
-    Connection(URL);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
+      Connection(URL);
 
-    const get_auth_token_of_subspace = await getAuthToken();
-   
-    const headers = {
-      Authorization: `Bearer ${get_auth_token_of_subspace}`,
-      "Content-Type": "application/json",
-    };
+      const get_auth_token_of_subspace = await getAuthToken();
 
-    const response = await axios.get(
-      `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
-      { headers }
-    );
-    console.log(response?.data);
-    console.log("aadhar otp request sent successfully:", response?.data);
+      const headers = {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+        "Content-Type": "application/json",
+      };
 
-    if (response?.status === 200) {
+      const response = await axios.get(
+        `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
+        { headers }
+      );
+      console.log(response?.data);
+      console.log("aadhar otp request sent successfully:", response?.data);
+
+      if (response?.status === 200) {
         let kyc_transaction_record = {
-          ref_id:response.data.refId,
-          order_id:response.data.orderId
+          ref_id: response.data.refId,
+          order_id: response.data.orderId,
         };
-        
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verification_transactions_id:kyc_transaction_record,"user_confidential_data.aadhar_card_data.aadhar_number":aadhar_number}})
+
+        await Users.findByIdAndUpdate(
+          { _id: user_id },
+          {
+            $set: {
+              kyc_verification_transactions_id: kyc_transaction_record,
+              "user_confidential_data.aadhar_card_data.aadhar_number":
+                aadhar_number,
+            },
+          }
+        );
         return res.status(200).json({
           status: 200,
           success: true,
           message: `Aadhar OTP request send successfully`,
           data: response.data,
         });
-    }
-
-
-  }catch(error){
-    if (error.response) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-      console.error("Error response data:", error.response.data);
-      console.error("Error response status:", error.response.status);
-      console.error("Error response headers:", error.response.headers);
-      let status_code, error_message;
-      // Handle specific status codes
-      switch (error.response.status) {
-        case 400:
-          // Bad Request
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Bad Request: ", error.response.data.message);
-
-          break;
-        case 401:
-          // Unauthorized
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Unauthorized: ", error.response.data.message);
-          break;
-        case 403:
-          // Forbidden
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Forbidden: ", error.response.data.message);
-          break;
-        case 404:
-          // Not Found
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Not Found: ", error.response.data.message);
-          break;
-        case 500:
-          // Internal Server Error
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error(
-            "Internal Server Error: ",
-            error.response.data.message
-          );
-          break;
-        default:
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("An error occurred: ", error.response.data.message);
-          break;
       }
-      res.status(error.response.status).json({
-        status: status_code,
-        success: false,
-        message: error_message || "An error occurred",
-      });
-    } else if (error.request) {
-      // The request was made but no response was received
-      console.error("No response received:", error.request);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.request,
-      });
-    } else {
-      // Something happened in setting up the request that triggered an Error
-      console.error("Error:", error.message);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.message,
-      });
-    }
-  }
-}
-
-}
-const verifyOtpAadharKyc = async(req,res)=>{
-  const errors = validationResult(req);
-const user_id = req.params.user_id;
-const { aadhar_number_otp } = req.body;
-if(!errors.isEmpty()){
-  return res
-  .status(400)
-  .json({
-    status: 400,
-    message: "Bad request error",
-    errors: errors.array(),
-  });
-}else{
-  try{
-
-    Connection(URL);
-    const {kyc_verification_transactions_id:{ref_id,order_id},user_confidential_data:{aadhar_card_data}} = await Users.findById({_id:user_id})
-    const get_auth_token_of_subspace = await getAuthToken();
-    // console.log(aadhar_card_data,"    -->",ref_id,order_id);
-    const headers = {
-      Authorization: `Bearer ${get_auth_token_of_subspace}`,
-      "Content-Type": "application/json",
-    };
-    // console.log(`${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`);
-    
-    const response = await axios.get(
-      `${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`,
-      { headers }
-    );
-    console.log(response?.data);
-    
-    if (response?.status === 200 ) {
-        
-        console.log("aadhar successfully verified:", response?.data);
-        let aadhar_card_details = {
-          aadhar_number:response.data.number,
-          aadhar_dob:response.data.dob,
-          aadhar_address:response.data.address          
-        }
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.aadhar_card_verification":true,"identity.has_aadharcard_added":true,"user_confidential_data.aadhar_card_data":aadhar_card_details}})
-        
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `Aadhar Card verified successfully :)`,
-          data: response.data,
-        });
-    }
-  }catch(error){
-    if (error.response) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-      console.error("Error response data:", error.response.data);
-      console.error("Error response status:", error.response.status);
-      console.error("Error response headers:", error.response.headers);
-      let status_code, error_message;
-      // Handle specific status codes
-      switch (error.response.status) {
-        case 400:
-          // Bad Request
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Bad Request: ", error.response.data.message);
-
-          break;
-        case 401:
-          // Unauthorized
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Unauthorized: ", error.response.data.message);
-          break;
-        case 403:
-          // Forbidden
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Forbidden: ", error.response.data.message);
-          break;
-        case 404:
-          // Not Found
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Not Found: ", error.response.data.message);
-          break;
-        case 500:
-          // Internal Server Error
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error(
-            "Internal Server Error: ",
-            error.response.data.message
-          );
-          break;
-        default:
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("An error occurred: ", error.response.data.message);
-          break;
-      }
-      res.status(error.response.status).json({
-        status: status_code,
-        success: false,
-        message: error_message || "An error occurred",
-      });
-    } else if (error.request) {
-      // The request was made but no response was received
-      console.error("No response received:", error.request);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.request,
-      });
-    } else {
-      // Something happened in setting up the request that triggered an Error
-      console.error("Error:", error.message);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.message,
-      });
-    }
-  }
-}
-}
-const fetchPanDetailsKyc = async(req,res)=>{
-  const errors = validationResult(req);
-  const {user_id} = req.params;
-  const {pan_card_number} = req.body
-  if(!errors.isEmpty()){
-    return res
-    .status(400)
-    .json({
-      status: 400,
-      message: "Bad request error",
-      errors: errors.array(),
-    });
-  }else{
-    try{
-  
-      Connection(URL);
-      const get_auth_token_of_subspace = await getAuthToken();
-      // console.log(payload);
-      const headers = {
-        Authorization: `Bearer ${get_auth_token_of_subspace}`,
-        "Content-Type": "application/json",
-      };
-  
-      const response = await axios.get(
-        `${API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE}?pan=${pan_card_number}`,
-        { headers }
-      );
-      // console.log(response?.data);
-      
-      if (response?.status === 200) {
-        let pan_card_details = {
-          valid: response.data.valid,
-          first_name: response.data.first_name,
-          last_name: response.data.last_name,
-          pan_category: response.data.pan_category,
-          aadhaar_linked: response.data.aadhaar_linked
-        }
-        await Users.findByIdAndUpdate({_id:user_id},{$set :{"kyc_verified.pan_card_verification":true,"identity.has_pancard_added":true,"user_confidential_data.pan_card_data":pan_card_details}});
-        console.log("pan card fetched successfully:", response?.data);
-          // await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
-          return res.status(200).json({
-            status: 200,
-            success: true,
-            message: `PAN card fetched and validated successfully :)`,
-            data: response.data,
-          });
-      }
-    }catch(error){
+    } catch (error) {
       if (error.response) {
         // The request was made and the server responded with a status code
         // that falls out of the range of 2xx
@@ -645,7 +410,7 @@ const fetchPanDetailsKyc = async(req,res)=>{
             status_code = error.response.status;
             error_message = error.response.data.message;
             console.error("Bad Request: ", error.response.data.message);
-  
+
             break;
           case 401:
             // Unauthorized
@@ -704,7 +469,266 @@ const fetchPanDetailsKyc = async(req,res)=>{
       }
     }
   }
-}
+};
+const verifyOtpAadharKyc = async (req, res) => {
+  const errors = validationResult(req);
+  const user_id = req.params.user_id;
+  const { aadhar_number_otp } = req.body;
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
+      Connection(URL);
+      const {
+        kyc_verification_transactions_id: { ref_id, order_id },
+        user_confidential_data: { aadhar_card_data },
+      } = await Users.findById({ _id: user_id });
+      const get_auth_token_of_subspace = await getAuthToken();
+      // console.log(aadhar_card_data,"    -->",ref_id,order_id);
+      const headers = {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+        "Content-Type": "application/json",
+      };
+      // console.log(`${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`);
+
+      const response = await axios.get(
+        `${API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_card_data.aadhar_number}&refId=${ref_id}&orderId=${order_id}&otp=${aadhar_number_otp}`,
+        { headers }
+      );
+      console.log(response?.data);
+
+      if (response?.status === 200) {
+        console.log("aadhar successfully verified:", response?.data);
+        let aadhar_card_details = {
+          aadhar_number: response.data.number,
+          aadhar_dob: response.data.dob,
+          aadhar_address: response.data.address,
+        };
+        await Users.findByIdAndUpdate(
+          { _id: user_id },
+          {
+            $set: {
+              "kyc_verified.aadhar_card_verification": true,
+              "identity.has_aadharcard_added": true,
+              "user_confidential_data.aadhar_card_data": aadhar_card_details,
+            },
+          }
+        );
+
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `Aadhar Card verified successfully :)`,
+          data: response.data,
+        });
+      }
+    } catch (error) {
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        // that falls out of the range of 2xx
+        console.error("Error response data:", error.response.data);
+        console.error("Error response status:", error.response.status);
+        console.error("Error response headers:", error.response.headers);
+        let status_code, error_message;
+        // Handle specific status codes
+        switch (error.response.status) {
+          case 400:
+            // Bad Request
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Bad Request: ", error.response.data.message);
+
+            break;
+          case 401:
+            // Unauthorized
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Unauthorized: ", error.response.data.message);
+            break;
+          case 403:
+            // Forbidden
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Forbidden: ", error.response.data.message);
+            break;
+          case 404:
+            // Not Found
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Not Found: ", error.response.data.message);
+            break;
+          case 500:
+            // Internal Server Error
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error(
+              "Internal Server Error: ",
+              error.response.data.message
+            );
+            break;
+          default:
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("An error occurred: ", error.response.data.message);
+            break;
+        }
+        res.status(error.response.status).json({
+          status: status_code,
+          success: false,
+          message: error_message || "An error occurred",
+        });
+      } else if (error.request) {
+        // The request was made but no response was received
+        console.error("No response received:", error.request);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.request,
+        });
+      } else {
+        // Something happened in setting up the request that triggered an Error
+        console.error("Error:", error.message);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.message,
+        });
+      }
+    }
+  }
+};
+const fetchPanDetailsKyc = async (req, res) => {
+  const errors = validationResult(req);
+  const { user_id } = req.params;
+  const { pan_card_number } = req.body;
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
+      Connection(URL);
+      const get_auth_token_of_subspace = await getAuthToken();
+      // console.log(payload);
+      const headers = {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+        "Content-Type": "application/json",
+      };
+
+      const response = await axios.get(
+        `${API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE}?pan=${pan_card_number}`,
+        { headers }
+      );
+      // console.log(response?.data);
+
+      if (response?.status === 200) {
+        let pan_card_details = {
+          valid: response.data.valid,
+          first_name: response.data.first_name,
+          last_name: response.data.last_name,
+          pan_category: response.data.pan_category,
+          aadhaar_linked: response.data.aadhaar_linked,
+        };
+        await Users.findByIdAndUpdate(
+          { _id: user_id },
+          {
+            $set: {
+              "kyc_verified.pan_card_verification": true,
+              "identity.has_pancard_added": true,
+              "user_confidential_data.pan_card_data": pan_card_details,
+            },
+          }
+        );
+        console.log("pan card fetched successfully:", response?.data);
+        // await Users.findByIdAndUpdate({_id:user_id},{$set :{kyc_verified:true,"user_confidential_data.aadhar_card":aadhar_number}})
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `PAN card fetched and validated successfully :)`,
+          data: response.data,
+        });
+      }
+    } catch (error) {
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        // that falls out of the range of 2xx
+        console.error("Error response data:", error.response.data);
+        console.error("Error response status:", error.response.status);
+        console.error("Error response headers:", error.response.headers);
+        let status_code, error_message;
+        // Handle specific status codes
+        switch (error.response.status) {
+          case 400:
+            // Bad Request
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Bad Request: ", error.response.data.message);
+
+            break;
+          case 401:
+            // Unauthorized
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Unauthorized: ", error.response.data.message);
+            break;
+          case 403:
+            // Forbidden
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Forbidden: ", error.response.data.message);
+            break;
+          case 404:
+            // Not Found
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Not Found: ", error.response.data.message);
+            break;
+          case 500:
+            // Internal Server Error
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error(
+              "Internal Server Error: ",
+              error.response.data.message
+            );
+            break;
+          default:
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("An error occurred: ", error.response.data.message);
+            break;
+        }
+        res.status(error.response.status).json({
+          status: status_code,
+          success: false,
+          message: error_message || "An error occurred",
+        });
+      } else if (error.request) {
+        // The request was made but no response was received
+        console.error("No response received:", error.request);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.request,
+        });
+      } else {
+        // Something happened in setting up the request that triggered an Error
+        console.error("Error:", error.message);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.message,
+        });
+      }
+    }
+  }
+};
 module.exports = {
   fetchAllUsers,
   fetchUserData,
@@ -714,5 +738,5 @@ module.exports = {
   fetchUserTransactionRecordHistory,
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
-  fetchPanDetailsKyc
+  fetchPanDetailsKyc,
 };

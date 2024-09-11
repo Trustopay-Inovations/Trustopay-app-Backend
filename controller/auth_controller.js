@@ -701,14 +701,15 @@ const signupWithOtpLessAuth = async (req, res) => {
 };
 
 const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
-
+  
+  
     try {
     const response = await axios.post(API_URL_FOR_CREATE_AUTH_OF_SUBSPACE, {
         clientId: SUBSPACE_CLIENT_ID,
         clientSecret: SUBSPACE_CLIENT_SECRET
     });
     // console.log(response);
-    const authToken = response.data.auth_token; // Adjust according to API response structure
+    const authToken = response.data.authToken; // Adjust according to API response structure
     // console.log(authToken);
     if (authToken) {
         // Store the token securely
