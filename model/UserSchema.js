@@ -42,6 +42,12 @@ const user_schema = new Schema(
       get: (otp_expiration) => otp_expiration.getTime(),
       set: (otp_expiration) => new Date(otp_expiration),
     },
+    last_otp_request: {
+      type:Date,
+      default:Date.now,
+      get: (last_otp_request) => last_otp_request.getTime(),
+      set: (last_otp_request) => new Date(last_otp_request),
+    },
     access_token: {
       type: String,
       default: "",

@@ -37,6 +37,9 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 // const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
 // Set the encryption key and initialization vector (IV)
 
+const COOLDOWN_PERIOD_SENDING_MESSAGE = 60 * 1000; // 1 minute cooldown period in milliseconds
+
+
 const {
   signToken,
   signEmailToken,
@@ -560,7 +563,7 @@ const userSignupFromTextLocalSms = async (req, res) => {
           { phone: phone_no}]
         });
         console.log("exist user", exist_user);
-        if (exist_user) {
+        if (exist_user.verified === true) {
           return res.status(401).json({
             status: 401,
             success: false,
@@ -729,6 +732,24 @@ const loginWithTextLocalSms = async (req, res) => {
       console.log("otp before->", otp);
 
       const current_date = new Date();
+
+    // Check cooldown
+    if (user_detail.last_otp_request) {
+      // console.log(user_detail.last_otp_request);
+      
+      const lastRequestTime = new Date(user_detail.last_otp_request);
+      const cooldownExpired = (current_date - lastRequestTime) > COOLDOWN_PERIOD_SENDING_MESSAGE;
+
+      if (!cooldownExpired) {
+        const timeLeft = Math.ceil((COOLDOWN_PERIOD_SENDING_MESSAGE - (current_date - lastRequestTime)) / 1000);
+        return res.status(429).json({
+          status: 429,
+          success: false,
+          message: `Please wait ${timeLeft} seconds before requesting again.`,
+        });
+      }
+    }
+
       
       const text_local_data_send = {
         apikey:TEXT_LOCAL_API_KEY ,
