@@ -120,7 +120,7 @@ router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
 router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
 
-//TEXT-LOCAL-SMS
+//TEXT-LOCAL-SMS-API
 router.post('/signup-with-text-local-sms',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
 router.post('/login-with-text-local-sms',emailLoginValidationWithTwilio, loginWithTextLocalSms);
 router.post('/verify-otp-text-local-sms',verifyOTPTwilioValidation,verifyOtpTextLocalSms);

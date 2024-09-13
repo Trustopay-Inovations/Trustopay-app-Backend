@@ -1,5 +1,7 @@
 const axios = require('axios');
 const fs = require('fs');
+const jwt = require("jsonwebtoken");
+const qs = require('qs')
 
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
@@ -7,13 +9,16 @@ const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SEC
 
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
+
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
 const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
 const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE = process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
 const SUBSPACE_TOKEN_FILE = process.env.SUBSPACE_TOKEN_FILE; // File to store the token
+
 const TEXT_LOCAL_API_KEY =process.env.TEXT_LOCAL_API_KEY;
 const TEXT_LOCAL_PHONE_NUMBER = process.env.TEXT_LOCAL_PHONE_NUMBER;
 const TEXT_LOCAL_API_URL = process.env.TEXT_LOCAL_API_URL;
+const TEXT_LOCAL_SENDER_TEMPLATE_NAME = process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
 
 const { Users } = require("../model/UserSchema");
 const { validationResult, body } = require("express-validator");
@@ -22,17 +27,15 @@ const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
-// const twilio = require("twilio");
-// const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
-// const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
 const { sendOTPFromTwilio } = require("../helpers/sendOtp");
-const jwt = require("jsonwebtoken");
-// const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
-// Set the encryption key and initialization vector (IV)
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-const qs = require('qs')
+// const twilioAccountSid = process.env.TWILIO_ACCOUNTS_SID;
+// const twilio = require("twilio");
+// const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
+// const otpLessAuthSDK = require("otpless-node-js-auth-sdk");
+// Set the encryption key and initialization vector (IV)
 
 const {
   signToken,
@@ -572,11 +575,12 @@ const userSignupFromTextLocalSms = async (req, res) => {
           
           const text_local_data_send = {
             apikey:TEXT_LOCAL_API_KEY ,
-            numbers:TEXT_LOCAL_PHONE_NUMBER ,
-            message:`Your OTP for signup the trustopay app is : ${otp} ` ,
-            sender:phone_no ,
+            numbers:phone_no ,
+            message:`${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.  ` ,
+            sender:TEXT_LOCAL_SENDER_TEMPLATE_NAME ,
           };
-        
+          // console.log(text_local_data_send);
+          
           try {
             // Serialize the data to application/x-www-form-urlencoded format
             const serialized_data = qs.stringify(text_local_data_send);
@@ -618,6 +622,11 @@ const userSignupFromTextLocalSms = async (req, res) => {
           } catch (error) {
             // Log any errors that occur during the request
             console.error('Error making POST request:', error);
+            return res.status(400).json({
+              status: 400,
+              success: false,
+              message: `${error.message}`,
+            });
           }
         }
       }
@@ -723,9 +732,9 @@ const loginWithTextLocalSms = async (req, res) => {
       
       const text_local_data_send = {
         apikey:TEXT_LOCAL_API_KEY ,
-        numbers:TEXT_LOCAL_PHONE_NUMBER ,
-        message:`Your OTP for signup the trustopay app is : ${otp} ` ,
-        sender:phone_no ,
+        numbers:phone_no ,
+        message:`${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.` ,
+        sender:TEXT_LOCAL_SENDER_TEMPLATE_NAME ,
       };
     
       try {
@@ -779,6 +788,11 @@ const loginWithTextLocalSms = async (req, res) => {
       } catch (error) {
         // Log any errors that occur during the request
         console.error('Error making POST request:', error);
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: `${error.message}`,
+        });
       }
          
     } catch (error) {
