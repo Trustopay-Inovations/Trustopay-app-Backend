@@ -13,7 +13,9 @@ const {createAndFetchAuthTokenOfSubspace,getAuthToken} = require('./controller/a
 
 const app = express();
 app.use(express.json());
-app.use(cors());
+app.use(cors({
+    origin:"*"
+}));
 app.use(helmet());
 const body_parser=  require('body-parser');
 

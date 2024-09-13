@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 
+const istOffset = 5.5 * 60 * 60 * 1000; // IST is UTC + 5:30
 
 const contract_schema = new mongoose.Schema(
   {
@@ -33,7 +34,7 @@ const contract_schema = new mongoose.Schema(
       type: Date,
       default: Date.now(),
       get: (project_deadline) => project_deadline.getTime(),
-      set: (project_deadline) => new Date(project_deadline),
+      set: (project_deadline) => new Date(project_deadline.getTime()+istOffset),
     },
 
     sender: {
@@ -89,7 +90,7 @@ const contract_schema = new mongoose.Schema(
       type: Date,
       default: Date.now(),
       get: (contract_created) => contract_created.getTime(),
-      set: (contract_created) => new Date(contract_created),
+      set: (contract_created) => new Date(contract_created+istOffset),
     },
     new_project_notify: {
       type: Boolean,
