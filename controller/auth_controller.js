@@ -607,6 +607,7 @@ const userSignupFromTextLocalSms = async (req, res) => {
                   username,
                   otp,
                   otp_expiration: new Date(current_date.getTime()),
+                  last_otp_request: new Date(current_date.getTime()),
                 },
                 { upsert: true, setDefaultsOnInsert: true, new: true }
               );
@@ -783,7 +784,7 @@ const loginWithTextLocalSms = async (req, res) => {
             },
             { new: true, upsert: true, setDefaultsOnInsert: true }
           ).exec();
-          console.log(update_result);
+          // console.log(update_result);
           if (!update_result) {
             console.log("User not updated !");
             return res.status(400).json({
@@ -796,7 +797,6 @@ const loginWithTextLocalSms = async (req, res) => {
             status: 200,
             success: true,
             message: `OTP Sent Successfully:)`,
-            // access_token:access_token
           });
         } else {
           return res.status(403).json({
