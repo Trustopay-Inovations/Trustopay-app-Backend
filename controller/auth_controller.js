@@ -356,7 +356,7 @@ const verifyOtpTwilio = async (req, res) => {
 };
 const userSignupFromTwilio = async (req, res) => {
   const errors = validationResult(req);
-  const email = req.body.email.toLowerCase();
+  const email = (req.body.email || '').toLowerCase();
   // const password = req.body.password;
   const username = req.body.username;
   const phone_no = req.body.phone;
@@ -544,7 +544,7 @@ const loginWithTwilio = async (req, res) => {
 
 const userSignupFromTextLocalSms = async (req, res) => {
   const errors = validationResult(req);
-  const email = req.body.email.toLowerCase();
+  const email = (req.body.email || '').toLowerCase();
   // const password = req.body.password;
   const username = req.body.username;
   const phone_no = req.body.phone;
@@ -735,21 +735,21 @@ const loginWithTextLocalSms = async (req, res) => {
       const current_date = new Date();
 
     // Check cooldown
-    if (user_detail.last_otp_request) {
-      // console.log(user_detail.last_otp_request);
+    // if (user_detail.last_otp_request) {
+    //   // console.log(user_detail.last_otp_request);
       
-      const lastRequestTime = new Date(user_detail.last_otp_request);
-      const cooldownExpired = (current_date - lastRequestTime) > COOLDOWN_PERIOD_SENDING_MESSAGE;
+    //   const lastRequestTime = new Date(user_detail.last_otp_request);
+    //   const cooldownExpired = (current_date - lastRequestTime) > COOLDOWN_PERIOD_SENDING_MESSAGE;
 
-      if (!cooldownExpired) {
-        const timeLeft = Math.ceil((COOLDOWN_PERIOD_SENDING_MESSAGE - (current_date - lastRequestTime)) / 1000);
-        return res.status(429).json({
-          status: 429,
-          success: false,
-          message: `Please wait ${timeLeft} seconds before requesting again.`,
-        });
-      }
-    }
+    //   if (!cooldownExpired) {
+    //     const timeLeft = Math.ceil((COOLDOWN_PERIOD_SENDING_MESSAGE - (current_date - lastRequestTime)) / 1000);
+    //     return res.status(429).json({
+    //       status: 429,
+    //       success: false,
+    //       message: `Please wait ${timeLeft} seconds before requesting again.`,
+    //     });
+    //   }
+    // }
 
       
       const text_local_data_send = {

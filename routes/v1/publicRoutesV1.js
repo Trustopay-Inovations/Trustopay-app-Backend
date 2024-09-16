@@ -24,6 +24,8 @@ const otpValidation = [
   ];
 
 const signupValidationWithTwilio = [
+    
+    
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
     body('username')
