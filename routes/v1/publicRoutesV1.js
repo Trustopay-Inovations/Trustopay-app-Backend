@@ -109,18 +109,20 @@ const verifyOTPValidation = [
 // router.post("/signup", signupValidation,userSignup);
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
-//send-otp-signup and login through twilio
-router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
-router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
+//OTPLESS API
+router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
+router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
 
 //send-otp
 router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 // router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
 
-//OTPLESS API
-router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
-router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
+
+//send-otp-signup and login through twilio
+router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
+router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
+
 
 //TEXT-LOCAL-SMS-API
 router.post('/signup-with-text-local-sms',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
