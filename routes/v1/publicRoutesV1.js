@@ -119,15 +119,15 @@ router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 
 
 //send-otp-signup and login through twilio
-router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
-router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
+// router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
+// router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
+// router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
 
 
 //TEXT-LOCAL-SMS-API
-router.post('/signup-with-text-local-sms',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
-router.post('/login-with-text-local-sms',emailLoginValidationWithTwilio, loginWithTextLocalSms);
-router.post('/verify-otp-text-local-sms',verifyOTPTwilioValidation,verifyOtpTextLocalSms);
+router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
+router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTextLocalSms);
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTextLocalSms);
 
 
 router.post('/create-form',createForm);
