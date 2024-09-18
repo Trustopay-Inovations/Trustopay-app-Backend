@@ -41,8 +41,8 @@ createAndFetchAuthTokenOfSubspace();
 // Schedule token refresh every 12 hours
 cron.schedule("0 */12 * * *", async () => {
   const gg = await getAuthToken();
-  console.log("get-auth-token-in cron", gg);
-  console.log("Auth token refreshed via cron-job");
+  // console.log("get-auth-token-in cron", gg);
+  // console.log("Auth token refreshed via cron-job");
   createAndFetchAuthTokenOfSubspace();
 });
 // const gg = getAuthToken();

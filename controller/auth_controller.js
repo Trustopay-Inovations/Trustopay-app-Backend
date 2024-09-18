@@ -563,13 +563,13 @@ const userSignupFromTextLocalSms = async (req, res) => {
           { phone: phone_no}]
         });
         console.log("exist user", exist_user);
-        if (exist_user.verified === true) {
-          return res.status(401).json({
-            status: 401,
+        if (exist_user && exist_user.verified) {
+          return res.status(400).json({
+            status: 400,
             success: false,
-            message: `email or mobile mumber is already registered:(`,
+            message: 'Email or mobile number is already registered.',
           });
-        } else {
+        }
           const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
           let otp = (await generateOTP(6)).toString();
           console.log("otp before->", otp);
@@ -632,7 +632,7 @@ const userSignupFromTextLocalSms = async (req, res) => {
               message: `${error.message}`,
             });
           }
-        }
+        
       }
      catch (err) {
       console.log("err in catch block", err);
@@ -802,7 +802,7 @@ const loginWithTextLocalSms = async (req, res) => {
           return res.status(403).json({
             status: 400,
             success: false,
-            message: `OTP not sended :(`,
+            message: `OTP not sended due to ${response.data.errors[0].message}:(`,
           });
         }
   
