@@ -563,7 +563,7 @@ const userSignupFromTextLocalSms = async (req, res) => {
           { phone: phone_no}]
         });
         console.log("exist user", exist_user);
-        if (exist_user && exist_user.verified) {
+        if (exist_user && exist_user?.verified) {
           return res.status(400).json({
             status: 400,
             success: false,
