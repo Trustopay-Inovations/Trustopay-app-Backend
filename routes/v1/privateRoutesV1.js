@@ -386,19 +386,25 @@ router.get(
 router.get(
   '/contract-fetch-from-admin-level',
   verifyAccessToken,
-  customRole("admin","personal"),
+  customRole("admin"),
   fetchContractsFromAdmin
 )
 router.post(
   '/contract-create-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   createContractFromAdmin
 );
 router.patch(
   '/contract-update-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   updateContractFromAdmin
 );
 router.delete(
   '/contract-delete-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   deleteContractFromAdmin
 )
 module.exports = router;

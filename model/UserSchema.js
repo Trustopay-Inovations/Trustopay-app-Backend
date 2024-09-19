@@ -23,7 +23,7 @@ const user_schema = new Schema(
       type: Object,
       default: {
         has_aadharcard_added: false,
-        had_pancard_added: false,
+        has_pancard_added: false,
       },
     },
 
