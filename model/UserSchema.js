@@ -145,6 +145,12 @@ const user_schema = new Schema(
             }] 
         */
       }
+    },
+    user_created_date:{
+      type:Date,
+      default: Date.now,
+      get: (user_created_date) => user_created_date.getTime(),
+      set: (user_created_date) => new Date(user_created_date),
     }
   },
   { versionKey: false }
