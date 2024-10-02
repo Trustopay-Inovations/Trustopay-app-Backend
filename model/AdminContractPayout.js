@@ -91,7 +91,7 @@ const contract_payout_approval_schema = new mongoose.Schema(
     },
     contract_created: {
       type: Date,
-      default: Date.now(),
+      default: Date.now,
       get: (contract_created) => contract_created.getTime(),
       set: (contract_created) => new Date(contract_created),
     },
