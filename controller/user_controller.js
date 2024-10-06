@@ -1,13 +1,13 @@
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
-const { Users } = require("../model/UserSchema");
+const { Users } = require("../model/user.model");
 const { validationResult, body } = require("express-validator");
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
 const { generateBankId } = require("../helpers/generate_random_id");
-const { getLastFourCharacters } = require("../helpers/TakeLastCharacter");
+const { getLastFourCharacters } = require("../helpers/take.last.character");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
@@ -306,7 +306,54 @@ const fetchBankAccount = async (req, res) => {
     }
   }
 };
+const addFcmToken = async (req, res) => {
+  const errors = validationResult(req);
+  const _id = req.params.user_id;
+  const { fcm_token } = req.body;
+  const user_id_from_token = extractUserIdAfterToken(req, res);
 
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        status: 400,
+        message: "Bad request error",
+        errors: errors.array(),
+      });
+    } else {
+      try {
+        Connection(URL);
+        
+        const update_fcm_token = await Users.findOneAndUpdate(
+          {
+            _id,
+          },
+          { $set: { "fcm_token": fcm_token } }
+        );
+        // console.log(update_bank_account);
+        if (update_fcm_token) {
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: "fcm token added :)",
+          });
+        } else {
+          res.status(409).json({
+            status: 404,
+            success: false,
+            message: "fcm token is already exist :)",
+          });
+        }
+      } catch (err) {
+        console.log("error in catch-->", err);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          error: `${err.message}`,
+        });
+      
+    }
+  } 
+};
 const fetchUserTransactionRecordHistory = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
@@ -739,4 +786,5 @@ module.exports = {
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
+  addFcmToken
 };

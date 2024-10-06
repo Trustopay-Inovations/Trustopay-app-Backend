@@ -151,6 +151,10 @@ const user_schema = new Schema(
       default: Date.now,
       get: (user_created_date) => user_created_date.getTime(),
       set: (user_created_date) => new Date(user_created_date),
+    },
+    fcm_token:{
+      type:String,
+      default:"",
     }
   },
   { versionKey: false }

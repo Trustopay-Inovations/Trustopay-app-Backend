@@ -1,6 +1,6 @@
-const { Users } = require("../model/UserSchema");
-const { Contract } = require("../model/ContractSchema");
-const { AdminContractPayoutApproval } = require("../model/AdminContractPayout");
+const { Users } = require("../model/user.model");
+const { Contract } = require("../model/contract.model");
+const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection, Disconnection } = require("../database/connect");
 const axios = require("axios");
 const { validationResult, body } = require("express-validator");
@@ -45,6 +45,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
             contract_id,
             project_amount,
             project_name,
+            sender,
             receiver,
             payout_id_details: { bank_id, user_id },
             project_milestone_timeline
@@ -148,6 +149,25 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                             { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
                             { new : true}
                           );
+                          const {fcm_token: receiver_token} = await Users.findById({_id:receiver});
+                          const {fcm_token: sender_token} = await Users.findById({_id:sender});
+                          //firebase-notification
+                          if(sender_token || receiver_token){
+                            // console.log("pres pres");
+                            let firebase_data = {
+                              screenId:contract_id,
+                              screen:project_name
+                            };
+                          // Notification messages
+                        const congrats_message = `Congratulations! on completing Project on trustopay`;
+                       
+                  
+                        // Send notifications
+                        const response_from_firebase = await Promise.all([
+                          sendNotificationFromFirebase(sender_token, project_name,congrats_message,firebase_data),
+                          sendNotificationFromFirebase(receiver_token, project_name,congrats_message,firebase_data),
+                        ]);
+                      }
                           return res.status(200).json({
                             status: 200,
                             success: true,

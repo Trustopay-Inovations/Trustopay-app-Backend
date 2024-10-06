@@ -1,15 +1,18 @@
 const express = require("express");
 const cors = require("cors");
+const { createServer } = require("http");
 const path = require("path");
 const helmet = require("helmet");
-// const axios = require('axios');
+const body_parser = require("body-parser");
 const fs = require("fs");
 const cron = require("node-cron");
+const {initializeSocketIO} = require('./socket/index');
+const {Server} = require('socket.io');
 
 const firebase_admin = require("firebase-admin");
 var service_account = require("./ttp-notification-system-firebase-adminsdk-8lqw8-85d49127b7.json");
 const google_application_credential=process.env.GOOGLE_APPLICATION_CREDENTIALS
-// require('dotenv').config();
+
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8081;
 const {
@@ -25,14 +28,25 @@ app.use(
   })
 );
 app.use(helmet());
-const body_parser = require("body-parser");
+
+const httpServer = createServer(app);
+
+const io = new Server(httpServer, {
+  pingTimeout: 60000,
+  cors: {
+    origin: process.env.CORS_ORIGIN,
+    credentials: true,
+  },
+});
+
+app.set("io", io); // using set method to mount the `io` instance on the app to avoid usage of `global`
+
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
 
 const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
 const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
-const { applicationDefault } = require("firebase-admin/app");
 
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
@@ -40,6 +54,7 @@ app.use("/api/private/v1", privateRoutesV1);
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
 
+initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
 
 // Schedule token refresh every 12 hours
@@ -57,10 +72,10 @@ cron.schedule("0 */12 * * *", async () => {
 
 ///Firebase-Notification 
 
-firebase_admin.initializeApp({
-  credential: applicationDefault(),
-  projectId:"ttp-notification-system"
-});
+// firebase_admin.initializeApp({
+//   credential: applicationDefault(),
+//   projectId:"ttp-notification-system"
+// });
 
 app.listen(PORT, () => {
   console.log(`Server is listening at port ${PORT}`);

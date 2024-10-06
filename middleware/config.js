@@ -66,28 +66,6 @@ const signEmailToken = (email, secret) => {
   })
 };
 
-//   // const token = req.body.token || req.query.token || req.headers["x-access-token"];
-//   const authHeader = req.headers['authorization']
-//   if (!authHeader) {
-//     //return res.status(403).send("A token is required for authentication");
-//     reponse.missingTokenResponse(res, "A token is required for authentication");
-//   }
-//   try {
-
-//     const bearerToken = authHeader.split(' ')
-//     const token = bearerToken[1]
-
-//     const decoded = jwt.verify(token, process.env.TOKEN_KEY);
-//     // req.user = decoded;
-
-//     return next();
-
-//   } catch (err) {
-//     //return res.status(401).send("Invalid Token");
-//     reponse.unauthorizedResponse(res, "Token expired or Invalid Token");
-//   }
-
-// },
 const verifyEmailToken = (token, secret) => {
   return new Promise(async (resolve, reject) => {
     try {

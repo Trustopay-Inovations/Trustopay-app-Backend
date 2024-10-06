@@ -20,14 +20,14 @@ const TEXT_LOCAL_PHONE_NUMBER = process.env.TEXT_LOCAL_PHONE_NUMBER;
 const TEXT_LOCAL_API_URL = process.env.TEXT_LOCAL_API_URL;
 const TEXT_LOCAL_SENDER_TEMPLATE_NAME = process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
 
-const { Users } = require("../model/UserSchema");
+const { Users } = require("../model/user.model");
 const { validationResult, body } = require("express-validator");
-const { otpVerification } = require("../helpers/otpValidate");
+const { otpVerification } = require("../helpers/otp.validate");
 const passwordValidator = require("password-validator");
 const crypto = require("crypto");
 const bcrypt = require("bcrypt");
 const uuid = require("uuid");
-const { sendOTPFromTwilio } = require("../helpers/sendOtp");
+const { sendOTPFromTwilio } = require("../helpers/send.otp");
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
