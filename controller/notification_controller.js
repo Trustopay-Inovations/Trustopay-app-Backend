@@ -1,6 +1,6 @@
 const admin = require('firebase-admin');
 const serviceAccountPath = "../new-application-2fdd1-firebase-adminsdk-17g6h-e592093747.json";
-const serviceAccount = require(serviceAccountPath);
+const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-34c0144096.json");
 // const { getMessaging } = require('firebase-admin/messaging');
 // const  {initializeApp, applicationDefault } = require('firebase-admin/app');
 // process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -15,13 +15,14 @@ admin.initializeApp({
 //   });
 const sendNotificationFromFirebase = async(token, title, body, data, screen, screenId ) =>{
     // const { token, title, body, data, screen, screenId } = req.body; // Include screen and screenId
-
+    console.log(data);
+    
     // Construct the message payload with optional data, screen, and screenId
     const message = {
       data: {
         ...data, // Include any additional data provided
-        screen: screen || 'default_screen', // Include screen name, default if not provided
-        screenId: screenId || '0', // Include screenId, default to '0' if not provided
+        // screen: screen || 'default_screen', // Include screen name, default if not provided
+        // screenId: screenId || '0', // Include screenId, default to '0' if not provided
       },
       notification: {
         title: title,
@@ -29,6 +30,8 @@ const sendNotificationFromFirebase = async(token, title, body, data, screen, scr
       },
       token: token,
     };
+    console.log("message-->",message);
+    
   
     let response_from_firebase={};
     try {

@@ -2,8 +2,8 @@ const cookie = require ("cookie");
 // import jwt from "jsonwebtoken";
 const { Server, Socket } = require("socket.io");
 const { AvailableChatEvents, ChatEventEnum } = require ('../helpers/constant.js');
-const { User } = require ("../model/user.model.js");
-// import { ApiError } from "../utils/ApiError.js";
+const { Users } = require ("../model/user.model.js");
+const { ApiError } = require ("../utils/ApiError.js");
 
 /**
  * @description This function is responsible to allow user to join the chat represented by chatId (chatId). event happens when user switches between the chats
@@ -63,7 +63,7 @@ const initializeSocketIO = (io) => {
 
       const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET); // decode the token
 
-      const user = await User.findById(decodedToken?._id).select(
+      const user = await Users.findById(decodedToken?._id).select(
         "-password -refreshToken -emailVerificationToken -emailVerificationExpiry"
       );
 

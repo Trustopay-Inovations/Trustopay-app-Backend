@@ -312,8 +312,8 @@ router.get(
 );
 router.get(
   "/get-user-data/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
   fetchUserData
 );
 //API's to fetch the bank account

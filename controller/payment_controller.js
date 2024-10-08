@@ -261,16 +261,19 @@ const checkUPIPaymentStatus = async (req, res) => {
               }
             }
           );
-          let sellerMessage;
-          let firebase_data = {
-            screen:contract_id,
-            
-          };
-
+          
           const {fcm_token: seller_token} = await Users.findById({_id:seller});
-          sellerMessage= `Payment made to trustopay, you can start working on project`;
-          const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-          console.log("in return from firebase -->",response_from_firebase);
+          if(seller_token){
+            let sellerMessage;
+            let firebase_data = {
+              screenId:contract_id,
+              screen:project_name
+            };
+            sellerMessage= `Payment made to trustopay, you can start working on project`;
+            const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+            console.log("in return from firebase -->",response_from_firebase);
+
+          }
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -673,16 +676,18 @@ const updatePayoutRequestFromUser = async (req, res) => {
                 );
                 //firebase notification
               console.log("from Buyer contract is successfully confirmed delivered");
-              
-              let sellerMessage;
-              let firebase_data = {
-                screenId:contract_id,
-                screen:project_name
-                
-              };
-              sellerMessage= `You will get your payment within 24 hours`;
-              const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-              console.log("in return from firebase -->",response_from_firebase);
+              if(seller_token){
+
+                let sellerMessage;
+                let firebase_data = {
+                  screenId:contract_id,
+                  screen:project_name
+                  
+                };
+                sellerMessage= `You will get your payment within 24 hours`;
+                const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+                console.log("in return from firebase -->",response_from_firebase);
+              }
 
                 res.status(200).json({
                   status: 200,

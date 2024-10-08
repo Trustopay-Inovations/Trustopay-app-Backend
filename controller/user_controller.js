@@ -56,6 +56,8 @@ const fetchAllUsers = async (req, res) => {
   const startIndex = (page - 1) * limit;
   const endIndex = page * limit;
   try {
+    console.log(process.env.FIREBASE_AUTH_KEY);
+    
     Connection(URL);
     const userCount = await Users.countDocuments();
     // const totalPages = Math.floor(userCount / limit);

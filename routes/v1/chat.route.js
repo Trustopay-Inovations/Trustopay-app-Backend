@@ -5,7 +5,7 @@ const chatControllers = require("../../controller/chat-app/chat.controller.js");
 // const verifyJWT = require("../../../middlewares/auth.middlewares.js").verifyJWT;
 const chatValidators = require("../../validators/chat.validators.js");
 const mongoIdValidator = require("../../validators/common/mongodb.validators.js");
-const validate = require("../../../validators/validate.js").validate;
+const {validate} = require("../../validator/validate.js")
 
 // Middleware for JWT verification
 // router.use(verifyJWT);

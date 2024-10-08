@@ -27,5 +27,5 @@ const ChatEventEnum = Object.freeze({
   });
   
   const AvailableChatEvents = Object.values(ChatEventEnum);
-  module.exports= {AvailableChatEvents}
+  module.exports= {AvailableChatEvents,ChatEventEnum}
   
