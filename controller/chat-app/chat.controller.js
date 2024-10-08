@@ -1,13 +1,13 @@
 const mongoose = require("mongoose");
-const ChatEventEnum = require("../../../constants.js");
+const {ChatEventEnum} = require("../../helpers/constant.js");
 const { Users } = require("../../model/user.model.js");
 const {Chat} = require("../../model/chat.models.js");
-const {ChatMessage} = require("../../models/message.models.js");
-const emitSocketEvent = require("../../../socket/index.js");
-const ApiError = require("../../../utils/ApiError.js");
-const ApiResponse = require("../../../utils/ApiResponse.js");
-const asyncHandler = require("../../../utils/asyncHandler.js");
-const removeLocalFile = require("../../../utils/helpers.js");
+const { ChatMessage } = require("../../model/message.models.js");
+const {emitSocketEvent} = require("../../socket/index.js");
+const {ApiError} = require("../../utils/ApiError.js");
+const {ApiResponse} = require("../../utils/ApiResponse.js");
+const {asyncHandler} = require("../../utils/asyncHandler.js");
+// const removeLocalFile = require("../../../utils/helpers.js");
 
 
 
@@ -149,7 +149,7 @@ const chatCommonAggregation = () => {
       throw new ApiError(400, "You cannot chat with yourself");
     }
   
-    const chat = await Chats.aggregate([
+    const chat = await Chat.aggregate([
       {
         $match: {
           isGroupChat: false, // avoid group chats. This controller is responsible for one on one chats
@@ -641,16 +641,16 @@ const chatCommonAggregation = () => {
   
  
   module.exports= {
-    addNewParticipantInGroupChat,
-    createAGroupChat,
+    // addNewParticipantInGroupChat,
+    // createAGroupChat,
     createOrGetAOneOnOneChat,
-    deleteGroupChat,
+    // deleteGroupChat,
     deleteOneOnOneChat,
     getAllChats,
-    getGroupChatDetails,
-    leaveGroupChat,
-    removeParticipantFromGroupChat,
-    renameGroupChat,
+    // getGroupChatDetails,
+    // leaveGroupChat,
+    // removeParticipantFromGroupChat,
+    // renameGroupChat,
     searchAvailableUsers,
   };
   

@@ -1,82 +1,85 @@
 const express = require("express");
 const router = express.Router();
 
-const chatControllers = require("../../controller/chat-app/chat.controller.js");
+const {createOrGetAOneOnOneChat,deleteOneOnOneChat,getAllChats,searchAvailableUsers,} = require("../../controller/chat-app/chat.controller.js");
 // const verifyJWT = require("../../../middlewares/auth.middlewares.js").verifyJWT;
-const chatValidators = require("../../validators/chat.validators.js");
-const mongoIdValidator = require("../../validators/common/mongodb.validators.js");
+const {createAGroupChatValidator, updateGroupChatNameValidator} = require("../../validator/chat.validators.js");
+const {mongoIdPathVariableValidator,mongoIdRequestBodyValidator} = require("../../validator/common/mongodb.validators.js");
 const {validate} = require("../../validator/validate.js")
 
 // Middleware for JWT verification
 // router.use(verifyJWT);
 
 // Route for getting all chats
-router.route("/").get(chatControllers.getAllChats);
+router.get("/",getAllChats);
 
 // Route for searching available users
-router.route("/users").get(chatControllers.searchAvailableUsers);
+router.get("/users",searchAvailableUsers);
 
 // Route for creating or getting a one-on-one chat
-router.route("/c/:receiverId").post(
-  mongoIdValidator.mongoIdPathVariableValidator("receiverId"),
+router.post("/c/:receiverId",
+  mongoIdPathVariableValidator("receiverId"),
   validate,
-  chatControllers.createOrGetAOneOnOneChat
-);
-
-// Route for creating a group chat
-router.route("/group").post(
-  chatValidators.createAGroupChatValidator(),
-  validate,
-  chatControllers.createAGroupChat
-);
-
-// Routes for group chat details and modifications
-router.route("/group/:chatId")
-  .get(
-    mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-    validate,
-    chatControllers.getGroupChatDetails
-  )
-  .patch(
-    mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-    chatValidators.updateGroupChatNameValidator(),
-    validate,
-    chatControllers.renameGroupChat
-  )
-  .delete(
-    mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-    validate,
-    chatControllers.deleteGroupChat
-  );
-
-// Routes for managing participants in group chats
-router.route("/group/:chatId/:participantId")
-  .post(
-    mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-    mongoIdValidator.mongoIdPathVariableValidator("participantId"),
-    validate,
-    chatControllers.addNewParticipantInGroupChat
-  )
-  .delete(
-    mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-    mongoIdValidator.mongoIdPathVariableValidator("participantId"),
-    validate,
-    chatControllers.removeParticipantFromGroupChat
-  );
-
-// Route for leaving a group chat
-router.route("/leave/group/:chatId").delete(
-  mongoIdValidator.mongoIdPathVariableValidator("chatId"),
-  validate,
-  chatControllers.leaveGroupChat
+  createOrGetAOneOnOneChat
 );
 
 // Route for deleting a one-on-one chat
-router.route("/remove/:chatId").delete(
-  mongoIdValidator.mongoIdPathVariableValidator("chatId"),
+router.delete(
+  "/remove/:chatId",
+  mongoIdPathVariableValidator("chatId"),
   validate,
-  chatControllers.deleteOneOnOneChat
+  deleteOneOnOneChat
 );
+
+// // Route for creating a group chat
+// router.post(
+//   "/group",
+//   createAGroupChatValidator(),
+//   validate,
+//   createAGroupChat
+// );
+
+// // Routes for group chat details and modifications
+// router.get(
+//     "/group/:chatId",
+//     mongoIdPathVariableValidator("chatId"),
+//     validate,
+//     getGroupChatDetails
+//   )
+//   .patch(
+//     mongoIdPathVariableValidator("chatId"),
+//     updateGroupChatNameValidator(),
+//     validate,
+//     renameGroupChat
+//   )
+//   .delete(
+//     mongoIdPathVariableValidator("chatId"),
+//     validate,
+//     deleteGroupChat
+//   );
+
+// // Routes for managing participants in group chats
+// router.route("/group/:chatId/:participantId")
+//   .post(
+//     mongoIdPathVariableValidator("chatId"),
+//     mongoIdPathVariableValidator("participantId"),
+//     validate,
+//     addNewParticipantInGroupChat
+//   )
+//   .delete(
+//     mongoIdPathVariableValidator("chatId"),
+//     mongoIdPathVariableValidator("participantId"),
+//     validate,
+//     removeParticipantFromGroupChat
+//   );
+
+// // Route for leaving a group chat
+// router.delete(
+//   "/leave/group/:chatId",
+//   mongoIdPathVariableValidator("chatId"),
+//   validate,
+//   leaveGroupChat
+// );
 
 // Export the router
 module.exports = router;

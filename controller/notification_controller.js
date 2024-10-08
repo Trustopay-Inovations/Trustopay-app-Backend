@@ -15,7 +15,7 @@ admin.initializeApp({
 //   });
 const sendNotificationFromFirebase = async(token, title, body, data, screen, screenId ) =>{
     // const { token, title, body, data, screen, screenId } = req.body; // Include screen and screenId
-    console.log(data);
+    // console.log(data);
     
     // Construct the message payload with optional data, screen, and screenId
     const message = {
@@ -30,7 +30,7 @@ const sendNotificationFromFirebase = async(token, title, body, data, screen, scr
       },
       token: token,
     };
-    console.log("message-->",message);
+    // console.log("message-->",message);
     
   
     let response_from_firebase={};
@@ -39,7 +39,7 @@ const sendNotificationFromFirebase = async(token, title, body, data, screen, scr
       const response = await admin.messaging().send(message);
       // return res.json({ message: 'Notification sent successfully', response });
       response_from_firebase = {
-       status:200,sucess:true, message: 'Notification sent successfully', response,
+       status:200,success:true, message: 'Notification sent successfully', response,
       }
       return response_from_firebase
 
@@ -50,7 +50,7 @@ const sendNotificationFromFirebase = async(token, title, body, data, screen, scr
       //   details: error.message,
       // });
       response_from_firebase = {
-        status:500,sucess:false, message: 'Notification sended failed :(',error,
+        status:500,success:false, message: 'Notification sended failed :(',error,
        }
 
     }

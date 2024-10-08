@@ -1,5 +1,5 @@
 const { validationResult } = require ("express-validator");
-const { errorHandler } = require ("../middlewares/error.middlewares.js");
+const { errorHandler } = require ("../middleware/error.middlewares.js");
 const { ApiError } = require ("../utils/ApiError.js");
 /**
  *

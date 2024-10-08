@@ -49,11 +49,16 @@ const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
 const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
 const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
 
+const chatRoutes = require('./routes/v1/chat.route')
+
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
 
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
+
+//chats-route
+app.use("/api/public/",chatRoutes)
 
 initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
