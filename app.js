@@ -30,15 +30,15 @@ app.use(helmet());
 
 const httpServer = createServer(app);
 
-const io = new Server(httpServer, {
-  pingTimeout: 60000,
-  cors: {
-    origin: process.env.CORS_ORIGIN,
-    credentials: true,
-  },
-});
+// const io = new Server(httpServer, {
+//   pingTimeout: 60000,
+//   cors: {
+//     origin: process.env.CORS_ORIGIN,
+//     credentials: true,
+//   },
+// });
 
-app.set("io", io); // using set method to mount the `io` instance on the app to avoid usage of `global`
+// app.set("io", io); // using set method to mount the `io` instance on the app to avoid usage of `global`
 
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
@@ -58,7 +58,7 @@ app.use("/api/private/v2", privateRoutesV2);
 //chats-route
 app.use("/api/public/",chatRoutes)
 
-initializeSocketIO(io);
+// initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
 
 // Schedule token refresh every 12 hours
