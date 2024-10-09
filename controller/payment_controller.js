@@ -267,7 +267,7 @@ const checkUPIPaymentStatus = async (req, res) => {
             let sellerMessage;
             let firebase_data = {
               screenId:contract_id,
-              screen:project_name
+              screen:"ContractScreen"
             };
             sellerMessage= `Payment made to trustopay, you can start working on project`;
             const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
@@ -681,7 +681,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
                 let sellerMessage;
                 let firebase_data = {
                   screenId:contract_id,
-                  screen:project_name
+                  screen:"ContractScreen"
                   
                 };
                 sellerMessage= `You will get your payment within 24 hours`;

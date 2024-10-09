@@ -9,8 +9,6 @@ const cron = require("node-cron");
 const {initializeSocketIO} = require('./socket/index');
 const {Server} = require('socket.io');
 
-const firebase_admin = require("firebase-admin");
-var service_account = require("./ttp-notification-system-firebase-adminsdk-8lqw8-85d49127b7.json");
 const google_application_credential=process.env.GOOGLE_APPLICATION_CREDENTIALS
 
 const URL = process.env.MONGO_CONN;

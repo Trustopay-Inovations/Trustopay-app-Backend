@@ -156,7 +156,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                             // console.log("pres pres");
                             let firebase_data = {
                               screenId:contract_id,
-                              screen:project_name
+                              screen:"ContractScreen"
                             };
                           // Notification messages
                         const congrats_message = `Congratulations! on completing Project on trustopay`;
