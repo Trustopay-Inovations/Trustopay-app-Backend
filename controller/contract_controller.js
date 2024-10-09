@@ -194,7 +194,7 @@ const projectContractCreate = async (req, res) => {
           // console.log("pres pres");
           let firebase_data = {
             screenId:_id.toString(),
-            screen:project_name
+            screen:"ContractScreen"
           };
         // Notification messages
       const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
@@ -492,7 +492,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
         let senderMessage;
         let firebase_data = {
           screenId:_id.toString(),
-          screen:project_name
+          screen:"ContractScreen"
         };
         if (action_type === "ACCEPTED"){
           
@@ -570,7 +570,7 @@ const updateSellerDeliveredProject = async (req, res) => {
           let buyerMessage;
           let firebase_data = {
             screenId:contract_id,
-            screen:project_name
+            screen:"ContractScreen"
             
           };
           sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_name} .`
@@ -651,7 +651,7 @@ const updateBuyerConfirmDeliveredProject = async (req, res) => {
           let sellerMessage;
           let firebase_data = {
             screenId:contract_id,
-            screen:project_name
+            screen:"ContractScreen"
             
           };
           sellerMessage= `Service verified by ${buyer_name} ,you can withdraw your payment`;
