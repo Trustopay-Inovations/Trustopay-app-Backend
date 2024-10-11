@@ -1,31 +1,14 @@
-const mongoose= require("mongoose");
-const {Schema} = mongoose
+const mongoose = require("mongoose");
 
-// TODO: Add image and pdf file sharing in the next version
-const chatMessageSchema = new Schema(
+const messageSchema = mongoose.Schema(
   {
-    sender: {
-      type: Schema.Types.ObjectId,
-      ref: "Users",
-    },
-    content: {
-      type: String,
-    },
-    attachments: {
-      type: [
-        {
-          url: String,
-          localPath: String,
-        },
-      ],
-      default: [],
-    },
-    chat: {
-      type: Schema.Types.ObjectId,
-      ref: "Chat",
-    },
+    sender: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
+    content: { type: String, trim: true },
+    chat: { type: mongoose.Schema.Types.ObjectId, ref: "chat" },
+    readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "user" }],
   },
   { timestamps: true }
 );
-const ChatMessage = mongoose.model("ChatMessage", chatMessageSchema);
-module.exports = {ChatMessage}
+
+const Message = mongoose.model("message", messageSchema);
+module.exports = Message;
