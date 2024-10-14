@@ -262,18 +262,24 @@ const checkUPIPaymentStatus = async (req, res) => {
             }
           );
           
-          const {fcm_token: seller_token} = await Users.findById({_id:seller});
-          if(seller_token){
-            let sellerMessage;
-            let firebase_data = {
-              screenId:contract_id,
-              screen:"ContractScreen"
-            };
-            sellerMessage= `Payment made to trustopay, you can start working on project`;
-            const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-            console.log("in return from firebase -->",response_from_firebase);
-
+          const seller_data = await Users.findById({_id:seller});
+          if(seller_data){
+     
+            const {fcm_token: seller_token,username:seller_username} = seller_data
+            if(seller_token){
+              let sellerMessage;
+              let firebase_data = {
+                screenId:contract_id,
+                screen:"ContractScreen"
+              };
+              sellerMessage= `Payment made to trustopay, you can start working on project`;
+              const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+              console.log("in return from firebase -->",response_from_firebase);
+  
+            }
+      
           }
+        
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -671,22 +677,27 @@ const updatePayoutRequestFromUser = async (req, res) => {
                 send_to_admin_for_approval.save();
 
         
-                const {username:seller_name,fcm_token:seller_token} = await Users.findById(
+                const seller_data = await Users.findById(
                   { _id:seller }
                 );
                 //firebase notification
               console.log("from Buyer contract is successfully confirmed delivered");
-              if(seller_token){
+              if(seller_data){
+                
+                const {fcm_token: seller_token,username:seller_username} = seller_data;
 
-                let sellerMessage;
-                let firebase_data = {
-                  screenId:contract_id,
-                  screen:"ContractScreen"
-                  
-                };
-                sellerMessage= `You will get your payment within 24 hours`;
-                const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-                console.log("in return from firebase -->",response_from_firebase);
+                if(seller_token){
+  
+                  let sellerMessage;
+                  let firebase_data = {
+                    screenId:contract_id,
+                    screen:"ContractScreen"
+                    
+                  };
+                  sellerMessage= `You will get your payment within 24 hours`;
+                  const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+                  console.log("in return from firebase -->",response_from_firebase);
+                }
               }
 
                 res.status(200).json({

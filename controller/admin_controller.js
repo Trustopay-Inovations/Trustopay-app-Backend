@@ -149,25 +149,31 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                             { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
                             { new : true}
                           );
-                          const {fcm_token: receiver_token} = await Users.findById({_id:receiver});
-                          const {fcm_token: sender_token} = await Users.findById({_id:sender});
+                          const receiver_data = await Users.findById({_id:receiver});
+                          const sender_data = await Users.findById({_id:sender});
                           //firebase-notification
-                          if(sender_token || receiver_token){
-                            // console.log("pres pres"); 
-                            let firebase_data = {
-                              screenId:contract_id,
-                              screen:"ContractScreen"
-                            };
-                          // Notification messages
-                        const congrats_message = `Congratulations! on completing Project on trustopay`;
-                       
-                  
-                        // Send notifications
-                        const response_from_firebase = await Promise.all([
-                          sendNotificationFromFirebase(sender_token, project_name,congrats_message,firebase_data),
-                          sendNotificationFromFirebase(receiver_token, project_name,congrats_message,firebase_data),
-                        ]);
-                      }
+                          if(sender_data || receiver_data){
+                           
+                              const {fcm_token: sender_token,username:sender_username} = sender_data
+                              const {fcm_token: receiver_token,username:receiver_username} = receiver_data
+                          
+                              if(sender_token || receiver_token){
+                                // console.log("pres pres"); 
+                                let firebase_data = {
+                                  screenId:contract_id,
+                                  screen:"ContractScreen"
+                                };
+                              // Notification messages
+                            const congrats_message = `Congratulations! on completing Project on trustopay`;
+                           
+                      
+                            // Send notifications
+                            const response_from_firebase = await Promise.all([
+                              sendNotificationFromFirebase(sender_token, project_name,congrats_message,firebase_data),
+                              sendNotificationFromFirebase(receiver_token, project_name,congrats_message,firebase_data),
+                            ]);
+                          }
+                          }
                           return res.status(200).json({
                             status: 200,
                             success: true,
