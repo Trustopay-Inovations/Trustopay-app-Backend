@@ -287,7 +287,7 @@ router.patch(
 // );
 router.patch(
   "/update-status-of-payout/:contract_id",
-  // updateBuyerConfirmDeliveryValidation,
+  updateBuyerConfirmDeliveryValidation,
   verifyAccessToken,
   customRole("admin", "personal"),
   updateStatusOfPayout
@@ -312,8 +312,8 @@ router.get(
 );
 router.get(
   "/get-user-data/:id",
-  // verifyAccessToken,
-  // customRole("admin", "personal"),
+  verifyAccessToken,
+  customRole("admin", "personal"),
   fetchUserData
 );
 //API's to fetch the bank account
@@ -421,7 +421,7 @@ router.delete(
 )
 
 //Firebase-notification system API's
-router.post('/send-notification',
-  sendNotificationFromFirebase
-)
+// router.post('/send-notification',
+//   sendNotificationFromFirebase
+// )
 module.exports = router;
