@@ -588,7 +588,7 @@ const updateSellerDeliveredProject = async (req, res) => {
             screen:"ContractScreen"
             
           };
-          sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_name} .`
+          sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
           buyerMessage= `Project has been submitted by ${seller_username}, please review`;
 
       // Send notifications
