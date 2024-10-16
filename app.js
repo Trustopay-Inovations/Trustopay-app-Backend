@@ -40,6 +40,15 @@ app.use("/api/private/v1", privateRoutesV1);
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
 
+//chat-routes
+
+const chatRoutes = require('./routes/v1/chat.route')
+const messageRoutes = require('./routes/v1/message.route')
+// app.use("/api/user", userRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/message", messageRoutes);
+
+
 // initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
 

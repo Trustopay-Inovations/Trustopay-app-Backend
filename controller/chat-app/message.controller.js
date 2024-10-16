@@ -1,7 +1,7 @@
 const asyncHandler = require("express-async-handler");
-const Message = require("../../model/message.models");
+const {Message} = require("../../model/message.models");
 const {Users} = require("../../model/user.model");
-const Chat = require("../../model/chat.models");
+const {Chat} = require("../../model/chat.models");
 
 //@description     Get all Messages
 //@route           GET /api/Message/:chatId

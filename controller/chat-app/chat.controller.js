@@ -1,5 +1,5 @@
 const asyncHandler = require("express-async-handler");
-const Chat = require("../../model/chat.models");
+const {Chat} = require("../../model/chat.models");
 const {Users} = require("../../model/user.model");
 
 //@description     Create or fetch One to One Chat
@@ -55,6 +55,10 @@ const accessChat = asyncHandler(async (req, res) => {
 //@route           GET /api/chat/
 //@access          Protected
 const fetchChats = asyncHandler(async (req, res) => {
+
+  console.log(req.user);
+  
+  
   try {
     Chat.find({ users: { $elemMatch: { $eq: req.user._id } } })
       .populate("users", "-password")
@@ -62,7 +66,7 @@ const fetchChats = asyncHandler(async (req, res) => {
       .populate("latestMessage")
       .sort({ updatedAt: -1 })
       .then(async (results) => {
-        results = await User.populate(results, {
+        results = await Users.populate(results, {
           path: "latestMessage.sender",
           select: "name pic email",
         });
