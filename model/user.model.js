@@ -22,8 +22,9 @@ const user_schema = new Schema(
     identity: {
       type: Object,
       default: {
-        has_aadharcard_added: false,
-        has_pancard_added: false,
+        //***make it false for kyc verification, temporary it is false****
+        has_aadharcard_added: true,
+        has_pancard_added: true,
       },
     },
 
@@ -120,8 +121,9 @@ const user_schema = new Schema(
     kyc_verified: {
       type: Object,
       default: {
-        pan_card_verification:false,
-        aadhar_card_verification:false
+        //*****make it false for taking the kyc verification, temporary it is true*****
+        pan_card_verification:true,
+        aadhar_card_verification:true
       },
     },
     kyc_verification_transactions_id:{
