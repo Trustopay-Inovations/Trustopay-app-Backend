@@ -263,23 +263,24 @@ const checkUPIPaymentStatus = async (req, res) => {
           );
           
           const seller_data = await Users.findById({_id:seller});
-          if(seller_data){
+          const buyer_data = await Users.findById({_id:buyer});
+          if(seller_data || buyer_data){
      
-            const {fcm_token: seller_token,username:seller_username} = seller_data
+            const {fcm_token: seller_token} = seller_data;
+            const {username:buyer_username} = buyer_data;
             if(seller_token){
               let sellerMessage;
               let firebase_data = {
                 screenId:contract_id,
                 screen:"ContractScreen"
               };
-              sellerMessage= `Payment made to trustopay, you can start working on project`;
+              sellerMessage= `Payment received! You can now start working on the project "${project_name}" for ${buyer_username}.`;
               const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
               console.log("in return from firebase -->",response_from_firebase);
   
             }
       
-          }
-        
+          }        
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -721,7 +722,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
               status: 409,
               success: false,
               message:
-                "payout-request already been to send to admin level for approval , thank you:)",
+                "payout-request already been send to admin level for approval , thank you:)",
             });
           }
         } else {

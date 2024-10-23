@@ -34,11 +34,20 @@ const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
 const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
 
 
+const chatRoutes = require("./routes/v1/chat.route");
+const messageRoutes = require("./routes/v1/message.route");
+
+
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
 
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
+
+//Routes for chat-app and messages
+app.use("/api/chat", chatRoutes );
+app.use("/api/message", messageRoutes);
+
 
 // initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
@@ -50,10 +59,6 @@ cron.schedule("0 */12 * * *", async () => {
   // console.log("Auth token refreshed via cron-job");
   createAndFetchAuthTokenOfSubspace();
 });
-
-
-// const gg = getAuthToken();
-// console.log("get-auth-token-in-global",gg);
 
 
 ///Firebase-Notification 
@@ -71,14 +76,15 @@ const server = app.listen(PORT, () => {
 const io = require("socket.io")(server, {
   pingTimeout: 60000,
   cors: {
-    origin: "http://localhost:3000",
+    origin: "*",
     // credentials: true,
   },
 });
 
 io.on("connection", (socket) => {
-  console.log("Connected to socket.io");
+  console.log("Connected to socket.io",);
   socket.on("setup", (userData) => {
+    console.log("userData in socket log",userData._id);
     socket.join(userData._id);
     socket.emit("connected");
   });
@@ -92,7 +98,8 @@ io.on("connection", (socket) => {
 
   socket.on("new message", (newMessageRecieved) => {
     var chat = newMessageRecieved.chat;
-
+    console.log("newMessageRecieved",newMessageRecieved);
+    
     if (!chat.users) return console.log("chat.users not defined");
 
     chat.users.forEach((user) => {

@@ -1,7 +1,7 @@
 const asyncHandler = require("express-async-handler");
-const Message = require("../../model/message.models");
+const {Message} = require("../../model/message.models");
 const {Users} = require("../../model/user.model");
-const Chat = require("../../model/chat.models");
+const {Chat} = require("../../model/chat.models");
 
 //@description     Get all Messages
 //@route           GET /api/Message/:chatId
@@ -9,7 +9,7 @@ const Chat = require("../../model/chat.models");
 const allMessages = asyncHandler(async (req, res) => {
   try {
     const messages = await Message.find({ chat: req.params.chatId })
-      .populate("sender", "name pic email")
+      .populate("sender", "username phone email")
       .populate("chat");
     res.json(messages);
   } catch (error) {
@@ -28,6 +28,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     console.log("Invalid data passed into request");
     return res.sendStatus(400);
   }
+console.log("req.user in message controller",req.user);
 
   var newMessage = {
     sender: req.user._id,
@@ -37,14 +38,26 @@ const sendMessage = asyncHandler(async (req, res) => {
 
   try {
     var message = await Message.create(newMessage);
+    console.log("message in message controller",message);
+    
+    // message = await message.populate("sender", "username phone").execPopulate();
+    // message = await message.populate("chat").execPopulate();
+    // message = await Users.populate(message, {
+    //   path: "chat.users",
+    //   select: "username phone email",
+    // });
 
-    message = await message.populate("sender", "name pic").execPopulate();
-    message = await message.populate("chat").execPopulate();
+    message = await Message.populate(message, [
+      { path: "sender", select: "username phone" },
+      { path: "chat" }
+    ]);
+    
     message = await Users.populate(message, {
       path: "chat.users",
-      select: "name pic email",
+      select: "username phone email",
     });
-
+    console.log("message after populate",message);
+    
     await Chat.findByIdAndUpdate(req.body.chatId, { latestMessage: message });
 
     res.json(message);

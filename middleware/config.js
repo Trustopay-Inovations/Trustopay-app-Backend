@@ -17,7 +17,7 @@ const signToken = (role) => {
   return new Promise((resolve, reject) => {
     try {
       let payload = {
-        role: role
+        role: role,
       }
 
       const options = {
@@ -41,6 +41,61 @@ const signToken = (role) => {
       console.log('error->', error);
     }
   })
+};
+
+const verifyAccessToken = async (req, res, next) => {
+  // const token = req.body.token || req.query.token || req.headers["x-access-token"]
+  const authHeader = req.headers['authorization'];
+  // console.log(authHeader);
+  
+  if (!authHeader) {
+    //return res.status(403).send("A token is required for authentication");
+    // reponse.missingTokenResponse(res, "A token is required for authentication")
+    res.status(401).send({
+      status: 401,
+      success: false,
+      message: 'A token is required for authentication'
+    })
+  }
+  else {
+    try {
+      const bearerToken = authHeader.split(' ')
+      const token = bearerToken[1];
+
+      const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
+      // console.log("decypted_access_token->",decypted_access_token);
+      
+
+      const delimiter = "_@!_";
+      const result = getSubstringAccessTokenBefore(decypted_access_token, delimiter);
+      // console.log("result in verifyAccessToken",result);
+
+      const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
+      // console.log("result_id in verifyAccessToken",result_id);
+
+      const decoded = jwt.verify(result, ACCESS_SECRET_KEY)
+      // console.log('decoded->', decoded);
+
+      Connection(URL);
+      req.user = await Users.findById(result_id).select("-password");
+      // console.log("req.user in verifyAccessToken",req.user);
+      
+      return next();
+
+
+    } catch (err) {
+      //return res.status(401).send("Invalid Token");
+      // reponse.unauthorizedResponse(res, "Token expired or Invalid Token");
+      console.log("err in verifying access-token", err);
+      res.status(401).send({
+        status: 401,
+        success: false,
+        message: `Token expired or Invalid Token ${err} `
+      })
+    }
+  }
+
+
 };
 
 const signEmailToken = (email, secret) => {
@@ -114,47 +169,7 @@ function decryptWithCryptoJs(ciphertext, passphrase) {
   return bytes.toString(CryptoJS.enc.Utf8);
 };
 
-const verifyAccessToken = async (req, res, next) => {
-  // const token = req.body.token || req.query.token || req.headers["x-access-token"]
-  const authHeader = req.headers['authorization']
-  if (!authHeader) {
-    //return res.status(403).send("A token is required for authentication");
-    // reponse.missingTokenResponse(res, "A token is required for authentication")
-    res.status(401).send({
-      status: 401,
-      success: false,
-      message: 'A token is required for authentication'
-    })
-  }
-  else {
-    try {
-      const bearerToken = authHeader.split(' ')
-      const token = bearerToken[1];
 
-      const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-      const delimiter = "_@!_";
-      const result = getSubstringAccessTokenBefore(decypted_access_token, delimiter);
-    
-      const decoded = jwt.verify(result, ACCESS_SECRET_KEY)
-      console.log('decoded->', decoded);
-
-      return next();
-
-
-    } catch (err) {
-      //return res.status(401).send("Invalid Token");
-      // reponse.unauthorizedResponse(res, "Token expired or Invalid Token");
-      console.log("err in verifying access-token", err);
-      res.status(401).send({
-        status: 401,
-        success: false,
-        message: `Token expired or Invalid Token ${err} `
-      })
-    }
-  }
-
-
-};
 
 const verifyUser = async (...roles) => {
   return (req, res, next) => {

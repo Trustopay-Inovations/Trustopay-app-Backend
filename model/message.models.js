@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const messageSchema = mongoose.Schema(
+const messageSchema = new mongoose.Schema(
   {
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "user" },
     content: { type: String, trim: true },
@@ -11,4 +11,4 @@ const messageSchema = mongoose.Schema(
 );
 
 const Message = mongoose.model("message", messageSchema);
-module.exports = Message;
+module.exports = {Message};

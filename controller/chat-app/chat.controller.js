@@ -1,34 +1,41 @@
 const asyncHandler = require("express-async-handler");
-const Chat = require("../../model/chat.models");
+const {Chat} = require("../../model/chat.models");
 const {Users} = require("../../model/user.model");
-
+const {Connection,Disconnection} = require("../../database/connect");
+const URL = process.env.MONGO_CONN;
 //@description     Create or fetch One to One Chat
 //@route           POST /api/chat/
 //@access          Protected
 const accessChat = asyncHandler(async (req, res) => {
   const { userId } = req.body;
-
+  // console.log("userId",userId);
+  console.log("accessChat req.user._id",  req.user._id);
+  
   if (!userId) {
     console.log("UserId param not sent with request");
     return res.sendStatus(400);
   }
-
-  var isChat = await Chat.find({
+  Connection(URL);
+  let isChat = await Chat.find({
     isGroupChat: false,
     $and: [
-      { users: { $elemMatch: { $eq: req.user._id } } },
+      { users: { $elemMatch: { $eq: req.user._id.toString() } } },
       { users: { $elemMatch: { $eq: userId } } },
     ],
   })
     .populate("users", "-password")
     .populate("latestMessage");
+  // console.log("isChat",isChat);
 
   isChat = await Users.populate(isChat, {
     path: "latestMessage.sender",
-    select: "name pic email",
+    select: "username phone email",
   });
+  // console.log("isChat",isChat);
 
   if (isChat.length > 0) {
+    // console.log("isChat in ",isChat[0]);
+    
     res.send(isChat[0]);
   } else {
     var chatData = {
@@ -36,9 +43,10 @@ const accessChat = asyncHandler(async (req, res) => {
       isGroupChat: false,
       users: [req.user._id, userId],
     };
-
+    console.log("chatData",chatData);
     try {
       const createdChat = await Chat.create(chatData);
+      console.log("createdChat",createdChat);
       const FullChat = await Chat.findOne({ _id: createdChat._id }).populate(
         "users",
         "-password"
@@ -62,9 +70,9 @@ const fetchChats = asyncHandler(async (req, res) => {
       .populate("latestMessage")
       .sort({ updatedAt: -1 })
       .then(async (results) => {
-        results = await User.populate(results, {
+        results = await Users.populate(results, {
           path: "latestMessage.sender",
-          select: "name pic email",
+          select: "username phone email",
         });
         res.status(200).send(results);
       });

@@ -205,14 +205,14 @@ const projectContractCreate = async (req, res) => {
                 screen:"ContractScreen"
              };
              // Notification messages
-            const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
-            const receiverMessage = `${sender_username} has created a contract with you, please check.`;
+            // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
+            const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
 
              // Send notifications
-            const response_from_firebase = await Promise.all([
-        sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
-        sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data),
-            ]);
+             //     const response_from_firebase = await Promise.all([
+              // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
+              //     ]);
+              const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
            console.log("in return from firebase -->",response_from_firebase);
              }
           }
@@ -490,19 +490,20 @@ const updateContractAcceptanceStatus = async (req, res) => {
       const {sender,receiver,seller,buyer,project_name,_id} = updatedContract;     
       
      const sender_data = await Users.findById({_id:sender});
-     const receiver_data  = await Users.findById({_id:receiver});
-     const seller_data  = await Users.findById({_id:seller});
-     const buyer_data  = await Users.findById({_id:buyer});
+    //  const receiver_data  = await Users.findById({_id:receiver});
+    //  const seller_data  = await Users.findById({_id:seller});
+    //  const buyer_data  = await Users.findById({_id:buyer});
      
-     if(seller_data || buyer_data){
+     if(sender_data || receiver_data){
       const {fcm_token: sender_token,username:sender_username} = sender_data
-      const {fcm_token: receiver_token,username:receiver_username} = receiver_data
-      const {fcm_token: seller_token,username:seller_username} = seller_data
-      const {fcm_token: buyer_token,username:buyer_username} = buyer_data
-      if(seller_token || buyer_token){
+      // const {fcm_token: receiver_token,username:receiver_username} = receiver_data
+      // const {fcm_token: seller_token,username:seller_username} = seller_data
+      // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
+      if(sender_token){
         let buyerMessage 
         let sellerMessage;
         let senderMessage;
+        let receiverMessage;
         let firebase_data = {
           screenId:_id.toString(),
           screen:"ContractScreen"
@@ -510,23 +511,23 @@ const updateContractAcceptanceStatus = async (req, res) => {
         if (action_type === "ACCEPTED"){
           
       // Notification messages
-    
-        buyerMessage= `Contract verified and accepted, proceed to make payment`;
-        sellerMessage= `Contract verified and accepted`;
+      // buyerMessage= `Contract verified and accepted, proceed to make payment`;
+      // sellerMessage= `Contract verified and accepted`;
+      // const response_from_firebase = await Promise.all([
+        //   sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
+        //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+        // ]);
 
-        const response_from_firebase = await Promise.all([
-          sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
-          sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
-        ]);
-           console.log("in return from firebase -->",response_from_firebase);
+        console.log("in return from firebase -->",response_from_firebase);
+        senderMessage = `Reciever has accepted the contract "${project_name}". You can proceed with the next steps.`
+        const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
           
         }
         if (action_type === "DECLINED"){
-          senderMessage= `Contract declined by ${receiver_username}, tap to view.`;
+          senderMessage= `Reciever has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
           const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
           console.log("in return from firebase -->",response_from_firebase);
         }
-   
       
       }
      }
@@ -578,9 +579,9 @@ const updateSellerDeliveredProject = async (req, res) => {
         
           if(seller_data || buyer_data){
 
-            const {fcm_token: seller_token,username:seller_username} = seller_data
-            const {fcm_token: buyer_token,username:buyer_username} = buyer_data         
-        if(seller_token || buyer_token){
+            const {fcm_token: seller_token,username:seller_username} = seller_data;
+            const {fcm_token: buyer_token,username:buyer_username} = buyer_data;         
+        if( buyer_token){
           //firebase notification
           let buyerMessage;
           let firebase_data = {
@@ -588,15 +589,14 @@ const updateSellerDeliveredProject = async (req, res) => {
             screen:"ContractScreen"
             
           };
-          sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
-          buyerMessage= `Project has been submitted by ${seller_username}, please review`;
-
+          // sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
+          buyerMessage= `${seller_username} has submitted the work for the project "${project_name}". Please review it and confirm if everything is good.`;
+          const response_from_firebase = await sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data);
+          console.log("in return from firebase -->",response_from_firebase);
       // Send notifications
-      const response_from_firebase = await Promise.all([
-        sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
-        sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
-      ]);
-         console.log("in return from firebase -->",response_from_firebase);
+      // const response_from_firebase = await Promise.all([
+      //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+      // ]);
         }
       }
           console.log("Seller delivered is successfully updated");
@@ -670,7 +670,7 @@ const updateBuyerConfirmDeliveredProject = async (req, res) => {
             screen:"ContractScreen"
             
           };
-          sellerMessage= `Service verified by ${buyer_username} ,you can withdraw your payment`;
+          sellerMessage= `${buyer_username} has confirmed the delivery of "${project_name}". You can withdraw your payment.`;
           const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
           console.log("in return from firebase -->",response_from_firebase);
 
