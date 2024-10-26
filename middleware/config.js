@@ -1,3 +1,5 @@
+const { Connection, Disconnection } = require("../database/connect");
+const URL = process.env.MONGO_CONN;
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto');
 const CryptoJS = require('crypto-js');
@@ -6,7 +8,7 @@ const saltRounds = 10
 const Mongoose = require('mongoose');
 const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
-// const {Users} = require('../model/utility.model')
+// const {Users} = require('../model/utility.model');
 
 // Replace these with your own secret key and initialization vector (IV)
 const key = crypto.randomBytes(32);  // 256-bit key
