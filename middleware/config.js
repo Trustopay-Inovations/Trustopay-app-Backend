@@ -8,6 +8,7 @@ const saltRounds = 10
 const Mongoose = require('mongoose');
 const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
+const { Users } = require("../model/user.model");
 // const {Users} = require('../model/utility.model');
 
 // Replace these with your own secret key and initialization vector (IV)
