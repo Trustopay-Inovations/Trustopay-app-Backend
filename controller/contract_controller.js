@@ -466,10 +466,10 @@ const updateContractAcceptanceStatus = async (req, res) => {
      
      if(sender_data ){
       const {fcm_token: sender_token,username:sender_username} = sender_data
-      // const {fcm_token: receiver_token,username:receiver_username} = receiver_data
+      const {fcm_token: receiver_token,username:receiver_username} = receiver_data
       // const {fcm_token: seller_token,username:seller_username} = seller_data
       // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
-      if(sender_token){
+      if(sender_token || receiver_token){
         // let buyerMessage 
         // let sellerMessage;
         // let receiverMessage;
@@ -488,13 +488,13 @@ const updateContractAcceptanceStatus = async (req, res) => {
         //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
         // ]);
 
-        senderMessage = `Reciever has accepted the contract "${project_name}". You can proceed with the next steps.`
+        senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
         const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
         console.log("in return from firebase -->",response_from_firebase);
           
         }
         if (action_type === "DECLINED"){
-          senderMessage= `Reciever has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
+          senderMessage= `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
           const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
           console.log("in return from firebase -->",response_from_firebase);
         }
