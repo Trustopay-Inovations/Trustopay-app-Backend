@@ -488,9 +488,9 @@ const updateContractAcceptanceStatus = async (req, res) => {
         //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
         // ]);
 
-        console.log("in return from firebase -->",response_from_firebase);
         senderMessage = `Reciever has accepted the contract "${project_name}". You can proceed with the next steps.`
         const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
+        console.log("in return from firebase -->",response_from_firebase);
           
         }
         if (action_type === "DECLINED"){
