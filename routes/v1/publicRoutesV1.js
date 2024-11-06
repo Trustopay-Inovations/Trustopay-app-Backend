@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio}  = require("../../controller/auth_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio, userSignupFromTextLocalSms, loginWithTextLocalSms, verifyOtpTextLocalSms}  = require("../../controller/auth_controller");
 const { getContractForm } = require("../../controller/contract_controller");
 const { createForm, getForm } = require("../../controller/forms_controller");
 const { webCallBackHook } = require("../../controller/payment_controller");
@@ -24,6 +24,8 @@ const otpValidation = [
   ];
 
 const signupValidationWithTwilio = [
+    
+    
     body('phone')
     .notEmpty().withMessage('mobile no is required'),
     body('username')
@@ -102,24 +104,31 @@ const verifyOTPValidation = [
     .notEmpty().withMessage('mobile number is required')
 ]
 
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
 
 
-// router.post("/signup", signupValidation,userSignup);
-
+// router.post("/signup",userSignup);
 router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
-//send-otp-signup and login through twilio
-router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
-router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
+//OTPLESS API
+router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
+router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
 
 //send-otp
 router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 // router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
 
-//OTPLESS API
-router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
-router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
+
+//TWILIO-API's send-otp-signup and login through twilio
+// router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTwilio) ;
+// router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTwilio);
+// router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio);
+
+
+//TEXT-LOCAL-SMS-API
+router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
+router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTextLocalSms);
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTextLocalSms);
+
 
 router.post('/create-form',createForm);
 router.get('/fetch-form/:service_name',getForm);

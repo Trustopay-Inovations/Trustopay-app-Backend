@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 
-
 const contract_schema = new mongoose.Schema(
   {
    
@@ -31,9 +30,9 @@ const contract_schema = new mongoose.Schema(
     },
     project_deadline: {
       type: Date,
-      default: Date.now(),
+      default: Date.now,
       get: (project_deadline) => project_deadline.getTime(),
-      set: (project_deadline) => new Date(project_deadline),
+      set: (project_deadline) => new Date(project_deadline.getTime()),
     },
 
     sender: {
@@ -87,7 +86,7 @@ const contract_schema = new mongoose.Schema(
     },
     contract_created: {
       type: Date,
-      default: Date.now(),
+      default: Date.now,
       get: (contract_created) => contract_created.getTime(),
       set: (contract_created) => new Date(contract_created),
     },

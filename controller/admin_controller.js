@@ -1,6 +1,6 @@
-const { Users } = require("../model/UserSchema");
-const { Contract } = require("../model/ContractSchema");
-const { AdminContractPayoutApproval } = require("../model/AdminContractPayout");
+const { Users } = require("../model/user.model");
+const { Contract } = require("../model/contract.model");
+const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection, Disconnection } = require("../database/connect");
 const axios = require("axios");
 const { validationResult, body } = require("express-validator");
@@ -9,6 +9,7 @@ const {
   payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
+const { sendNotificationFromFirebase } = require("./notification_controller");
 const URL = process.env.MONGO_CONN;
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
@@ -45,6 +46,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
             contract_id,
             project_amount,
             project_name,
+            sender,
             receiver,
             payout_id_details: { bank_id, user_id },
             project_milestone_timeline
@@ -148,6 +150,36 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                             { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
                             { new : true}
                           );
+                          const receiver_data = await Users.findById({_id:receiver});
+                          const sender_data = await Users.findById({_id:sender});
+                          const seller_data = await Users.findById({_id:seller});
+                          //firebase-notification
+                          if(sender_data || receiver_data || seller_data){
+                           
+                              const {fcm_token: sender_token,username:sender_username} = sender_data;
+                              const {fcm_token: receiver_token,username:receiver_username} = receiver_data;
+                              const {fcm_token: seller_token,username:seller_username} = seller_data;
+                          
+                              if(sender_token || receiver_token || seller_token){
+                                // console.log("pres pres"); 
+                                let firebase_data = {
+                                  screenId:contract_id,
+                                  screen:"ContractScreen"
+                                };
+                              // Notification messages
+                            const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
+                            const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
+                           
+                      
+                            // Send notifications
+                            const response_from_firebase = await Promise.all([
+                              sendNotificationFromFirebase(sender_token, project_name,project_complete_congrats_message,firebase_data),
+                              sendNotificationFromFirebase(receiver_token, project_name,project_complete_congrats_message,firebase_data),
+                            ]);
+                            const response_from_firebase_for_seller = await sendNotificationFromFirebase(seller_token,project_name,seller_message,firebase_data);
+                            
+                          }
+                          }
                           return res.status(200).json({
                             status: 200,
                             success: true,
@@ -424,4 +456,5 @@ module.exports ={
     createContractFromAdmin,
     updateContractFromAdmin,
     deleteContractFromAdmin
+    
 }  

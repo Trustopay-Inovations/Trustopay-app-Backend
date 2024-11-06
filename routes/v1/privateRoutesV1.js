@@ -31,6 +31,7 @@ const {
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
+  addFcmToken,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -41,7 +42,8 @@ const {
   updateStatusOfPayout,
 } = require("../../controller/payment_controller");
 
-const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller')
+const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
+const { sendNotificationFromFirebase } = require("../../controller/notification_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -169,6 +171,13 @@ const fetchTransactionRecordHistoryValidation = [
   .withMessage("User id is required")
   .isMongoId()
   .withMessage("User ID must be a valid MongoDB ObjectId"),
+];
+const addFcmTokenValidation = [
+  param("user_id")
+  .notEmpty()
+  .withMessage("User id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
 ]
 //CRUD API's
 router.post(
@@ -278,17 +287,12 @@ router.patch(
 // );
 router.patch(
   "/update-status-of-payout/:contract_id",
-  // updateBuyerConfirmDeliveryValidation,
+  updateBuyerConfirmDeliveryValidation,
   verifyAccessToken,
   customRole("admin", "personal"),
   updateStatusOfPayout
 );
-router.patch(
-  "/payout-from-admin/:admin_payout_id",
-  verifyAccessToken,
-  customRole('admin'),
-  paymentFromAdminToUserForPayout
-)
+
 
 //USER's API's
 // router.get(
@@ -328,6 +332,13 @@ router.patch(
   customRole("admin","personal"),
   addBankAccount
 );
+router.patch(
+  "/add-fcm-token/:user_id",
+  addFcmTokenValidation,
+  verifyAccessToken,
+  customRole("admin","personal"),
+  addFcmToken
+);
 
 //****Payment Related API's linked to subspace *****
 router.post(
@@ -344,13 +355,13 @@ router.patch(
   customRole("admin", "personal"),
   checkUPIPaymentStatus
 );
-router.post(
-  "/bank-payout-request/:contract_id",
-  bankPayoutRequestOfSubspaceValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  sendBankPayoutRequest
-);
+// router.post(
+//   "/bank-payout-request/:contract_id",
+//   bankPayoutRequestOfSubspaceValidation,
+//   verifyAccessToken,
+//   customRole("admin", "personal"),
+//   sendBankPayoutRequest
+// );
 // router.post('/web-callback-hook',webCallBackHook)
 
 //API's for KYC of Aadhar and Pan-card
@@ -382,23 +393,35 @@ router.get(
   fetchUserTransactionRecordHistory
 );
 
-//Admin CRUD's API's
+//Admin CRUD's API's and Admin Payment related API
+
 router.get(
   '/contract-fetch-from-admin-level',
   verifyAccessToken,
-  customRole("admin","personal"),
+  customRole("admin"),
   fetchContractsFromAdmin
-)
+);
 router.post(
   '/contract-create-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   createContractFromAdmin
 );
 router.patch(
   '/contract-update-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   updateContractFromAdmin
 );
 router.delete(
   '/contract-delete-from-admin-level',
+  verifyAccessToken,
+  customRole("admin"),
   deleteContractFromAdmin
 )
+
+//Firebase-notification system API's
+// router.post('/send-notification',
+//   sendNotificationFromFirebase
+// )
 module.exports = router;
