@@ -1,6 +1,6 @@
 const admin = require('firebase-admin');
-const serviceAccountPath = "../new-application-2fdd1-firebase-adminsdk-17g6h-e592093747.json";
-const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-34c0144096.json");
+// const serviceAccountPath = "../new-application-2fdd1-firebase-adminsdk-17g6h-e592093747.json";
+const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-83ebc276d5.json");
 // const { getMessaging } = require('firebase-admin/messaging');
 // const  {initializeApp, applicationDefault } = require('firebase-admin/app');
 // process.env.GOOGLE_APPLICATION_CREDENTIALS;

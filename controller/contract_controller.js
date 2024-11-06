@@ -408,15 +408,9 @@ const updateContractAcceptanceStatus = async (req, res) => {
       // Perform update
 
       let contract_acceptance_status = [];
-      let contract_invitation
+   
       if (action_type === "ACCEPTED") {
-        // updateFields = {
-        //     $set: {
-        //         "contract_acceptance_status.$[elem].status": true,
-        //         "project_milestone_timeline.invitation_accept_by_user": true
-        //     }
-        // };
-        // updateFields.arrayFilters = [{ "elem.contract_enum_name": "ACCEPTED" }];
+ 
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -434,13 +428,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
       }
 
       if (action_type === "DECLINED") {
-        // updateFields = {
-        //     $set: {
-        //         "contract_acceptance_status.$[elem].status": true,
-        //         "project_milestone_timeline.invitation_accept_by_user": false
-        //     }
-        // };
-        // updateFields.arrayFilters = [{ "elem.contract_enum_name": "DECLINED" }];
+        
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -455,25 +443,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
             status: true,
           }
         );
-      }
-
-      // console.log(contract_acceptance_status);
-
-      // const updatedContract = await Contract.updateOne(
-      //   {
-      //     _id: contract_id,
-      //     contract_acceptance_status: {
-      //       $elemMatch: { contract_enum_name: action_type },
-      //     },
-      //   },
-      //   {
-      //     $set: {
-      //       "contract_acceptance_status.$.status": true,
-      //       "project_milestone_timeline.invitation_accept_by_user": true,
-      //     },
-      //   },
-      //   { new: true }
-
+      };
       Connection(URL);
       const updatedContract = await Contract.findByIdAndUpdate(
         contractId,
@@ -494,16 +464,16 @@ const updateContractAcceptanceStatus = async (req, res) => {
     //  const seller_data  = await Users.findById({_id:seller});
     //  const buyer_data  = await Users.findById({_id:buyer});
      
-     if(sender_data || receiver_data){
+     if(sender_data ){
       const {fcm_token: sender_token,username:sender_username} = sender_data
-      // const {fcm_token: receiver_token,username:receiver_username} = receiver_data
+      const {fcm_token: receiver_token,username:receiver_username} = receiver_data
       // const {fcm_token: seller_token,username:seller_username} = seller_data
       // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
-      if(sender_token){
-        let buyerMessage 
-        let sellerMessage;
+      if(sender_token || receiver_token){
+        // let buyerMessage 
+        // let sellerMessage;
+        // let receiverMessage;
         let senderMessage;
-        let receiverMessage;
         let firebase_data = {
           screenId:_id.toString(),
           screen:"ContractScreen"
@@ -518,13 +488,13 @@ const updateContractAcceptanceStatus = async (req, res) => {
         //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
         // ]);
 
-        console.log("in return from firebase -->",response_from_firebase);
-        senderMessage = `Reciever has accepted the contract "${project_name}". You can proceed with the next steps.`
+        senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
         const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
+        console.log("in return from firebase -->",response_from_firebase);
           
         }
         if (action_type === "DECLINED"){
-          senderMessage= `Reciever has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
+          senderMessage= `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
           const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
           console.log("in return from firebase -->",response_from_firebase);
         }
