@@ -1,5 +1,5 @@
 const { Connection, Disconnection } = require("../database/connect");
-const { FormModel } = require("../model/FormSchema");
+const { FormModel } = require("../model/form.model");
 const URL = process.env.MONGO_CONN;
 
 const createForm = async (req, res) => {

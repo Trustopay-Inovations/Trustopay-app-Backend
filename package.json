@@ -18,13 +18,17 @@
     "crypto-js": "^4.2.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-async-handler": "^1.2.0",
     "express-validator": "^7.1.0",
+    "firebase-admin": "^12.5.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.4.0",
     "node-cron": "^3.0.3",
     "otpless-node-js-auth-sdk": "^1.0.8",
     "password-validator": "^5.3.0",
+    "qs": "^6.13.0",
+    "socket.io": "^4.8.0",
     "twilio": "^5.1.0",
     "uuid": "^9.0.1"
   }

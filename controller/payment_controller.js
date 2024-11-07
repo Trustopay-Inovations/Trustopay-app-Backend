@@ -6,9 +6,9 @@ const {
 // const { convertRupeesToPaise } = require("../helpers/ConvertCurrency");
 const axios = require("axios");
 const { validationResult, body } = require("express-validator");
-const { Users } = require("../model/UserSchema");
-const { Contract } = require("../model/ContractSchema");
-const { AdminContractPayoutApproval } = require("../model/AdminContractPayout");
+const { Users } = require("../model/user.model");
+const { Contract } = require("../model/contract.model");
+const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection, Disconnection } = require("../database/connect");
 const { Connect } = require("twilio/lib/twiml/VoiceResponse");
 const URL = process.env.MONGO_CONN;
@@ -21,6 +21,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
 
 const { extractUserIdAfterToken } = require("../middleware/config");
+const { sendNotificationFromFirebase } = require("./notification_controller");
 // Function to send UPI payment request
 const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
@@ -203,7 +204,7 @@ const checkUPIPaymentStatus = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const { payments_to_trustopay ,buyer} = await Contract.findById({
+      const { payments_to_trustopay,project_name ,seller,buyer,sender,receiver} = await Contract.findById({
         _id: contract_id,
       });
       // const  = payment_id_from_contract;
@@ -259,7 +260,27 @@ const checkUPIPaymentStatus = async (req, res) => {
                 "transactions_record.pay_in_transaction_record.$.paid_status":pay_status
               }
             }
-          )
+          );
+          
+          const seller_data = await Users.findById({_id:seller});
+          const buyer_data = await Users.findById({_id:buyer});
+          if(seller_data || buyer_data){
+     
+            const {fcm_token: seller_token} = seller_data;
+            const {username:buyer_username} = buyer_data;
+            if(seller_token){
+              let sellerMessage;
+              let firebase_data = {
+                screenId:contract_id,
+                screen:"ContractScreen"
+              };
+              sellerMessage= `Payment received! You can now start working on the project "${project_name}" for ${buyer_username}.`;
+              const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+              console.log("in return from firebase -->",response_from_firebase);
+  
+            }
+      
+          }        
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -582,12 +603,13 @@ const updatePayoutRequestFromUser = async (req, res) => {
                 { new: true }
               );
               console.log(
-                "payout request is triggered from admin level",
+                "payout request is triggered on admin level",
                 update_payout_request
               );
               // const send_to_admin_for_approval  = await AdminContractPayoutApproval.in({
               // })
               const {
+                
                 contract_unique_id,
                 trade_type,
                 services,
@@ -654,6 +676,31 @@ const updatePayoutRequestFromUser = async (req, res) => {
                     payout_id_details: update_payout_id_details,
                   });
                 send_to_admin_for_approval.save();
+
+        
+                const seller_data = await Users.findById(
+                  { _id:seller }
+                );
+                //firebase notification
+              console.log("from Buyer contract is successfully confirmed delivered");
+              if(seller_data){
+                
+                const {fcm_token: seller_token,username:seller_username} = seller_data;
+
+                if(seller_token){
+  
+                  let sellerMessage;
+                  let firebase_data = {
+                    screenId:contract_id,
+                    screen:"ContractScreen"
+                    
+                  };
+                  sellerMessage= `You will get your payment within 24 hours`;
+                  const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+                  console.log("in return from firebase -->",response_from_firebase);
+                }
+              }
+
                 res.status(200).json({
                   status: 200,
                   success: true,
@@ -675,7 +722,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
               status: 409,
               success: false,
               message:
-                "payout-request already been to send to admin level for approval , thank you:)",
+                "payout-request already been send to admin level for approval , thank you:)",
             });
           }
         } else {

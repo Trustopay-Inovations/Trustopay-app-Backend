@@ -22,8 +22,9 @@ const user_schema = new Schema(
     identity: {
       type: Object,
       default: {
-        has_aadharcard_added: false,
-        had_pancard_added: false,
+        //***make it false for kyc verification, temporary it is false****
+        has_aadharcard_added: true,
+        has_pancard_added: true,
       },
     },
 
@@ -41,6 +42,12 @@ const user_schema = new Schema(
       default: Date.now,
       get: (otp_expiration) => otp_expiration.getTime(),
       set: (otp_expiration) => new Date(otp_expiration),
+    },
+    last_otp_request: {
+      type:Date,
+      default:Date.now,
+      get: (last_otp_request) => last_otp_request.getTime(),
+      set: (last_otp_request) => new Date(last_otp_request),
     },
     access_token: {
       type: String,
@@ -114,8 +121,9 @@ const user_schema = new Schema(
     kyc_verified: {
       type: Object,
       default: {
-        pan_card_verification:false,
-        aadhar_card_verification:false
+        //*****make it false for taking the kyc verification, temporary it is true*****
+        pan_card_verification:true,
+        aadhar_card_verification:true
       },
     },
     kyc_verification_transactions_id:{
@@ -139,6 +147,16 @@ const user_schema = new Schema(
             }] 
         */
       }
+    },
+    user_created_date:{
+      type:Date,
+      default: Date.now,
+      get: (user_created_date) => user_created_date.getTime(),
+      set: (user_created_date) => new Date(user_created_date),
+    },
+    fcm_token:{
+      type:String,
+      default:"",
     }
   },
   { versionKey: false }

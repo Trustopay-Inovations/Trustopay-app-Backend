@@ -1,6 +1,6 @@
-const { Users } = require("../model/UserSchema");
-const { Contract } = require("../model/ContractSchema");
-const { AdminContractPayoutApproval } = require("../model/AdminContractPayout");
+const { Users } = require("../model/user.model");
+const { Contract } = require("../model/contract.model");
+const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection, Disconnection } = require("../database/connect");
 const axios = require("axios");
 const { validationResult, body } = require("express-validator");
@@ -9,6 +9,7 @@ const {
   payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
+const { sendNotificationFromFirebase } = require("./notification_controller");
 const URL = process.env.MONGO_CONN;
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
@@ -45,6 +46,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
             contract_id,
             project_amount,
             project_name,
+            sender,
             receiver,
             payout_id_details: { bank_id, user_id },
             project_milestone_timeline
@@ -148,6 +150,36 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                             { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
                             { new : true}
                           );
+                          const receiver_data = await Users.findById({_id:receiver});
+                          const sender_data = await Users.findById({_id:sender});
+                          const seller_data = await Users.findById({_id:seller});
+                          //firebase-notification
+                          if(sender_data || receiver_data || seller_data){
+                           
+                              const {fcm_token: sender_token,username:sender_username} = sender_data;
+                              const {fcm_token: receiver_token,username:receiver_username} = receiver_data;
+                              const {fcm_token: seller_token,username:seller_username} = seller_data;
+                          
+                              if(sender_token || receiver_token || seller_token){
+                                // console.log("pres pres"); 
+                                let firebase_data = {
+                                  screenId:contract_id,
+                                  screen:"ContractScreen"
+                                };
+                              // Notification messages
+                            const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
+                            const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
+                           
+                      
+                            // Send notifications
+                            const response_from_firebase = await Promise.all([
+                              sendNotificationFromFirebase(sender_token, project_name,project_complete_congrats_message,firebase_data),
+                              sendNotificationFromFirebase(receiver_token, project_name,project_complete_congrats_message,firebase_data),
+                            ]);
+                            const response_from_firebase_for_seller = await sendNotificationFromFirebase(seller_token,project_name,seller_message,firebase_data);
+                            
+                          }
+                          }
                           return res.status(200).json({
                             status: 200,
                             success: true,
@@ -313,7 +345,116 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
       }
     }
   };
-  
+
+  //CRUD's of Admin-Contracts
+  const fetchContractsFromAdmin = async(req,res) =>{
+    const contract_unique_id = req.query.contract_unique_id;
+    const admin_contract_id = req.params.admin_contract_id;
+    let query = {}; // Initialize an empty query object
+
+    if (admin_contract_id) {
+      // Prioritize contract ID if provided (specific document retrieval)
+      query._id = admin_contract_id;
+    } else if (contract_unique_id) {
+      // Filter by co if car ID is not provided
+      query.contract_unique_id = contract_unique_id;
+    }
+
+    try {
+      Connection(URL);
+      const admin_contract_data = await AdminContractPayoutApproval.find(query);
+      if (!admin_contract_data.length && !admin_contract_id) {
+        // Handle case where no cars are found and no ID was provided (return all cars)
+        return res.status(200).json({
+          status: 200,
+          contracts: [],
+          message: "No contracts found. Please refine your search or use the /fetch-all-admin-contracts endpoint to get all contracts from Admin level.",
+        });
+      }
+      // res.status(200).send({ status: 200, admin_contract_data, message: "Car Fetched Successfully :)" });
+      res.status(200).json({
+        status: 200,
+        admin_contract_data,
+        message: admin_contract_id
+          ? `Contract with respect to ID ${admin_contract_id} fetched successfully :)`
+          : contract_unique_id
+            ? `Contracts of ${contract_unique_id} fetched successfully :)`
+            : "All Contracts from Admin level fetched successfully :)",
+      });
+    } catch (error) {
+      console.log("Error in catch block-->", error.message);
+      res.status(400).send({ status: 400, success:false,"error": `${error.message}` })
+    }
+  }
+  const createContractFromAdmin = async(req,res) =>{
+    const contract_from_admin = req.body;
+    try {
+      Connection(URL);
+      const new_admin_contract_data = new AdminContractPayoutApproval(contract_from_admin);
+      console.log("New contracts created from admin level-->", new_admin_contract_data);
+      await new_admin_contract_data.save();
+      // await Disconnection(URL);
+      res.status(201).send({ status: 201, new_admin_contract_data, message: "contracts generated successfully from Admin level :)" });
+    } catch (error) {
+      console.log("contract generation error in catch block-->", error.message);
+      res.status(400).send({ status: 400, success:false ,error: `${error.message}` });
+    }
+  }
+  const updateContractFromAdmin = async(req,res) =>{
+    const _id = req.query.admin_contract_id;
+    try {
+      Connection(URL);
+      const updated_contract_from_admin = await AdminContractPayoutApproval.findByIdAndUpdate(_id, req.body, { new: true });
+      console.log("Contracts updated successfully-->", updated_contract_from_admin);
+      // await Disconnection(URL);
+      res.status(201).json({
+        status: 201,
+        data: updated_contract_from_admin,
+        message: "Contract updated successfully from Admin level:)"
+      })
+    } catch (err) {
+      console.log("Error in catch block-->", err);
+      res.status(400).json({
+        error: `${err.message} :(`
+      })
+    }
+  } 
+  const deleteContractFromAdmin = async(req,res) =>{
+    const _id = req.query.admin_contract_id;
+    try {
+      await Connection(URL);
+      const deleted_contract_from_admin = await AdminContractPayoutApproval.findByIdAndDelete(_id);
+      // await Disconnection(URL);
+      if (deleted_contract_from_admin !== null) {
+        console.log("Contract deleted successfully from admin level-->", deleted_contract_from_admin);
+        res.status(200).json({
+          status: 200,
+          deleted_data: deleted_contract_from_admin,
+          message: "Contract deleted successfully from Admin level :)"
+        })
+      } else {
+        console.log("Car not exist-->", deleted_contract_from_admin);
+        res.status(404).json({
+          status: 404,
+          deleted_data: deleted_contract_from_admin,
+          message: "Contract not exist"
+        })
+      }
+
+    } catch (err) {
+      console.log("Error in catch block-->", err);
+      res.status(400).json({
+        status:400,
+        success:false,
+        error: `${err.message} :(`
+      })
+    }
+  }
 module.exports ={
     paymentFromAdminToUserForPayout,
+    fetchContractsFromAdmin,
+    createContractFromAdmin,
+    updateContractFromAdmin,
+    deleteContractFromAdmin
+    
 }  
