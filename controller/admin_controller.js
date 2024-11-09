@@ -17,6 +17,7 @@ const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
+const ADMIN_PAN_ID= process.env.ADMIN_PAN_ID  
 
 
   const paymentFromAdminToUserForPayout = async (req, res) => {
@@ -88,7 +89,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                           email,
                           bankAccountNumber:bank_data_details.bank_account_number,
                           bankIFSC:bank_data_details.bank_ifsc_number,
-                          pan:"CUQPG6874E",
+                          pan:ADMIN_PAN_ID,
                           purpose:"Payment from trustopay",
                           amount: -new_amount_after_trustopay_commision,
                           metadata: {
