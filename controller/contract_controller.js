@@ -1,0 +1,695 @@
+const { Connection, Disconnection } = require("../database/connect");
+const URL = process.env.MONGO_CONN;
+const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
+const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
+const { Users } = require("../model/user.model");
+const { Contract } = require("../model/contract.model");
+const { validationResult, body } = require("express-validator");
+const { formFields } = require("../helpers/formfields");
+const passwordValidator = require("password-validator");
+const crypto = require("crypto");
+const bcrypt = require("bcrypt");
+const uuid = require("uuid");
+const jwt = require("jsonwebtoken");
+// Set the encryption key and initialization vector (IV)
+const key = crypto.randomBytes(32); // 256-bit key
+const iv = crypto.randomBytes(16); // 128-bit IV
+const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+const {generateContractId} = require('../helpers/generate_random_id')
+const { extractUserIdAfterToken } = require("../middleware/config");
+const { sendNotificationFromFirebase } = require("./notification_controller");
+
+const createContract = async (req, res) => {
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    sender,
+    receiver,
+  } = req.body;
+  try {
+    Connection(URL);
+    const random_contract_id = generateContractId();
+    const contract = new Contract({
+      trade_type,
+      services,
+      project_name,
+      project_amount,
+      project_deadline,
+      sender,
+      receiver,
+      contract_unique_id:random_contract_id
+    });
+    await contract.save();
+    res.status(201).json({
+      status: 201,
+      success: true,
+      message: "Contract created successfully",
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const getAllContract = async (req, res) => {
+  try {
+    Connection(URL);
+    const contracts = await Contract.find();
+    res.status(200).json({
+      success: true,
+      status: 200,
+      contracts,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const updateContract = async (req, res) => {
+  try {
+    Connection(URL);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const deleteContract = async (req, res) => {
+  try {
+    Connection(URL);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+
+//this API's is used for project creation contract
+const projectContractCreate = async (req, res) => {
+  const errors = validationResult(req);
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    project_description,
+    receiver,
+    map_data,
+  } = req.body;
+  const sender = req.params.id;
+  let buyer, seller;
+  let send_notify_to_buyer = false;
+  const project_deadline_in_date_format = new Date(project_deadline);
+  buyer = sender;
+  seller = receiver;
+  if (trade_type.toLowerCase() === "selling") {
+    buyer = receiver;
+    seller = sender;
+    send_notify_to_buyer = true;
+  }
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const random_contract_id = generateContractId();
+      const contract_create_query = {
+        trade_type,
+        services,
+        project_name,
+        project_amount,
+        project_deadline: project_deadline_in_date_format,
+        project_description,
+        sender,
+        receiver,
+        buyer,
+        seller,
+        map_data,
+        contract_unique_id:random_contract_id
+      };
+     const receiver_data = await Users.findById({_id:receiver});
+     const sender_data = await Users.findById({_id:sender});
+      // console.log("fcm-token-->",fcm_token);
+     
+
+      const contract_create = new Contract(contract_create_query);
+      const user_contract_create = await contract_create.save();
+      if (user_contract_create) {
+        const { _id } = user_contract_create;
+        
+        //on sender side
+        let user_contract_obj = {
+          contract_id: _id,
+          mutual_person: receiver,
+          trade_type,
+        };
+        const sender_update = Users.findByIdAndUpdate(
+          { _id: sender },
+          { $push: { user_contracts: user_contract_obj } },
+          { new: true }
+        );
+        // console.log(sender_update);
+        
+        //on receiver side
+        let receiver_contract_obj = {
+          contract_id: _id,
+          mutual_person: sender,
+          trade_type,
+        };
+        const receiver_update = Users.findByIdAndUpdate(
+          { _id: receiver },
+          { $push: { user_contracts: receiver_contract_obj } }
+        );
+       
+        // console.log(receiver_update);
+        
+        // Execute both updates in parallel
+        const [insert_contract_id, insert_on_receiver] = await Promise.all([
+          sender_update,
+          receiver_update,
+        ]);
+       
+        
+        
+      
+        if( receiver_data || sender_data){
+          const {fcm_token: receiver_token,username:reciever_username} = receiver_data
+          const {fcm_token: sender_token,username:sender_username} = sender_data
+     
+           if(sender_token || receiver_token){
+          // console.log("pres pres");
+             let firebase_data = {
+                screenId:_id.toString(),
+                screen:"ContractScreen"
+             };
+             // Notification messages
+            // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
+            const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
+
+             // Send notifications
+             //     const response_from_firebase = await Promise.all([
+              // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
+              //     ]);
+              const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
+           console.log("in return from firebase -->",response_from_firebase);
+             }
+          }
+        res.status(201).json({
+          status: 201,
+          success: true,
+          message: "Contract created successfully",
+          data: insert_contract_id,
+        });
+      } else {
+        console.log("contract is not created");
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: "Contract not created :(",
+        });
+      }
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
+    }
+  }
+};
+
+const getProjectContractFromParams = async (req, res) => {
+  const contract_id = req.params.id;
+  try {
+    Connection(URL);
+    const contract_details = await Contract.findById({ _id: contract_id });
+    res.status(200).json({
+      status: 200,
+      message: "contract fetched successfully",
+      data: contract_details,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const getAllProjectContractWithRespectToUser = async (req, res) => {
+  const sender = req.params.id;
+  const receiver = req.query.receiver;
+  let query = {}; // Initialize an empty query object
+ 
+  if (sender) {
+    query.sender = sender;
+  }
+  if (sender && receiver) {
+    query.sender = sender;
+    query.receiver = receiver;
+  }
+
+  try {
+    Connection(URL);
+    const user_data = await Contract.find(query);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const getAllProjectContractWithRespectToReceiver = async (req, res) => {
+  const receiver = req.params.id;
+  const sender = req.query.sender;
+  let query = {}; // Initialize an empty query object
+
+  if (receiver) {
+    query.receiver = receiver;
+  }
+  if (receiver && sender) {
+    query.receiver = receiver;
+    query.sender = sender;
+  }
+
+  try {
+    Connection(URL);
+    const user_data = await Contract.find(query);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+
+const updateProjectContractWithRespectToUser = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.id;
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+  } = req.body;
+  const update_query = {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+  };
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const exist_contract = await Contract.findById({ _id: contract_id });
+      console.log("exist contract", exist_contract);
+      if (!exist_contract) {
+        console.log("contract not found or not exist");
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: `contract not exist or not founded`,
+        });
+      } else {
+        const updated_contract = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          update_query,
+          { new: true }
+        );
+        if (updated_contract) {
+          console.log("contract is successfully updated");
+          res.status(201).json({
+            status: 201,
+            success: true,
+            message: `contract is successfully updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
+        }
+      }
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
+    }
+  }
+};
+const updateContractAcceptanceStatus = async (req, res) => {
+  const errors = validationResult(req);
+  const contractId = req.params.id;
+  const action_type = req.body.action_type;
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      // Perform update
+
+      let contract_acceptance_status = [];
+   
+      if (action_type === "ACCEPTED") {
+ 
+        contract_acceptance_status.push(
+          {
+            contract_enum_name: "PENDING",
+            status: false,
+          },
+          {
+            contract_enum_name: "ACCEPTED",
+            status: true,
+          },
+          {
+            contract_enum_name: "DECLINED",
+            status: false,
+          }
+        );
+      }
+
+      if (action_type === "DECLINED") {
+        
+        contract_acceptance_status.push(
+          {
+            contract_enum_name: "PENDING",
+            status: false,
+          },
+          {
+            contract_enum_name: "ACCEPTED",
+            status: false,
+          },
+          {
+            contract_enum_name: "DECLINED",
+            status: true,
+          }
+        );
+      };
+      Connection(URL);
+      const updatedContract = await Contract.findByIdAndUpdate(
+        contractId,
+        {
+          $set: {
+            contract_acceptance_status,
+            "project_milestone_timeline.invitation_accept_by_user": true,
+          },
+        },
+        { new: true }
+      );
+
+      console.log("update-contract",updatedContract);
+      const {sender,receiver,seller,buyer,project_name,_id} = updatedContract;     
+      
+     const sender_data = await Users.findById({_id:sender});
+    //  const receiver_data  = await Users.findById({_id:receiver});
+    //  const seller_data  = await Users.findById({_id:seller});
+    //  const buyer_data  = await Users.findById({_id:buyer});
+     
+     if(sender_data ){
+      const {fcm_token: sender_token,username:sender_username} = sender_data
+      const {fcm_token: receiver_token,username:receiver_username} = receiver_data
+      // const {fcm_token: seller_token,username:seller_username} = seller_data
+      // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
+      if(sender_token || receiver_token){
+        // let buyerMessage 
+        // let sellerMessage;
+        // let receiverMessage;
+        let senderMessage;
+        let firebase_data = {
+          screenId:_id.toString(),
+          screen:"ContractScreen"
+        };
+        if (action_type === "ACCEPTED"){
+          
+      // Notification messages
+      // buyerMessage= `Contract verified and accepted, proceed to make payment`;
+      // sellerMessage= `Contract verified and accepted`;
+      // const response_from_firebase = await Promise.all([
+        //   sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
+        //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+        // ]);
+
+        senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
+        const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
+        console.log("in return from firebase -->",response_from_firebase);
+          
+        }
+        if (action_type === "DECLINED"){
+          senderMessage= `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
+          const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
+          console.log("in return from firebase -->",response_from_firebase);
+        }
+      
+      }
+     }
+      
+      if (!updatedContract) {
+        return res.status(404).json({ message: "Contract not found" });
+      }
+
+      res.status(201).json({
+        status: 201,
+        message: "Contract updated successfully",
+        contract: updatedContract,
+      });
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
+    }
+  }
+};
+const updateSellerDeliveredProject = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
+  const action_type = req.body.action_type;
+   
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    if(action_type === "SUCCESS"){
+      try {
+        Connection(URL);
+        const updated_contract = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          {$set:{"project_milestone_timeline.seller_delivered_project":true}},
+          { new: true }
+        );
+        if (updated_contract) {
+          const {buyer,seller,project_name} = updated_contract;
+          const seller_data  = await Users.findById({_id:seller});
+          const buyer_data  = await Users.findById({_id:buyer});
+     
+        
+          if(seller_data || buyer_data){
+
+            const {fcm_token: seller_token,username:seller_username} = seller_data;
+            const {fcm_token: buyer_token,username:buyer_username} = buyer_data;         
+        if( buyer_token){
+          //firebase notification
+          let buyerMessage;
+          let firebase_data = {
+            screenId:contract_id,
+            screen:"ContractScreen"
+            
+          };
+          // sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
+          buyerMessage= `${seller_username} has submitted the work for the project "${project_name}". Please review it and confirm if everything is good.`;
+          const response_from_firebase = await sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data);
+          console.log("in return from firebase -->",response_from_firebase);
+      // Send notifications
+      // const response_from_firebase = await Promise.all([
+      //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+      // ]);
+        }
+      }
+          console.log("Seller delivered is successfully updated");
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: `from Seller; contract is delivered and updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
+        }
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
+    }
+    }else{
+      console.log("contract delivered fail from seller");
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: `contract delivered fail from seller`,
+      });
+    }
+  
+  }
+};
+const updateBuyerConfirmDeliveredProject = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
+  const action_type = req.body.action_type;
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    if(action_type === "SUCCESS"){
+    try {
+      Connection(URL);
+      const updated_contract = await Contract.findByIdAndUpdate(
+        { _id: contract_id },
+        {$set:{"project_milestone_timeline.buyer_confirms_delivery":true}},
+        { new: true }
+      );
+      if (updated_contract) {
+        const {buyer,seller,project_name} = updated_contract;
+        const seller_data  = await Users.findById({_id:seller});
+        const buyer_data  = await Users.findById({_id:buyer});
+
+        if(seller_data || buyer_data){
+       
+          const {fcm_token: seller_token,username:seller_username} = seller_data
+          const {fcm_token: buyer_token,username:buyer_username} = buyer_data 
+          if(seller_token){
+            //firebase notification
+          console.log("from Buyer contract is successfully confirmed delivered");
+          let sellerMessage;
+          let firebase_data = {
+            screenId:contract_id,
+            screen:"ContractScreen"
+            
+          };
+          sellerMessage= `${buyer_username} has confirmed the delivery of "${project_name}". You can withdraw your payment.`;
+          const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+          console.log("in return from firebase -->",response_from_firebase);
+
+          }
+        }
+        res.status(200).json({
+          status: 200,
+          success: true,
+          message: `from Buyer contract is successfully confirmed delivered:)`,
+        });
+      } else {
+        console.log("contract not updated");
+        res.status(409).json({
+          status: 409,
+          success: false,
+          message: `contract not updated:(`,
+        });
+      }
+  } catch (err) {
+    console.log("error in catch -->", err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err}`,
+    });
+  }
+}else{
+  console.log("contract delivered confirmed fail from buyer");
+  res.status(400).json({
+    status: 400,
+    success: false,
+    message: `contract delivered confirms fail from buyer`,
+  });
+}
+  }
+};
+
+
+module.exports = {
+  createContract,
+  getAllContract,
+  updateContract,
+  deleteContract,
+  projectContractCreate,
+  getProjectContractFromParams,
+  getAllProjectContractWithRespectToUser,
+  getAllProjectContractWithRespectToReceiver,
+  updateProjectContractWithRespectToUser,
+  updateContractAcceptanceStatus,
+  updateSellerDeliveredProject,
+  updateBuyerConfirmDeliveredProject
+};
