@@ -88,7 +88,7 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
                           email,
                           bankAccountNumber:bank_data_details.bank_account_number,
                           bankIFSC:bank_data_details.bank_ifsc_number,
-                          pan:"ABCDE1234F",
+                          pan:"CUQPG6874E",
                           purpose:"Payment from trustopay",
                           amount: -new_amount_after_trustopay_commision,
                           metadata: {
