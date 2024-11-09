@@ -9,7 +9,6 @@ const {
   payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
-
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const URL = process.env.MONGO_CONN;
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
