@@ -13,7 +13,7 @@ const { Connection, Disconnection } = require("../database/connect");
 const { Connect } = require("twilio/lib/twiml/VoiceResponse");
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
-const ADMIN_PAYMENT_APPROVAL= process.env.ADMIN_PAYMENT_APPROVAL;
+const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
 
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
@@ -43,7 +43,9 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
     try {
       Connection(URL);
-      const { project_amount,buyer,project_name } = await Contract.findById({ _id: contract_id });
+      const { project_amount, buyer, project_name } = await Contract.findById({
+        _id: contract_id,
+      });
       const new_amount_after_trustopay_commision =
         payingCommisionToTrustopay(project_amount);
       console.log("amt after commision", new_amount_after_trustopay_commision);
@@ -83,19 +85,17 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         payment_object_update.payment_done_status = false;
 
         let transaction_record_pay_in = {
-          payment_id:payment_object_update.payment_id,
-          paid_status:payment_object_update.payment_done_status,
-          transaction_amount:new_amount_after_trustopay_commision,
-          meta_data:{
-            transaction_timing:new Date(Date.now()),
+          payment_id: payment_object_update.payment_id,
+          paid_status: payment_object_update.payment_done_status,
+          transaction_amount: new_amount_after_trustopay_commision,
+          meta_data: {
+            transaction_timing: new Date(Date.now()),
             transaction_vpa_id: vpa,
-            contract_id:contract_id,
-            project_name:project_name
-
-          }
+            contract_id: contract_id,
+            project_name: project_name,
+          },
         };
         // console.log(transaction_record_pay_in);
-        
 
         const payment_id_store = await Contract.findByIdAndUpdate(
           { _id: contract_id },
@@ -104,9 +104,14 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         );
 
         const update_user_transaction = await Users.findByIdAndUpdate(
-          {_id:buyer},
-          { $push : { "transactions_record.pay_in_transaction_record":transaction_record_pay_in }},
-          { new : true}
+          { _id: buyer },
+          {
+            $push: {
+              "transactions_record.pay_in_transaction_record":
+                transaction_record_pay_in,
+            },
+          },
+          { new: true }
         );
         // console.log("",payment_id_store);
         return res.status(200).json({
@@ -206,7 +211,14 @@ const checkUPIPaymentStatus = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const { payments_to_trustopay,project_name ,seller,buyer,sender,receiver} = await Contract.findById({
+      const {
+        payments_to_trustopay,
+        project_name,
+        seller,
+        buyer,
+        sender,
+        receiver,
+      } = await Contract.findById({
         _id: contract_id,
       });
       // const  = payment_id_from_contract;
@@ -254,35 +266,44 @@ const checkUPIPaymentStatus = async (req, res) => {
             { new: true }
           );
           const update_user_payment_status = await Users.updateOne(
-            { _id:buyer,
-              "transactions_record.pay_in_transaction_record":{ $elemMatch : {payment_id}}
+            {
+              _id: buyer,
+              "transactions_record.pay_in_transaction_record": {
+                $elemMatch: { payment_id },
+              },
             },
             {
-              $set :{
-                "transactions_record.pay_in_transaction_record.$.paid_status":pay_status
-              }
+              $set: {
+                "transactions_record.pay_in_transaction_record.$.paid_status":
+                  pay_status,
+              },
             }
           );
-          
-          const seller_data = await Users.findById({_id:seller});
-          const buyer_data = await Users.findById({_id:buyer});
-          if(seller_data || buyer_data){
-     
-            const {fcm_token: seller_token} = seller_data;
-            const {username:buyer_username} = buyer_data;
-            if(seller_token){
+
+          const seller_data = await Users.findById({ _id: seller });
+          const buyer_data = await Users.findById({ _id: buyer });
+          if (seller_data || buyer_data) {
+            const { fcm_token: seller_token } = seller_data;
+            const { username: buyer_username } = buyer_data;
+            if (seller_token) {
               let sellerMessage;
               let firebase_data = {
-                screenId:contract_id,
-                screen:"ContractScreen"
+                screenId: contract_id,
+                screen: "ContractScreen",
               };
-              sellerMessage= `Payment received! You can now start working on the project "${project_name}" for ${buyer_username}.`;
-              const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-              console.log("in return from firebase -->",response_from_firebase);
-  
+              sellerMessage = `Payment received! You can now start working on the project "${project_name}" for ${buyer_username}.`;
+              const response_from_firebase = await sendNotificationFromFirebase(
+                seller_token,
+                project_name,
+                sellerMessage,
+                firebase_data
+              );
+              console.log(
+                "in return from firebase -->",
+                response_from_firebase
+              );
             }
-      
-          }        
+          }
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -564,8 +585,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
   const bank_id = req.body.bank_id;
   const user_id = req.body.user_id;
   // console.log(new_amount_after_trustopay_commision);
-  const user_id_from_token = extractUserIdAfterToken(req,res);
-  if(user_id_from_token === user_id){
+  const user_id_from_token = extractUserIdAfterToken(req, res);
+  if (user_id_from_token === user_id) {
     if (!errors.isEmpty()) {
       res.status(400).json({
         status: 400,
@@ -575,7 +596,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
     } else {
       try {
         Connection(URL);
-  
+
         const fetch_contract_details = await Contract.findById({
           _id: contract_id,
         });
@@ -595,7 +616,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
             },
             payout_request,
           } = fetch_contract_details;
-  
+
           if (!payout_request) {
             if (!buyer_confirms_delivery) {
               console.log("First complete the task");
@@ -618,17 +639,19 @@ const updatePayoutRequestFromUser = async (req, res) => {
               // const send_to_admin_for_approval  = await AdminContractPayoutApproval.in({
               // });
 
-              if(ADMIN_APPROVAL){
-                if(payment_released){
+              if (ADMIN_APPROVAL) {
+                if (payment_released) {
                   res.status(400).json({
                     status: 400,
                     success: false,
                     message:
                       "Already Payment is released, wait for while to credit into the account or contact customer care :(",
                   });
-                }else{
+                } else {
                   if (bank_id && user_id) {
-                    const fetch_user_data = await Users.findById({ _id: user_id });
+                    const fetch_user_data = await Users.findById({
+                      _id: user_id,
+                    });
                     if (fetch_user_data) {
                       // console.log(user_data);
                       const {
@@ -643,47 +666,51 @@ const updatePayoutRequestFromUser = async (req, res) => {
                       // console.log(return_bank_data);
                       if (bank_data_details) {
                         switch (ADMIN_PAYMENT_APPROVAL) {
-                          case "ACCEPTED":
-                            {
+                          case "ACCEPTED": {
                             const new_amount_after_trustopay_commision =
                               payoutCommisionFromTrustopay(project_amount);
-                            const pay_status = true; 
-                            
-                            const send_to_admin_for_cc=
-                            new AdminContractPayoutApproval({
-                              contract_unique_id,
-                              contract_id,
-                              trade_type,
-                              services,
-                              project_name,
-                              project_amount,
-                              project_description,
-                              project_deadline,
-                              sender,
-                              receiver,
-                              buyer,
-                              seller,
-                              contract_acceptance_status,
-                              project_completed_status,
-                              project_milestone_timeline,
-                              contract_created,
-                              new_project_notify,
-                              map_data,
-                              payments_to_trustopay,
-                              payout_request,
-                              payout_id_details: update_payout_id_details,
-                            });
-                           const { _id:admin_contract_payout_id }= await send_to_admin_for_cc.save();
-                            console.log("Admin contract saved in db",admin_contract_payout_id);
-          
+                            const pay_status = true;
+
+                            const send_to_admin_for_cc =
+                              new AdminContractPayoutApproval({
+                                contract_unique_id,
+                                contract_id,
+                                trade_type,
+                                services,
+                                project_name,
+                                project_amount,
+                                project_description,
+                                project_deadline,
+                                sender,
+                                receiver,
+                                buyer,
+                                seller,
+                                contract_acceptance_status,
+                                project_completed_status,
+                                project_milestone_timeline,
+                                contract_created,
+                                new_project_notify,
+                                map_data,
+                                payments_to_trustopay,
+                                payout_request,
+                                payout_id_details: update_payout_id_details,
+                              });
+                            const { _id: admin_contract_payout_id } =
+                              await send_to_admin_for_cc.save();
+                            console.log(
+                              "Admin contract saved in db",
+                              admin_contract_payout_id
+                            );
+
                             try {
                               const payload = {
                                 phone,
                                 email,
-                                bankAccountNumber:bank_data_details.bank_account_number,
-                                bankIFSC:bank_data_details.bank_ifsc_number,
-                                pan:"ABCDE1234F",
-                                purpose:"Payment from trustopay",
+                                bankAccountNumber:
+                                  bank_data_details.bank_account_number,
+                                bankIFSC: bank_data_details.bank_ifsc_number,
+                                pan: "ABCDE1234F",
+                                purpose: "Payment from trustopay",
                                 amount: -new_amount_after_trustopay_commision,
                                 metadata: {
                                   contract_id: contract_id,
@@ -691,8 +718,12 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                   admin_contract_id: admin_contract_payout_id,
                                 },
                               };
-                              const get_auth_token_of_subspace = await getAuthToken();
-                              console.log("payload for doing axios request->",payload);
+                              const get_auth_token_of_subspace =
+                                await getAuthToken();
+                              console.log(
+                                "payload for doing axios request->",
+                                payload
+                              );
                               const headers = {
                                 Authorization: `Bearer ${get_auth_token_of_subspace}`,
                                 "Content-Type": "application/json",
@@ -703,30 +734,34 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                 payload,
                                 { headers }
                               );
-          
-                              console.log("Payment request sent successfully:", response?.data);
-          
+
+                              console.log(
+                                "Payment request sent successfully:",
+                                response?.data
+                              );
+
                               if (response?.status === 200) {
                                 let transaction_record_pay_out = {
                                   // payment_id:payment_object_update.payment_id,
-                                  paid_status:pay_status,
-                                  transaction_amount:new_amount_after_trustopay_commision,
-                                  meta_data:{
-                                    transaction_timing:new Date(Date.now()),
-                                    transaction_bank_account: bank_data_details.bank_account_number,
-                                    contract_id:contract_id,
-                                    project_name:project_name
-                        
-                                  }
+                                  paid_status: pay_status,
+                                  transaction_amount:
+                                    new_amount_after_trustopay_commision,
+                                  meta_data: {
+                                    transaction_timing: new Date(Date.now()),
+                                    transaction_bank_account:
+                                      bank_data_details.bank_account_number,
+                                    contract_id: contract_id,
+                                    project_name: project_name,
+                                  },
                                 };
-                                
+
                                 await Contract.findByIdAndUpdate(
                                   { _id: contract_id },
                                   {
                                     $set: {
                                       "project_milestone_timeline.payment_released":
                                         pay_status,
-                                       "project_completed_status":pay_status 
+                                      project_completed_status: pay_status,
                                     },
                                   }
                                 );
@@ -736,44 +771,86 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                     $set: {
                                       "project_milestone_timeline.payment_released":
                                         pay_status,
-                                       "project_completed_status":pay_status 
+                                      project_completed_status: pay_status,
                                     },
                                   }
                                 );
                                 await Users.findByIdAndUpdate(
-                                  {_id:receiver},
-                                  { $push : { "transactions_record.pay_out_transaction_record":transaction_record_pay_out }},
-                                  { new : true}
+                                  { _id: receiver },
+                                  {
+                                    $push: {
+                                      "transactions_record.pay_out_transaction_record":
+                                        transaction_record_pay_out,
+                                    },
+                                  },
+                                  { new: true }
                                 );
-                                const receiver_data = await Users.findById({_id:receiver});
-                                const sender_data = await Users.findById({_id:sender});
-                                const seller_data = await Users.findById({_id:seller});
+                                const receiver_data = await Users.findById({
+                                  _id: receiver,
+                                });
+                                const sender_data = await Users.findById({
+                                  _id: sender,
+                                });
+                                const seller_data = await Users.findById({
+                                  _id: seller,
+                                });
                                 //firebase-notification
-                                if(sender_data || receiver_data || seller_data){
-                                 
-                                    const {fcm_token: sender_token,username:sender_username} = sender_data;
-                                    const {fcm_token: receiver_token,username:receiver_username} = receiver_data;
-                                    const {fcm_token: seller_token,username:seller_username} = seller_data;
-                                
-                                    if(sender_token || receiver_token || seller_token){
-                                      // console.log("pres pres"); 
-                                      let firebase_data = {
-                                        screenId:contract_id,
-                                        screen:"ContractScreen"
-                                      };
+                                if (
+                                  sender_data ||
+                                  receiver_data ||
+                                  seller_data
+                                ) {
+                                  const {
+                                    fcm_token: sender_token,
+                                    username: sender_username,
+                                  } = sender_data;
+                                  const {
+                                    fcm_token: receiver_token,
+                                    username: receiver_username,
+                                  } = receiver_data;
+                                  const {
+                                    fcm_token: seller_token,
+                                    username: seller_username,
+                                  } = seller_data;
+
+                                  if (
+                                    sender_token ||
+                                    receiver_token ||
+                                    seller_token
+                                  ) {
+                                    // console.log("pres pres");
+                                    let firebase_data = {
+                                      screenId: contract_id,
+                                      screen: "ContractScreen",
+                                    };
                                     // Notification messages
-                                  const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
-                                  const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
-                                 
-                            
-                                  // Send notifications
-                                  const response_from_firebase = await Promise.all([
-                                    sendNotificationFromFirebase(sender_token, project_name,project_complete_congrats_message,firebase_data),
-                                    sendNotificationFromFirebase(receiver_token, project_name,project_complete_congrats_message,firebase_data),
-                                  ]);
-                                  const response_from_firebase_for_seller = await sendNotificationFromFirebase(seller_token,project_name,seller_message,firebase_data);
-                                  
-                                }
+                                    const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
+                                    const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
+
+                                    // Send notifications
+                                    const response_from_firebase =
+                                      await Promise.all([
+                                        sendNotificationFromFirebase(
+                                          sender_token,
+                                          project_name,
+                                          project_complete_congrats_message,
+                                          firebase_data
+                                        ),
+                                        sendNotificationFromFirebase(
+                                          receiver_token,
+                                          project_name,
+                                          project_complete_congrats_message,
+                                          firebase_data
+                                        ),
+                                      ]);
+                                    const response_from_firebase_for_seller =
+                                      await sendNotificationFromFirebase(
+                                        seller_token,
+                                        project_name,
+                                        seller_message,
+                                        firebase_data
+                                      );
+                                  }
                                 }
                                 return res.status(200).json({
                                   status: 200,
@@ -809,7 +886,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                       "Bad Request: ",
                                       error.response.data.message
                                     );
-          
+
                                     break;
                                   case 401:
                                     // Unauthorized
@@ -863,7 +940,10 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                 });
                               } else if (error.request) {
                                 // The request was made but no response was received
-                                console.error("No response received:", error.request);
+                                console.error(
+                                  "No response received:",
+                                  error.request
+                                );
                                 res.status(400).json({
                                   status: 400,
                                   success: false,
@@ -879,14 +959,15 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                 });
                               }
                             }
-                           
+
                             break;
                           }
-                          case "DECLINED":{
+                          case "DECLINED": {
                             res.status(400).json({
                               status: 400,
                               success: false,
-                              message: "Payment is being declined from admin level :(",
+                              message:
+                                "Payment is being declined from admin level :(",
                             });
                             break;
                           }
@@ -909,7 +990,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
                       res.status(404).json({
                         status: 404,
                         success: false,
-                        message: "no user found from the admin detail document wrt to id",
+                        message:
+                          "no user found from the admin detail document wrt to id",
                       });
                     }
                   } else {
@@ -920,11 +1002,9 @@ const updatePayoutRequestFromUser = async (req, res) => {
                         "no bank-id or user-id is founded in the given Admin-contract-id-payout document",
                     });
                   }
-               
                 }
-              }else{
+              } else {
                 const {
-                  
                   contract_unique_id,
                   trade_type,
                   services,
@@ -950,12 +1030,11 @@ const updatePayoutRequestFromUser = async (req, res) => {
                   bank_id,
                   user_id,
                 };
-    
-                const existing_document = await AdminContractPayoutApproval.findOne(
-                  {
+
+                const existing_document =
+                  await AdminContractPayoutApproval.findOne({
                     contract_unique_id: contract_unique_id,
-                  }
-                );
+                  });
                 if (existing_document) {
                   // Handle duplicate here, e.g., throw an error or update the existing document
                   // throw new Error("Duplicate contract_unique_id found");
@@ -991,31 +1070,39 @@ const updatePayoutRequestFromUser = async (req, res) => {
                       payout_id_details: update_payout_id_details,
                     });
                   send_to_admin_for_approval.save();
-  
-          
-                  const seller_data = await Users.findById(
-                    { _id:seller }
-                  );
+
+                  const seller_data = await Users.findById({ _id: seller });
                   //firebase notification
-                console.log("from Buyer contract is successfully confirmed delivered");
-                if(seller_data){
-                  
-                  const {fcm_token: seller_token,username:seller_username} = seller_data;
-  
-                  if(seller_token){
-    
-                    let sellerMessage;
-                    let firebase_data = {
-                      screenId:contract_id,
-                      screen:"ContractScreen"
-                      
-                    };
-                    sellerMessage= `You will get your payment within 24 hours`;
-                    const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-                    console.log("in return from firebase -->",response_from_firebase);
+                  console.log(
+                    "from Buyer contract is successfully confirmed delivered"
+                  );
+                  if (seller_data) {
+                    const {
+                      fcm_token: seller_token,
+                      username: seller_username,
+                    } = seller_data;
+
+                    if (seller_token) {
+                      let sellerMessage;
+                      let firebase_data = {
+                        screenId: contract_id,
+                        screen: "ContractScreen",
+                      };
+                      sellerMessage = `You will get your payment within 24 hours`;
+                      const response_from_firebase =
+                        await sendNotificationFromFirebase(
+                          seller_token,
+                          project_name,
+                          sellerMessage,
+                          firebase_data
+                        );
+                      console.log(
+                        "in return from firebase -->",
+                        response_from_firebase
+                      );
+                    }
                   }
-                }
-  
+
                   res.status(200).json({
                     status: 200,
                     success: true,
@@ -1023,10 +1110,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
                       "payout request has been send to admin level for approval, ur payment will credited in 24 hr",
                   });
                 }
-
               }
-             
-
             } else if (buyer_confirms_delivery && payment_released) {
               console.log("Payment already made");
               res.status(400).json({
@@ -1060,15 +1144,14 @@ const updatePayoutRequestFromUser = async (req, res) => {
         });
       }
     }
-  }else{
+  } else {
     console.log(" Not access");
     res.status(400).json({
-      status:400,
+      status: 400,
       success: false,
-      error: `Token is not valid : relogin`
-    })
+      error: `Token is not valid : relogin`,
+    });
   }
-
 };
 const webCallBackHook = async (req, res) => {
   console.log("req payload", res);
@@ -1149,8 +1232,6 @@ const updateStatusOfPayout = async (req, res) => {
   }
 };
 
-
-
 module.exports = {
   sendUPIPaymentRequestOfSubspace,
   sendBankPayoutRequest,
@@ -1158,5 +1239,4 @@ module.exports = {
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
   updateStatusOfPayout,
-  
 };
