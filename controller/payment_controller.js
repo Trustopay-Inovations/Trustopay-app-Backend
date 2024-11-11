@@ -13,6 +13,7 @@ const { Connection, Disconnection } = require("../database/connect");
 const { Connect } = require("twilio/lib/twiml/VoiceResponse");
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
+const ADMIN_PAYMENT_APPROVAL= process.env.ADMIN_PAYMENT_APPROVAL;
 
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
@@ -641,7 +642,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
                       );
                       // console.log(return_bank_data);
                       if (bank_data_details) {
-                        switch (payment_approval) {
+                        switch (ADMIN_PAYMENT_APPROVAL) {
                           case "ACCEPTED":
                             {
                             const new_amount_after_trustopay_commision =
