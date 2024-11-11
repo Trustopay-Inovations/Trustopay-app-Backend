@@ -460,11 +460,11 @@ const updateContractAcceptanceStatus = async (req, res) => {
       const {sender,receiver,seller,buyer,project_name,_id} = updatedContract;     
       
      const sender_data = await Users.findById({_id:sender});
-    //  const receiver_data  = await Users.findById({_id:receiver});
+     const receiver_data  = await Users.findById({_id:receiver});
     //  const seller_data  = await Users.findById({_id:seller});
     //  const buyer_data  = await Users.findById({_id:buyer});
      
-     if(sender_data ){
+     if(sender_data || receiver_data){
       const {fcm_token: sender_token,username:sender_username} = sender_data
       const {fcm_token: receiver_token,username:receiver_username} = receiver_data
       // const {fcm_token: seller_token,username:seller_username} = seller_data
