@@ -5,7 +5,6 @@ const helmet = require("helmet");
 const body_parser = require("body-parser");
 const fs = require("fs");
 const cron = require("node-cron");
-const {initializeSocketIO} = require('./socket/index');
 const { createServer } = require("http");
 const {Server} = require('socket.io');
 const chatRoutes = ('./routes/chat.js');
