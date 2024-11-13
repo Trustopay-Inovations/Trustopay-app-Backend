@@ -28,6 +28,7 @@ app.use(
   })
 );
 app.use(helmet());
+app.use('/chat',chatRoutes);
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
