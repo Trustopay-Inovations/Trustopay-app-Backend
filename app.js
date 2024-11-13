@@ -42,7 +42,7 @@ app.use("/api/private/v1", privateRoutesV1);
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
 app.use('/chat',chatRoutes);
-// initializeSocketIO(io);
+
 createAndFetchAuthTokenOfSubspace();
 
 // Schedule token refresh every 12 hours
