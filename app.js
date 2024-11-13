@@ -1,16 +1,17 @@
 const express = require("express");
 const cors = require("cors");
-const { createServer } = require("http");
 const path = require("path");
 const helmet = require("helmet");
 const body_parser = require("body-parser");
 const fs = require("fs");
 const cron = require("node-cron");
-const {initializeSocketIO} = require('./socket/index');
+const { createServer } = require("http");
 const {Server} = require('socket.io');
-
+const chatRoutes = require('./routes/chat.js');
+const {Message} = require('./model/message.js'); 
+const { Connection } = require("./database/connect");
 const google_application_credential=process.env.GOOGLE_APPLICATION_CREDENTIALS
-
+const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8081;
 const {
   createAndFetchAuthTokenOfSubspace,
@@ -27,6 +28,7 @@ app.use(
 );
 app.use(helmet());
 
+
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
 
@@ -34,21 +36,12 @@ const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
 const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
 
 
-const chatRoutes = require("./routes/v1/chat.route");
-const messageRoutes = require("./routes/v1/message.route");
-
-
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
 
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
-
-//Routes for chat-app and messages
-app.use("/api/chat", chatRoutes );
-app.use("/api/message", messageRoutes);
-
-
+app.use('/chat',chatRoutes);
 // initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
 
@@ -67,50 +60,79 @@ cron.schedule("0 */12 * * *", async () => {
 //   credential: applicationDefault(),
 //   projectId:"ttp-notification-system"
 // });
-
-const server = app.listen(PORT, () => {
-  console.log(`Server is listening at port ${PORT}`);
-});
-
-
-const io = require("socket.io")(server, {
-  pingTimeout: 60000,
+Connection(URL);
+const server = createServer(app);
+const io = new Server(server, {
   cors: {
-    origin: "*",
-    // credentials: true,
-  },
+    origin: '*', // Adjust this to your frontend URL in production
+    methods: ['GET', 'POST'],
+  }
+});
+// Socket.IO events
+io.on('connection', (socket) => {
+  console.log('New client connected:', socket.id);
+
+  // Join a room
+  socket.on('joinRoom', ({ roomID }) => {
+    if (!roomID) {
+      console.error('Room ID is missing');
+      return;
+    }
+
+    // Join the room
+    socket.join(roomID);
+    console.log(`User joined room: ${roomID}`);
+  });
+
+  // Leave a room
+  socket.on('leaveRoom', ({ roomID }) => {
+    
+    if (!roomID) {
+      console.error('Room ID is missing');
+      return;
+    }
+
+    // Leave the room
+    socket.leave(roomID);
+    console.log(`User left room: ${roomID}`); 
+
+     // Add rejoin logic here
+  socket.on('rejoinRoom', ({ roomID }) => {
+    // Rejoin the room
+    socket.join(roomID);
+    console.log(`User rejoined room: ${roomID}`);
+  });
+  });
+
+  // Listen for new messages
+  socket.on('sendMessage', async (data) => {
+    const { sender, receiver, content, roomID } = data;
+
+    // Validate message data
+    if (!roomID || !sender || !receiver || !content) {
+      console.error('Incomplete message data:', data);
+      return;
+    }
+
+    try {
+      // Save the message in the database
+      const message = new Message({ sender, receiver, content, roomID });
+      await message.save();
+
+      // Emit the message to the receiver's room
+      io.to(roomID).emit('message', data);
+    } catch (err) {
+      console.error('Error saving message to database:', err);
+    }
+  });
+
+  // Handle disconnect
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+  });
 });
 
-io.on("connection", (socket) => {
-  console.log("Connected to socket.io",);
-  socket.on("setup", (userData) => {
-    console.log("userData in socket log",userData._id);
-    socket.join(userData._id);
-    socket.emit("connected");
-  });
 
-  socket.on("join chat", (room) => {
-    socket.join(room);
-    console.log("User Joined Room: " + room);
-  });
-  socket.on("typing", (room) => socket.in(room).emit("typing"));
-  socket.on("stop typing", (room) => socket.in(room).emit("stop typing"));
-
-  socket.on("new message", (newMessageRecieved) => {
-    var chat = newMessageRecieved.chat;
-    console.log("newMessageRecieved",newMessageRecieved);
-    
-    if (!chat.users) return console.log("chat.users not defined");
-
-    chat.users.forEach((user) => {
-      if (user._id == newMessageRecieved.sender._id) return;
-
-      socket.in(user._id).emit("message recieved", newMessageRecieved);
-    });
-  });
-
-  socket.off("setup", () => {
-    console.log("USER DISCONNECTED");
-    socket.leave(userData._id);
-  });
+server.listen(PORT, () => {
+  console.log(`Server is listening at port ${PORT}`);
 });

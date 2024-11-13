@@ -4,7 +4,7 @@ dotenv.config({path:'./.env'});
 
 
 const Connection = async(URL)=>{
-
+   
     try{
         mongoose.set('strictQuery', true);
         await mongoose.connect(URL,{
