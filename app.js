@@ -7,7 +7,7 @@ const fs = require("fs");
 const cron = require("node-cron");
 const { createServer } = require("http");
 const {Server} = require('socket.io');
-const chatRoutes = ('./routes/chat.js');
+const chatRoutes = require('./routes/chat.js');
 const {Message} = require('./model/message.js'); 
 const { Connection } = require("./database/connect");
 const google_application_credential=process.env.GOOGLE_APPLICATION_CREDENTIALS
@@ -27,7 +27,7 @@ app.use(
   })
 );
 app.use(helmet());
-app.use('/chat',chatRoutes);
+
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
@@ -41,7 +41,7 @@ app.use("/api/private/v1", privateRoutesV1);
 
 app.use("/api/public/v2", publicRoutesV2);
 app.use("/api/private/v2", privateRoutesV2);
-
+app.use('/chat',chatRoutes);
 // initializeSocketIO(io);
 createAndFetchAuthTokenOfSubspace();
 

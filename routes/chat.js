@@ -22,4 +22,4 @@ router.get('/messages/:roomID', async (req, res) => {
 });
 
 // Export the router as default
-export default router;
+module.exports = router;
