@@ -1,5 +1,5 @@
 const express = require('express');
-const Message = require('../models/message.js');
+const {Message} = require('../model/message');
 
 const router = express.Router();
 

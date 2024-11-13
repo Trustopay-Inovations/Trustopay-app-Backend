@@ -190,11 +190,8 @@ const projectContractCreate = async (req, res) => {
           sender_update,
           receiver_update,
         ]);
-       
-        
-        
-      
-        if( receiver_data || sender_data){
+    
+      if( receiver_data || sender_data){
           const {fcm_token: receiver_token,username:reciever_username} = receiver_data
           const {fcm_token: sender_token,username:sender_username} = sender_data
      
