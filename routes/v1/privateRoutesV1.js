@@ -13,7 +13,6 @@ const {
   getAllProjectContractWithRespectToUser,
   getAllProjectContractWithRespectToReceiver,
   updateProjectContractWithRespectToUser,
-  getContractForm,
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
@@ -40,10 +39,10 @@ const {
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
   updateStatusOfPayout,
+  sendUPIPaymentRequestIntentOfSubspace,
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
-const { sendNotificationFromFirebase } = require("../../controller/notification_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -73,6 +72,14 @@ const upiPaymentRequestOfSubspaceValidation = [
   body("phone").notEmpty().withMessage("phone number is required"),
   body("email").notEmpty().withMessage("email is required"),
   body("vpa").notEmpty().withMessage("vpa-id or upi-id is required"),
+  body("pan").notEmpty().withMessage("pan number is required"),
+  body("purpose").notEmpty().withMessage("purpose is required"),
+  // body("amount").notEmpty().withMessage("amount is required"),
+  body("metadata").notEmpty().withMessage("meta-data should required"),
+];
+const upiPaymentRequestIntentOfSubspaceValidation = [
+  body("phone").notEmpty().withMessage("phone number is required"),
+  body("email").notEmpty().withMessage("email is required"),
   body("pan").notEmpty().withMessage("pan number is required"),
   body("purpose").notEmpty().withMessage("purpose is required"),
   // body("amount").notEmpty().withMessage("amount is required"),
@@ -347,6 +354,13 @@ router.post(
   verifyAccessToken,
   customRole("admin", "personal"),
   sendUPIPaymentRequestOfSubspace
+);
+router.post(
+  "/upi-payment-request-intent/:contract_id",
+  upiPaymentRequestIntentOfSubspaceValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  sendUPIPaymentRequestIntentOfSubspace
 );
 router.patch(
   "/check-payment-status/:contract_id",
