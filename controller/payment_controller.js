@@ -758,6 +758,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
   const user_id = req.body.user_id;
   // console.log(new_amount_after_trustopay_commision);
   const user_id_from_token = extractUserIdAfterToken(req, res);
+  console.log(user_id_from_token);
+  
   if (user_id_from_token === user_id) {
     if (!errors.isEmpty()) {
       res.status(400).json({
@@ -772,16 +774,29 @@ const updatePayoutRequestFromUser = async (req, res) => {
         const fetch_contract_details = await Contract.findById({
           _id: contract_id,
         });
-        console.log(fetch_contract_details);
+        console.log("fetched contract details-->",fetch_contract_details);
         if (fetch_contract_details) {
           const {
             contract_unique_id,
+            trade_type,
+            services,
             contract_id,
             project_amount,
             project_name,
+            project_description,
+            project_deadline,
             sender,
             receiver,
+            buyer,
             seller,
+            contract_acceptance_status,
+            project_completed_status,
+            project_milestone_timeline,
+            contract_created,
+            new_project_notify,
+            map_data,
+            payments_to_trustopay,
+            payout_id_details: update_payout_id_details,
             project_milestone_timeline: {
               payment_released,
               buyer_confirms_delivery,
@@ -799,11 +814,13 @@ const updatePayoutRequestFromUser = async (req, res) => {
                   "first complete the buyer confirm delivery task , no payment is processing for now :(",
               });
             } else if (buyer_confirms_delivery && !payment_released) {
-              const update_payout_request = await Contract.findByIdAndUpdate(
-                { _id: contract_id },
+              
+              const update_payout_request = await Contract.findOneAndUpdate(
+                {  _id:contract_id },
                 { $set: { payout_request: true } },
                 { new: true }
               );
+              // console.log("here2");
               console.log(
                 "payout request is triggered on admin level",
                 update_payout_request
@@ -824,6 +841,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
                     const fetch_user_data = await Users.findById({
                       _id: user_id,
                     });
+                    console.log("fetched user data-->",fetch_user_data);
+                    
                     if (fetch_user_data) {
                       // console.log(user_data);
                       const {
