@@ -781,7 +781,6 @@ const updatePayoutRequestFromUser = async (req, res) => {
             contract_unique_id,
             trade_type,
             services,
-            contract_id,
             project_amount,
             project_name,
             project_description,
