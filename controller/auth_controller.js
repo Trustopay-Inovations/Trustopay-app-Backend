@@ -719,7 +719,8 @@ const loginWithTextLocalSms = async (req, res) => {
       const user_detail = await Users.findOne({
         phone: phone_no,
       });
-
+      // console.log(`phone-->`,phone_no,user_detail);
+      
       if (!user_detail) {
         console.log("User not found");
         return res.status(404).json({
