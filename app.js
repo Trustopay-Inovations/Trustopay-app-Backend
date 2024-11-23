@@ -115,12 +115,20 @@ io.on('connection', (socket) => {
     }
 
     try {
+          // Create IST timestamp
+          const istTime = new Date().toLocaleString('en-US', {
+            timeZone: 'Asia/Kolkata',
+            hour12: false
+          });
       // Save the message in the database
-      const message = new Message({ sender, receiver, content, roomID });
+      const message = new Message({ 
+        sender, receiver, content, roomID,
+        createdAt: new Date(istTime) // This will store the IST time
+      });
       await message.save();
 
       // Emit the message to the receiver's room
-      io.to(roomID).emit('message', data);
+      io.to(roomID).emit('message', {...data,timestamp: istTime});
     } catch (err) {
       console.error('Error saving message to database:', err);
     }
