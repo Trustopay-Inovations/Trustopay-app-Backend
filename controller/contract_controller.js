@@ -126,6 +126,8 @@ const projectContractCreate = async (req, res) => {
   }
 
   if (!errors.isEmpty()) {
+    console.log(`missing field `,errors);
+    
     res.status(400).json({
       status: 400,
       message: "Something went wrong!",
