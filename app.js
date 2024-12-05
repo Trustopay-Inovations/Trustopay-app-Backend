@@ -63,10 +63,12 @@ cron.schedule("0 */12 * * *", async () => {
 Connection(URL);
 const server = createServer(app);
 const io = new Server(server, {
+  transports: ['websocket', 'polling'],
   cors: {
     origin: '*', // Adjust this to your frontend URL in production
     methods: ['GET', 'POST'],
-  }
+  },
+  
 });
 // Socket.IO events
 io.on('connection', (socket) => {

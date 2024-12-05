@@ -86,9 +86,16 @@ const contract_schema = new mongoose.Schema(
     },
     contract_created: {
       type: Date,
-      default: Date.now,
-      get: (contract_created) => contract_created.getTime(),
-      set: (contract_created) => new Date(contract_created),
+      default: () => {
+        const now = new Date();
+        return new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); // Add 5.5 hours for IST
+      },
+      get: (contract_created) => {
+        return new Date(contract_created.getTime() + (5.5 * 60 * 60 * 1000)).getTime();
+      },
+      set: (contract_created) => {
+        return new Date(new Date(contract_created).getTime() + (5.5 * 60 * 60 * 1000));
+      }
     },
     new_project_notify: {
       type: Boolean,

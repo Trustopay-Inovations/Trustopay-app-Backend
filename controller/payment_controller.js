@@ -81,7 +81,10 @@ if (!errors.isEmpty()) {
     // }
     console.log(response?.data);
     console.log("Payment request sent successfully:", response?.data);
-
+    const istTime = new Date().toLocaleString('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour12: false
+    });
     if (response?.status === 200) {
       payment_object_update.payment_id = response.data.paymentId;
       payment_object_update.payment_done_status = false;
@@ -91,7 +94,7 @@ if (!errors.isEmpty()) {
         paid_status: payment_object_update.payment_done_status,
         transaction_amount: new_amount_after_trustopay_commision,
         meta_data: {
-          transaction_timing: new Date(Date.now()),
+          transaction_timing: new Date(istTime),
           contract_id: contract_id,
           project_name: project_name,
         },
@@ -252,7 +255,10 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
       // }
       console.log(response?.data);
       console.log("Payment request sent successfully:", response?.data);
-
+      const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false
+      });
       if (response?.status === 200) {
         payment_object_update.payment_id = response.data.paymentId;
         payment_object_update.payment_done_status = false;
@@ -262,7 +268,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
           paid_status: payment_object_update.payment_done_status,
           transaction_amount: new_amount_after_trustopay_commision,
           meta_data: {
-            transaction_timing: new Date(Date.now()),
+            transaction_timing: new Date(istTime),
             transaction_vpa_id: vpa,
             contract_id: contract_id,
             project_name: project_name,

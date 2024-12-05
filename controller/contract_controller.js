@@ -123,7 +123,10 @@ const projectContractCreate = async (req, res) => {
     buyer = receiver;
     seller = sender;
     send_notify_to_buyer = true;
-  }
+  };
+
+ 
+  
 
   if (!errors.isEmpty()) {
     console.log(`missing field `,errors);
@@ -137,6 +140,11 @@ const projectContractCreate = async (req, res) => {
     try {
       Connection(URL);
       const random_contract_id = generateContractId();
+       // Create IST timestamp
+       const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false
+      });
       const contract_create_query = {
         trade_type,
         services,
@@ -149,15 +157,20 @@ const projectContractCreate = async (req, res) => {
         buyer,
         seller,
         map_data,
-        contract_unique_id:random_contract_id
+        contract_unique_id:random_contract_id,
+        contract_created:new Date(istTime)
       };
      const receiver_data = await Users.findById({_id:receiver});
      const sender_data = await Users.findById({_id:sender});
-      // console.log("fcm-token-->",fcm_token);
+      // console.log("fcm-token-->",sender_data);
+      // console.log(contract_create_query);
+      
      
 
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
+      console.log(user_contract_create);
+      
       if (user_contract_create) {
         const { _id } = user_contract_create;
         
