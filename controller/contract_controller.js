@@ -18,6 +18,13 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const {generateContractId} = require('../helpers/generate_random_id')
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
+const { OpenAI } = require('openai');  // Updated import for v4.x.x
+const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;
+
+// Initialize OpenAI API
+const openai = new OpenAI({
+  apiKey: OPEN_SEA_API_KEY, // Replace with your OpenAI API key
+});
 
 const createContract = async (req, res) => {
   const {
@@ -101,6 +108,95 @@ const deleteContract = async (req, res) => {
 };
 
 //this API's is used for project creation contract
+
+const generateContractWithOpenSeaAi = async(req,res)=>{
+  const { role, description } = req.body;
+
+  // Validate input
+  if (!role || !description) {
+    return res.status(400).json({
+      error: 'Both "role" and "description" fields are required.',
+    });
+  }
+
+  // OpenAI prompt
+  const prompt = `
+  Based on the following inputs:
+  1. Role: ${role}
+  2. Work Description: ${description}
+  
+  Generate a detailed response for the following questions in JSON format:
+  - Contract title or name
+  - Project budget (in INR as an integer)
+  - Contract deadline (in integer like how many days)
+  - Ownership rights (either 'Buyer' or 'Seller')
+  - Number of revisions (integer value)
+  
+  Please ensure the response includes:
+  - A contract title or name based on the work description.
+  - Description will be 5 to 10 lines based on "${description}"
+  - A budget estimate in INR as an integer value.
+  - Ownership rights should be either 'Buyer' or 'Seller'.
+  - The number of revisions should be an integer value (e.g., 1, 3, etc.).
+  
+  The response should be structured as follows:
+  {
+    "Response": [
+      {
+        "Question": "Will you be creating it as a buyer or a seller?",
+        "answer": "${role}"
+      },
+      {
+        "Question": "What will be your Contract name?",
+        "answer": "[Contract Title]"  // GPT will generate this
+      },
+      {
+        "Question": "Description",
+        "answer": "[Description]" // GPT will generate this
+      },
+      {
+        "Question": "What will be your project budget?",
+        "answer": "[Budget Value]"  // GPT will generate this in INR
+      },
+      {
+        "Question": "What will be your Contract deadline?",
+        "answer": "[Integer Value]"  // GPT will generate this
+      },
+      {
+        "Question": "Ownership rights",
+        "answer": "[Buyer or Seller]"  // GPT will generate this as either 'Buyer' or 'Seller'
+      },
+      {
+        "Question": "Number of revisions",
+        "answer": "[Integer Value]"  // GPT will generate this as an integer
+      }
+    ]
+  }`;
+
+  try {
+    // Call OpenAI API
+    const response = await openai.chat.completions.create({
+      model: 'gpt-3.5-turbo',  // or use 'gpt-4' depending on availability
+      messages: [
+        { role: 'user', content: prompt },
+        { role: 'system', content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull` }
+      ],
+    });
+
+    console.log(response);
+    const aiResponse = response.choices[0].message.content.trim();
+    // Send the response back to the client
+    res.status(200).json({
+      success: true,
+      generatedResponse: JSON.parse(aiResponse),
+    });
+  } catch (error) {
+    console.error('Error calling OpenAI API:', error.message);
+    res.status(500).json({
+      error: 'Failed to generate contract details. Please try again later.',
+    });
+  }
+};
 const projectContractCreate = async (req, res) => {
   const errors = validationResult(req);
   const {
@@ -696,6 +792,7 @@ module.exports = {
   getAllContract,
   updateContract,
   deleteContract,
+  generateContractWithOpenSeaAi,
   projectContractCreate,
   getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
