@@ -21,6 +21,7 @@ const TEXT_LOCAL_API_URL = process.env.TEXT_LOCAL_API_URL;
 const TEXT_LOCAL_SENDER_TEMPLATE_NAME = process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
 
 const { Users } = require("../model/user.model");
+const {AI_Subscription} = require('../model/ai_subscription.model');
 const { validationResult, body } = require("express-validator");
 const { otpVerification } = require("../helpers/otp.validate");
 const passwordValidator = require("password-validator");
@@ -129,6 +130,35 @@ const userSignup = async (req, res) => {
           const new_user_data_save = new Users(user_json_data);
           console.log(new_user_data_save);
           await new_user_data_save.save();
+
+          // Create AI_Subscription document with default values
+    const new_subscription = new AI_Subscription({
+      user_owned_id: new_user_data_save._id, // Link the subscription to the user
+      type: 'free', // Default subscription type
+      subscription_start_date: Date.now(),
+      subscription_end_date: null, // For free-tier, this might not be needed
+      billing_cycle: 'monthly', // Default billing cycle
+      next_billing_date: null, // No billing for free tier
+      free_tier_usage: {
+        status: 'active',
+        request_limit: 100, // Default for free tier
+        character_limit: 1000, // Default for free tier
+        requests_made: 0,
+        character_used: 0,
+        monthly_reset_date: Date.now(), // This should be checked to reset usage monthly
+      },
+      paid_tier_usage: {
+        status: 'inactive',
+        request_limit: 0, // Default for free tier
+        character_limit: 0, // Default for free tier
+        requests_made: 0,
+        character_used: 0,
+      }
+    });
+
+    // Save the subscription document
+    const  new_subscription_id = await new_subscription.save();
+    const update_ai_subscription_id_in_user = await Users.findByIdAndUpdate(new_user_data_save._id,{$set:{"ai_subscription_id":new_subscription_id._id}});
           res.status(201).json({
             status: 201,
             success: true,
