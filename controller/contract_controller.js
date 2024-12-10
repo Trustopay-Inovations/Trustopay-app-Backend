@@ -4,6 +4,7 @@ const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
+const {AI_Subscription} = require('../model/ai_subscription.model')
 const { validationResult, body } = require("express-validator");
 const { formFields } = require("../helpers/formfields");
 const passwordValidator = require("password-validator");
@@ -110,19 +111,47 @@ const deleteContract = async (req, res) => {
 
 const generateContractWithOpenSeaAi = async (req, res) => {
   const { role, description } = req.body;
+  const userId = req.user._id; // Assuming user ID is available in req.user
+  console.log("in contract controller-->",req.user);
+  
+    // Input validation and sanitization
+    if (!role?.trim() || !description?.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Both "role" and "description" fields are required and cannot be empty.'
+      });
+    };
+    Connection(URL);
+    // Fetch user subscription details
+    const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
+    if (!subscription) {
+      return res.status(404).json({
+        success: false,
+        error: 'User subscription not found.'
+      });
+    };
 
-  // Validate input
-  if (!role || !description) {
-    return res.status(400).json({
-      error: 'Both "role" and "description" fields are required.',
-    });
-  }
+    // Check subscription type and usage limits
+    const is_free_tier = subscription.type === 'free';
+    const free_usage = subscription.free_tier_usage;
+    const paid_usage = subscription.paid_tier_usage;
+
+    if (is_free_tier) {
+      // Check if the user has exhausted their free tier limits
+      if (free_usage.requests_made >= free_usage.request_limit || 
+          free_usage.character_used + description.length > free_usage.character_limit) {
+        return res.status(403).json({
+          success: false,
+          error: 'Free tier limits exceeded. Please upgrade your subscription.'
+        });
+      }
+    }
 
   // OpenAI prompt
   const prompt = `
   Based on the following inputs:
-  1. Role: ${role}
-  2. Work Description: ${description}
+  1. Role: ${role.trim()}
+  2. Work Description:  ${description.trim()}
   
   Generate a detailed response for the following questions in JSON format:
   - Contract title or name
@@ -186,8 +215,22 @@ const generateContractWithOpenSeaAi = async (req, res) => {
     });
 
     console.log(response);
+       // Validate AI response structure
+       if (!aiResponse?.Response?.length) {
+        throw new Error('Invalid AI response structure');
+      }
     const aiResponse = response.choices[0].message.content.trim();
     // Send the response back to the client
+      // Update usage statistics
+      if (is_free_tier) {
+        subscription.free_tier_usage.requests_made += 1;
+        subscription.free_tier_usage.character_used += description.length;
+        await subscription.save();
+      } else {
+        // For paid tier, we can log the usage if needed, but no limits
+        // Example: Log the usage or perform any other action if required
+        console.log(`Paid user ${userId} generated a contract without limits.`);
+      }
     res.status(200).json({
       success: true,
       generatedResponse: JSON.parse(aiResponse),
