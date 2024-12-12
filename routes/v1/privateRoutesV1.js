@@ -16,6 +16,7 @@ const {
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
+  getContractBwtweebUsers,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -433,6 +434,14 @@ router.delete(
   customRole("admin"),
   deleteContractFromAdmin
 )
+
+
+router.get(
+  "/get-contracts-between-users/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getContractBwtweebUsers
+);
 
 //Firebase-notification system API's
 // router.post('/send-notification',

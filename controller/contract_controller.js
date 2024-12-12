@@ -254,6 +254,8 @@ const projectContractCreate = async (req, res) => {
   }
 };
 
+
+
 const getProjectContractFromParams = async (req, res) => {
   const contract_id = req.params.id;
   try {
@@ -273,6 +275,33 @@ const getProjectContractFromParams = async (req, res) => {
     });
   }
 };
+
+
+const getContractBwtweebUsers = async (req, res) => {
+  const otherUserId = req.params.id;
+
+  try {
+    Connection(URL);
+    // console.log({"sender":otherUserId,"reciver":req.loggedInUser}||{"sender" : otherUserId,"reciver":req.loggedInUser});
+    const user_data = await Contract.find({"sender":otherUserId,"reciver":req.loggedInUser}||{"sender" : otherUserId,"reciver":req.loggedInUser});
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: user_data,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+
+
+
 const getAllProjectContractWithRespectToUser = async (req, res) => {
   const sender = req.params.id;
   const receiver = req.query.receiver;
@@ -288,6 +317,7 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
 
   try {
     Connection(URL);
+    console.log(query);
     const user_data = await Contract.find(query);
 
     res.status(200).json({
@@ -704,5 +734,6 @@ module.exports = {
   updateProjectContractWithRespectToUser,
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
-  updateBuyerConfirmDeliveredProject
+  updateBuyerConfirmDeliveredProject,
+getContractBwtweebUsers 
 };
