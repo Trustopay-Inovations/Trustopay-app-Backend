@@ -10,6 +10,7 @@ const contract_schema = new mongoose.Schema(
     },
     trade_type: {
       type: String,
+      enum: ['buying', 'selling'], 
       default: "",
     },
     services: {

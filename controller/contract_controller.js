@@ -113,18 +113,6 @@ const projectContractCreate = async (req, res) => {
     receiver,
     map_data,
   } = req.body;
-  const sender = req.params.id;
-  let buyer, seller;
-  let send_notify_to_buyer = false;
-  const project_deadline_in_date_format = new Date(project_deadline);
-  buyer = sender;
-  seller = receiver;
-  if (trade_type.toLowerCase() === "selling") {
-    buyer = receiver;
-    seller = sender;
-    send_notify_to_buyer = true;
-  };
-
  
   
 
@@ -138,6 +126,19 @@ const projectContractCreate = async (req, res) => {
     });
   } else {
     try {
+
+  const sender = req.params.id;
+  let buyer, seller;
+  let send_notify_to_buyer = false;
+  const project_deadline_in_date_format = new Date(project_deadline);
+  buyer = sender;
+  seller = receiver;
+  if (trade_type.toLowerCase() === "selling") {
+    buyer = receiver;
+    seller = sender;
+    send_notify_to_buyer = true;
+  };
+
       Connection(URL);
       const random_contract_id = generateContractId();
        // Create IST timestamp
