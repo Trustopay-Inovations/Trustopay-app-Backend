@@ -142,6 +142,7 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
       if (free_usage.requests_made >= free_usage.request_limit || 
           free_usage.character_used + description.length > free_usage.character_limit) {
         return res.status(403).json({
+          status:403,
           success: false,
           error: 'Free tier limits exceeded. Please upgrade your subscription.'
         });
