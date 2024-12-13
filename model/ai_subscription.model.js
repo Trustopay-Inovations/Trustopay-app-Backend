@@ -80,8 +80,14 @@ const ai_subscription_schema = new Schema({
             type: Number,
             default: 0
           },
+          monthly_reset_date: {
+            type: Date,
+            default: Date.now, // This should be checked to reset usage monthly
+          },
       
     }
   });
 
-  module.exports = mongoose.model('AI_Subscription', ai_subscription_schema);
+const AI_Subscription = mongoose.model('AI_Subscription', ai_subscription_schema);
+
+module.exports = { AI_Subscription };
