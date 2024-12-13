@@ -168,6 +168,8 @@ const userSignup = async (req, res) => {
         }
       }
     } catch (err) {
+      console.log(`Error in catch : ${err}`);
+      
       if (err.errorResponse.code === 11000) {
         res.status(400).json({
           status: 400,

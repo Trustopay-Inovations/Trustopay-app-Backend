@@ -161,7 +161,7 @@ const user_schema = new Schema(
     ai_subscription_id:{
         type: mongoose.Schema.Types.ObjectId,
         ref:'AI_Subscription',
-        required: true
+        // required: true
     }
   },
   { versionKey: false }

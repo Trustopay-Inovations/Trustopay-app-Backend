@@ -212,12 +212,12 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
       ],
     });
 
-    console.log(response);
-       // Validate AI response structure
-       if (!aiResponse?.Response?.length) {
-        throw new Error('Invalid AI response structure');
-      }
+    console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
     const aiResponse = response.choices[0].message.content.trim();
+       // Validate AI response structure
+      //  if (!aiResponse?.Response?.length) {
+      //   throw new Error('Invalid AI response structure');
+      // }
     // Send the response back to the client
       // Update usage statistics
       if (is_free_tier) {
@@ -230,6 +230,7 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
         console.log(`Paid user ${userId} generated a contract without limits.`);
       }
     res.status(200).json({
+      status:200,
       success: true,
       generatedResponse: JSON.parse(aiResponse),
     });
