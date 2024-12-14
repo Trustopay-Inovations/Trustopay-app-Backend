@@ -32,6 +32,7 @@ const {
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
   addFcmToken,
+  fetchUserProfile,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -441,6 +442,12 @@ router.get(
   verifyAccessToken,
   customRole("admin", "personal"),
   getContractBwtweebUsers
+);
+
+router.get(
+  "/get-profile-data",
+  verifyAccessToken,
+  fetchUserProfile
 );
 
 //Firebase-notification system API's

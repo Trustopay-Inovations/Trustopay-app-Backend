@@ -148,6 +148,17 @@ const user_schema = new Schema(
         */
       }
     },
+    total_spent:{
+      type:Number,
+      default:0
+}
+    ,
+
+    total_Earned:{
+      type:Number,
+      default:0
+},
+
     user_created_date:{
       type:Date,
       default: Date.now,

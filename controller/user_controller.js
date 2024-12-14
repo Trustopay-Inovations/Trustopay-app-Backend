@@ -27,6 +27,9 @@ const {
   encodePassword,
   encryptPassword,
 } = require("../middleware/config");
+const { Contract } = require("../model/contract.model");
+const updateUserFinancialTotals = require("../helpers/updateUserFinancialTotals");
+const mesureExecutionTime = require("../helpers/mesureExecutionTime");
 
 // var password_schema = new passwordValidator();
 // password_schema
@@ -57,7 +60,7 @@ const fetchAllUsers = async (req, res) => {
   const endIndex = page * limit;
   try {
     console.log(process.env.FIREBASE_AUTH_KEY);
-    
+
     Connection(URL);
     const userCount = await Users.countDocuments();
     // const totalPages = Math.floor(userCount / limit);
@@ -171,6 +174,59 @@ const fetchUserData = async (req, res) => {
     });
   }
 };
+
+const fetchUserProfile = async (req, res) => {
+  try {
+    const loggedInUserId = req.loggedInUser;
+    if (!loggedInUserId) {
+      throw new Error("User is not logged in. Please authenticate.");
+    }
+
+    const user_data = await Users.findOne(
+      { _id: loggedInUserId, isBanned: false },
+      {
+        phone: 1,
+        email: 1,
+        img_url: 1,
+        username: 1,
+        fcm_token: 1,
+        totalEarned: 1,
+        totalSpent: 1,
+        totalPayable: 1,
+        totalReceivable: 1,
+      }
+    ).lean();
+
+    // await mesureExecutionTime(
+    //   () => updateUserFinancialTotals(user_data._id),
+    //   "updatingFinancial record"
+    // );
+    user_data.totalEarned = user_data.totalEarned / 100;
+    user_data.totalSpent = user_data.totalSpent / 100;
+    user_data.totalPayable = user_data.totalPayable / 100;
+    user_data.totalReceivable = user_data.totalReceivable / 100;
+    if (user_data) {
+      res.status(200).json({
+        status: 200,
+        success: true,
+        data: user_data,
+      });
+    } else {
+      res.status(404).json({
+        status: 404,
+        success: false,
+        message: "user data not found :(",
+      });
+    }
+  } catch (err) {
+    res.status(400).json({
+      status: 400,
+      success: false,
+      err: `${err}`,
+    });
+  }
+};
+
 const addBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
@@ -314,47 +370,45 @@ const addFcmToken = async (req, res) => {
   const { fcm_token } = req.body;
   const user_id_from_token = extractUserIdAfterToken(req, res);
 
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
+      Connection(URL);
 
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
-    } else {
-      try {
-        Connection(URL);
-        
-        const update_fcm_token = await Users.findOneAndUpdate(
-          {
-            _id,
-          },
-          { $set: { "fcm_token": fcm_token } }
-        );
-        // console.log(update_bank_account);
-        if (update_fcm_token) {
-          res.status(200).json({
-            status: 200,
-            success: true,
-            message: "fcm token added :)",
-          });
-        } else {
-          res.status(409).json({
-            status: 404,
-            success: false,
-            message: "fcm token is already exist :)",
-          });
-        }
-      } catch (err) {
-        console.log("error in catch-->", err);
-        res.status(400).json({
-          status: 400,
-          success: false,
-          error: `${err.message}`,
+      const update_fcm_token = await Users.findOneAndUpdate(
+        {
+          _id,
+        },
+        { $set: { fcm_token: fcm_token } }
+      );
+      // console.log(update_bank_account);
+      if (update_fcm_token) {
+        res.status(200).json({
+          status: 200,
+          success: true,
+          message: "fcm token added :)",
         });
-      
+      } else {
+        res.status(409).json({
+          status: 404,
+          success: false,
+          message: "fcm token is already exist :)",
+        });
+      }
+    } catch (err) {
+      console.log("error in catch-->", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
     }
-  } 
+  }
 };
 const fetchUserTransactionRecordHistory = async (req, res) => {
   const errors = validationResult(req);
@@ -788,5 +842,6 @@ module.exports = {
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
-  addFcmToken
+  addFcmToken,
+  fetchUserProfile,
 };
