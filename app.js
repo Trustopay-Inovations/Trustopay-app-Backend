@@ -17,6 +17,7 @@ const {
   createAndFetchAuthTokenOfSubspace,
   getAuthToken,
 } = require("./controller/auth_controller");
+// const { addSubscriptionToAllUsers } = require("./helpers/subscription.js");
 
 
 const app = express();
@@ -53,6 +54,7 @@ cron.schedule("0 */12 * * *", async () => {
   createAndFetchAuthTokenOfSubspace();
 });
 
+// addSubscriptionToAllUsers('free')
 
 ///Firebase-Notification 
 

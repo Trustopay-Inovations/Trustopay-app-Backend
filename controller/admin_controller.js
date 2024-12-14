@@ -456,6 +456,5 @@ module.exports ={
     fetchContractsFromAdmin,
     createContractFromAdmin,
     updateContractFromAdmin,
-    deleteContractFromAdmin
-    
+    deleteContractFromAdmin 
 }  

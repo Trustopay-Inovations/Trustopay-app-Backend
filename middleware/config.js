@@ -58,7 +58,7 @@ const verifyAccessToken = async (req, res, next) => {
       status: 401,
       success: false,
       message: 'A token is required for authentication'
-    })
+    });
   }
   else {
     try {
@@ -81,6 +81,7 @@ const verifyAccessToken = async (req, res, next) => {
 
       Connection(URL);
       req.user = await Users.findById(result_id).select("-password");
+
       // console.log("req.user in verifyAccessToken",req.user);
       
       return next();
