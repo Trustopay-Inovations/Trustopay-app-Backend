@@ -30,8 +30,14 @@ app.use(
 );
 app.use(helmet());
 
-const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
-const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
+// const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
+// const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
+
+const userRoutes = require("./routes/v1/user.routes.js");
+const contractRoutes = require("./routes/v1/contract.routes.js");
+const formRoutes = require("./routes/v1/form.routes.js");
+const authRoutes = require("./routes/v1/auth.routes.js");
+const kycRoutes = require("./routes/v1/kyc.routes.js");
 
 const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
 const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
@@ -41,12 +47,12 @@ const {
 const { Users } = require("./model/user.model.js");
 const initializeSocket = require("./sockets/main.socket.js");
 
-app.use("/api/public/v1", publicRoutesV1);
-app.use("/api/private/v1", privateRoutesV1);
+app.use("/api/public/v1", userRoutes, formRoutes, kycRoutes, formRoutes);
+app.use("/api/private/v1", authRoutes);
 
-app.use("/api/public/v2", publicRoutesV2);
-app.use("/api/private/v2", privateRoutesV2);
-app.use("/chat", chatRoutes);
+// app.use("/api/public/v2", publicRoutesV2);
+// app.use("/api/private/v2", privateRoutesV2);
+// app.use("/chat", chatRoutes);
 
 createAndFetchAuthTokenOfSubspace();
 
