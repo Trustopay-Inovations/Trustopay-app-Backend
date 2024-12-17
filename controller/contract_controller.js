@@ -18,6 +18,7 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
+const measureExecutionTime = require("../helpers/mesureExecutionTime");
 
 const createContract = async (req, res) => {
   const {
@@ -273,17 +274,26 @@ const getProjectContractFromParams = async (req, res) => {
 };
 
 const getContractBwtweebUsers = async (req, res) => {
-  const otherUserId = req.params.id;
-
   try {
-    // console.log({"sender":otherUserId,"reciver":req.loggedInUser}||{"sender" : otherUserId,"reciver":req.loggedInUser});
+    const otherUserId = req.params.id;
+    const loggedInUserId = req.loggedInUser;
+
+    if (otherUserId === loggedInUserId) {
+      return res.error(400, "youcannot send contract to yourself");
+    }
+    if (!loggedInUserId) {
+      return res.error(401, "user not logged in", "authentication error");
+    }
+
     const user_data = await Contract.find(
-      { sender: otherUserId, reciver: req.loggedInUser } || {
+      { sender: otherUserId, reciver: loggedInUserId } || {
         sender: otherUserId,
-        reciver: req.loggedInUser,
+        reciver: loggedInUserId,
       }
     );
 
+    console.log(otherUserId, req.loggedInUser);
+    console.log("this is protected route");
     res.status(200).json({
       status: 200,
       success: true,

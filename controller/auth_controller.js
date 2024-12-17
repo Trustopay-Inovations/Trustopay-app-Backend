@@ -1,24 +1,27 @@
-const axios = require('axios');
-const fs = require('fs');
+const axios = require("axios");
+const fs = require("fs");
 const jwt = require("jsonwebtoken");
-const qs = require('qs')
+const qs = require("qs");
 
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
-const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
+const DECRYPTED_ACCESS_TOKEN_SECRET_KEY =
+  process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
 const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
-const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE = process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
+const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE =
+  process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
 const SUBSPACE_TOKEN_FILE = process.env.SUBSPACE_TOKEN_FILE; // File to store the token
 
-const TEXT_LOCAL_API_KEY =process.env.TEXT_LOCAL_API_KEY;
+const TEXT_LOCAL_API_KEY = process.env.TEXT_LOCAL_API_KEY;
 const TEXT_LOCAL_PHONE_NUMBER = process.env.TEXT_LOCAL_PHONE_NUMBER;
 const TEXT_LOCAL_API_URL = process.env.TEXT_LOCAL_API_URL;
-const TEXT_LOCAL_SENDER_TEMPLATE_NAME = process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
+const TEXT_LOCAL_SENDER_TEMPLATE_NAME =
+  process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
 
 const { Users } = require("../model/user.model");
 const { validationResult, body } = require("express-validator");
@@ -39,7 +42,6 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 
 const COOLDOWN_PERIOD_SENDING_MESSAGE = 60 * 1000; // 1 minute cooldown period in milliseconds
 
-
 const {
   signToken,
   signEmailToken,
@@ -49,8 +51,10 @@ const {
   decrypt,
   encodePassword,
   encryptPassword,
-  encryptWithCryptoJs,decryptWithCryptoJs
+  encryptWithCryptoJs,
+  decryptWithCryptoJs,
 } = require("../middleware/config");
+const { apiResponse } = require("../utils/ApiResponse");
 
 var password_schema = new passwordValidator();
 password_schema
@@ -73,7 +77,7 @@ password_schema
   .not()
   .oneOf(["Passw0rd", "Password123"]);
 
-  //dont use below API when otp is giving
+//dont use below API when otp is giving
 
 const userSignup = async (req, res) => {
   const errors = validationResult(req);
@@ -294,10 +298,10 @@ const sendOtpTwilio = async (req, res) => {
   }
 };
 
-//these 3 API's is working and it should be use 
+//these 3 API's is working and it should be use
 const verifyOtpTwilio = async (req, res) => {
   const errors = validationResult(req);
-  const { otp,phone } = req.body;
+  const { otp, phone } = req.body;
   if (!errors.isEmpty()) {
     res.status(400).json({
       message: "Something went wrong!",
@@ -326,23 +330,29 @@ const verifyOtpTwilio = async (req, res) => {
           success: false,
           message: `Your Otp is Expired!`,
         });
-      };
+      }
 
       let access_token_from_sign_token = await signToken(user_data.role);
       console.log("access_token->", access_token_from_sign_token);
-      const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
+      const user_data_update = await Users.findOneAndUpdate(
+        { phone },
+        { verified: true, otp: "" }
+      );
 
-      
-      let access_token_with_user_id = access_token_from_sign_token +"_@!_"+ user_data_update._id;
-      const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id,DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
+      let access_token_with_user_id =
+        access_token_from_sign_token + "_@!_" + user_data_update._id;
+      const encrypted_access_token = encryptWithCryptoJs(
+        access_token_with_user_id,
+        DECRYPTED_ACCESS_TOKEN_SECRET_KEY
+      );
 
       user_data_update.access_token = undefined;
       return res.status(200).json({
         status: 200,
         success: true,
         message: `OTP verified successfully & User Logged-In successfully:)`,
-        data:user_data_update,
-        access_token:encrypted_access_token
+        data: user_data_update,
+        access_token: encrypted_access_token,
       });
     } catch (err) {
       console.log("err in catch block", err);
@@ -356,7 +366,7 @@ const verifyOtpTwilio = async (req, res) => {
 };
 const userSignupFromTwilio = async (req, res) => {
   const errors = validationResult(req);
-  const email = (req.body.email || '').toLowerCase();
+  const email = (req.body.email || "").toLowerCase();
   // const password = req.body.password;
   const username = req.body.username;
   const phone_no = req.body.phone;
@@ -368,56 +378,53 @@ const userSignupFromTwilio = async (req, res) => {
     });
   } else {
     try {
-   
-        Connection(URL);
-        const exist_user = await Users.findOne({
-         $or :[ {email},
-          { phone: phone_no}]
+      Connection(URL);
+      const exist_user = await Users.findOne({
+        $or: [{ email }, { phone: phone_no }],
+      });
+      console.log("exist user", exist_user);
+      if (exist_user) {
+        return res.status(401).json({
+          status: 401,
+          success: false,
+          message: `email or mobile mumber is already registered:(`,
         });
-        console.log("exist user", exist_user);
-        if (exist_user) {
-          return res.status(401).json({
-            status: 401,
-            success: false,
-            message: `email or mobile mumber is already registered:(`,
+      } else {
+        const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
+        let otp = (await generateOTP(6)).toString();
+        console.log("otp before->", otp);
+
+        const current_date = new Date();
+        const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
+        console.log("promise from send_otp_twilio-->", send_otp_twilio);
+
+        if (send_otp_twilio.res_success) {
+          await Users.findOneAndUpdate(
+            { phone: phone_no, email },
+            {
+              phone: phone_no,
+              email,
+              user_id,
+              username,
+              otp,
+              otp_expiration: new Date(current_date.getTime()),
+            },
+            { upsert: true, setDefaultsOnInsert: true, new: true }
+          );
+          return res.status(200).json({
+            status: 200,
+            success: true,
+            message: `OTP Sent Successfully:)${otp}`,
           });
         } else {
-          const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
-          let otp = (await generateOTP(6)).toString();
-          console.log("otp before->", otp);
-
-          const current_date = new Date();
-          const send_otp_twilio = await sendOTPFromTwilio(phone_no, otp);
-          console.log("promise from send_otp_twilio-->",send_otp_twilio);
-
-          if (send_otp_twilio.res_success) {
-            await Users.findOneAndUpdate(
-              { phone: phone_no, email },
-              {
-                phone: phone_no,
-                email,
-                user_id,
-                username,
-                otp,
-                otp_expiration: new Date(current_date.getTime()),
-              },
-              { upsert: true, setDefaultsOnInsert: true, new: true }
-            );
-            return res.status(200).json({
-              status: 200,
-              success: true,
-              message: `OTP Sent Successfully:)${otp}`,
-            });
-          } else {
-            return res.status(403).json({
-              status: 400,
-              success: false,
-              message: `OTP not sended because ${send_otp_twilio.res_msg}(`,
-            });
-          }
+          return res.status(403).json({
+            status: 400,
+            success: false,
+            message: `OTP not sended because ${send_otp_twilio.res_msg}(`,
+          });
         }
       }
-     catch (err) {
+    } catch (err) {
       console.log("err in catch block", err);
       res.status(400).json({
         status: 400,
@@ -458,7 +465,7 @@ const loginWithTwilio = async (req, res) => {
           status: 404,
           success: false,
           message: "user not found! please do signup first :)",
-        }); 
+        });
       }
 
       // const isMatch = await bcrypt.compare(password, user_detail.password);
@@ -541,10 +548,9 @@ const loginWithTwilio = async (req, res) => {
   }
 };
 
-
 const userSignupFromTextLocalSms = async (req, res) => {
   const errors = validationResult(req);
-  const email = (req.body.email || '').toLowerCase();
+  const email = (req.body.email || "").toLowerCase();
   // const password = req.body.password;
   const username = req.body.username;
   const phone_no = req.body.phone;
@@ -556,85 +562,81 @@ const userSignupFromTextLocalSms = async (req, res) => {
     });
   } else {
     try {
-   
-        Connection(URL);
-        const exist_user = await Users.findOne({
-         $or :[ {email},
-          { phone: phone_no}]
+      Connection(URL);
+      const exist_user = await Users.findOne({
+        $or: [{ email }, { phone: phone_no }],
+      });
+      console.log("exist user", exist_user);
+      if (exist_user && exist_user?.verified) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: "Email or mobile number is already registered.",
         });
-        console.log("exist user", exist_user);
-        if (exist_user && exist_user?.verified) {
-          return res.status(400).json({
+      }
+      const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
+      let otp = (await generateOTP(6)).toString();
+      console.log("otp before->", otp);
+
+      const current_date = new Date();
+
+      const text_local_data_send = {
+        apikey: TEXT_LOCAL_API_KEY,
+        numbers: phone_no,
+        message: `${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.  `,
+        sender: TEXT_LOCAL_SENDER_TEMPLATE_NAME,
+      };
+      // console.log(text_local_data_send);
+
+      try {
+        // Serialize the data to application/x-www-form-urlencoded format
+        const serialized_data = qs.stringify(text_local_data_send);
+
+        // Make the POST request with axios
+        const response = await axios.post(TEXT_LOCAL_API_URL, serialized_data, {
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+        });
+
+        // Log the response from the API
+        console.log("Response Data:", response.data);
+        if (response.data.status === "success") {
+          await Users.findOneAndUpdate(
+            { phone: phone_no, email },
+            {
+              phone: phone_no,
+              email,
+              user_id,
+              username,
+              otp,
+              otp_expiration: new Date(current_date.getTime()),
+              last_otp_request: new Date(current_date.getTime()),
+            },
+            { upsert: true, setDefaultsOnInsert: true, new: true }
+          );
+          return res.status(200).json({
+            status: 200,
+            success: true,
+            message: `OTP Sent Successfully:)`,
+          });
+        } else {
+          return res.status(403).json({
             status: 400,
             success: false,
-            message: 'Email or mobile number is already registered.',
+            message: `OTP not sended :(`,
           });
         }
-          const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
-          let otp = (await generateOTP(6)).toString();
-          console.log("otp before->", otp);
-
-          const current_date = new Date();
-          
-          const text_local_data_send = {
-            apikey:TEXT_LOCAL_API_KEY ,
-            numbers:phone_no ,
-            message:`${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.  ` ,
-            sender:TEXT_LOCAL_SENDER_TEMPLATE_NAME ,
-          };
-          // console.log(text_local_data_send);
-          
-          try {
-            // Serialize the data to application/x-www-form-urlencoded format
-            const serialized_data = qs.stringify(text_local_data_send);
-        
-            // Make the POST request with axios
-            const response = await axios.post(TEXT_LOCAL_API_URL, serialized_data, {
-              headers: {
-                'Content-Type': 'application/x-www-form-urlencoded'
-              }
-            });
-        
-            // Log the response from the API
-            console.log('Response Data:', response.data);
-            if (response.data.status === "success") {
-              await Users.findOneAndUpdate(
-                { phone: phone_no, email },
-                {
-                  phone: phone_no,
-                  email,
-                  user_id,
-                  username,
-                  otp,
-                  otp_expiration: new Date(current_date.getTime()),
-                  last_otp_request: new Date(current_date.getTime()),
-                },
-                { upsert: true, setDefaultsOnInsert: true, new: true }
-              );
-              return res.status(200).json({
-                status: 200,
-                success: true,
-                message: `OTP Sent Successfully:)`,
-              });
-            } else {
-              return res.status(403).json({
-                status: 400,
-                success: false,
-                message: `OTP not sended :(`,
-              });
-            }
-          } catch (error) {
-            // Log any errors that occur during the request
-            console.error('Error making POST request:', error);
-            return res.status(400).json({
-              status: 400,
-              success: false,
-              message: `${error.message}`,
-            });
-          }
-        
+      } catch (error) {
+        // Log any errors that occur during the request
+        console.error("Error making POST request:", error);
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: `${error.message}`,
+        });
       }
-     catch (err) {
+    } catch (err) {
       console.log("err in catch block", err);
       res.status(400).json({
         status: 400,
@@ -646,7 +648,7 @@ const userSignupFromTextLocalSms = async (req, res) => {
 };
 const verifyOtpTextLocalSms = async (req, res) => {
   const errors = validationResult(req);
-  const { otp,phone } = req.body;
+  const { otp, phone } = req.body;
   if (!errors.isEmpty()) {
     res.status(400).json({
       message: "Something went wrong!",
@@ -675,15 +677,21 @@ const verifyOtpTextLocalSms = async (req, res) => {
           success: false,
           message: `Your Otp is Expired!`,
         });
-      };
+      }
 
       let access_token_from_sign_token = await signToken(user_data.role);
       console.log("access_token->", access_token_from_sign_token);
-      const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
+      const user_data_update = await Users.findOneAndUpdate(
+        { phone },
+        { verified: true, otp: "" }
+      );
 
-      
-      let access_token_with_user_id = access_token_from_sign_token +"_@!_"+ user_data_update._id;
-      const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id,DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
+      let access_token_with_user_id =
+        access_token_from_sign_token + "_@!_" + user_data_update._id;
+      const encrypted_access_token = encryptWithCryptoJs(
+        access_token_with_user_id,
+        DECRYPTED_ACCESS_TOKEN_SECRET_KEY
+      );
 
       user_data_update.access_token = undefined;
       return res.status(200).json({
@@ -691,7 +699,7 @@ const verifyOtpTextLocalSms = async (req, res) => {
         success: true,
         message: `OTP verified successfully & User Logged-In successfully:)`,
         // data:user_data_update,
-        access_token:encrypted_access_token
+        access_token: encrypted_access_token,
       });
     } catch (err) {
       console.log("err in catch block", err);
@@ -720,14 +728,14 @@ const loginWithTextLocalSms = async (req, res) => {
         phone: phone_no,
       });
       // console.log(`phone-->`,phone_no,user_detail);
-      
+
       if (!user_detail) {
         console.log("User not found");
         return res.status(404).json({
           status: 404,
           success: false,
           message: "user not found! please do signup first :)",
-        }); 
+        });
       }
 
       let otp = (await generateOTP(6)).toString();
@@ -735,44 +743,43 @@ const loginWithTextLocalSms = async (req, res) => {
 
       const current_date = new Date();
 
-    // Check cooldown
-    // if (user_detail.last_otp_request) {
-    //   // console.log(user_detail.last_otp_request);
-      
-    //   const lastRequestTime = new Date(user_detail.last_otp_request);
-    //   const cooldownExpired = (current_date - lastRequestTime) > COOLDOWN_PERIOD_SENDING_MESSAGE;
+      // Check cooldown
+      // if (user_detail.last_otp_request) {
+      //   // console.log(user_detail.last_otp_request);
 
-    //   if (!cooldownExpired) {
-    //     const timeLeft = Math.ceil((COOLDOWN_PERIOD_SENDING_MESSAGE - (current_date - lastRequestTime)) / 1000);
-    //     return res.status(429).json({
-    //       status: 429,
-    //       success: false,
-    //       message: `Please wait ${timeLeft} seconds before requesting again.`,
-    //     });
-    //   }
-    // }
+      //   const lastRequestTime = new Date(user_detail.last_otp_request);
+      //   const cooldownExpired = (current_date - lastRequestTime) > COOLDOWN_PERIOD_SENDING_MESSAGE;
 
-      
+      //   if (!cooldownExpired) {
+      //     const timeLeft = Math.ceil((COOLDOWN_PERIOD_SENDING_MESSAGE - (current_date - lastRequestTime)) / 1000);
+      //     return res.status(429).json({
+      //       status: 429,
+      //       success: false,
+      //       message: `Please wait ${timeLeft} seconds before requesting again.`,
+      //     });
+      //   }
+      // }
+
       const text_local_data_send = {
-        apikey:TEXT_LOCAL_API_KEY ,
-        numbers:phone_no ,
-        message:`${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.` ,
-        sender:TEXT_LOCAL_SENDER_TEMPLATE_NAME ,
+        apikey: TEXT_LOCAL_API_KEY,
+        numbers: phone_no,
+        message: `${otp} is the OTP to login to your Shayar account. Do not disclose it to anyone.`,
+        sender: TEXT_LOCAL_SENDER_TEMPLATE_NAME,
       };
-    
+
       try {
         // Serialize the data to application/x-www-form-urlencoded format
         const serialized_data = qs.stringify(text_local_data_send);
-    
+
         // Make the POST request with axios
         const response = await axios.post(TEXT_LOCAL_API_URL, serialized_data, {
           headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
         });
-    
+
         // Log the response from the API
-        console.log('Response Data:', response.data);
+        console.log("Response Data:", response.data);
         if (response.data.status === "success") {
           const update_result = await Users.findOneAndUpdate(
             { phone: phone_no },
@@ -794,11 +801,13 @@ const loginWithTextLocalSms = async (req, res) => {
               message: "User not updated!",
             });
           }
-          return res.status(200).json({
-            status: 200,
-            success: true,
-            message: `OTP Sent Successfully:)`,
-          });
+          // return res.status(200).json({
+          //   status: 200,
+          //   success: true,
+          //   message: `OTP Sent Successfully:)`,
+          // });
+
+          return apiResponse(200, `newMethod:OTP Sent Successfully:)`);
         } else {
           return res.status(403).json({
             status: 400,
@@ -806,17 +815,15 @@ const loginWithTextLocalSms = async (req, res) => {
             message: `OTP not sended due to ${response.data.errors[0].message}:(`,
           });
         }
-  
       } catch (error) {
         // Log any errors that occur during the request
-        console.error('Error making POST request:', error);
+        console.error("Error making POST request:", error);
         return res.status(400).json({
           status: 400,
           success: false,
           message: `${error.message}`,
         });
       }
-         
     } catch (error) {
       console.log("catch");
       res.status(400).json({
@@ -996,40 +1003,36 @@ const signupWithOtpLessAuth = async (req, res) => {
   }
 };
 
-const createAndFetchAuthTokenOfSubspace = async(req,res) =>{
-  
-  
-    try {
+const createAndFetchAuthTokenOfSubspace = async (req, res) => {
+  try {
     const response = await axios.post(API_URL_FOR_CREATE_AUTH_OF_SUBSPACE, {
-        clientId: SUBSPACE_CLIENT_ID,
-        clientSecret: SUBSPACE_CLIENT_SECRET
+      clientId: SUBSPACE_CLIENT_ID,
+      clientSecret: SUBSPACE_CLIENT_SECRET,
     });
     // console.log(response);
     const authToken = response.data.authToken; // Adjust according to API response structure
     // console.log(authToken);
     if (authToken) {
-        // Store the token securely
-        fs.writeFileSync(SUBSPACE_TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
-        console.log('Auth token updated successfully.');
+      // Store the token securely
+      fs.writeFileSync(SUBSPACE_TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
+      console.log("Auth token updated successfully.");
     } else {
-        console.error('Failed to retrieve auth token from API.');
+      console.error("Failed to retrieve auth token from API.");
     }
-} catch (error) {
-    console.error('Error fetching auth token:', error.message);
-}
-}
+  } catch (error) {
+    console.error("Error fetching auth token:", error.message);
+  }
+};
 
 // Function to retrieve the auth token from the file
-const getAuthToken = async(req,res) =>{
-  
-    try {
-        return fs.readFileSync(SUBSPACE_TOKEN_FILE, 'utf8').trim();
-    } catch (error) {
-        console.error('Error reading auth token file:', error.message);
-        return null;
-    }
-
-}
+const getAuthToken = async (req, res) => {
+  try {
+    return fs.readFileSync(SUBSPACE_TOKEN_FILE, "utf8").trim();
+  } catch (error) {
+    console.error("Error reading auth token file:", error.message);
+    return null;
+  }
+};
 module.exports = {
   userSignup,
   loginWithEmail,
@@ -1043,5 +1046,5 @@ module.exports = {
   getAuthToken,
   userSignupFromTextLocalSms,
   loginWithTextLocalSms,
-  verifyOtpTextLocalSms
+  verifyOtpTextLocalSms,
 };

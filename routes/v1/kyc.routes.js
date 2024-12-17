@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { verifyAccessToken } = require("../../middleware/config");
-const { customRole } = require("../../middleware/users");
+const { customRole } = require("../../middleware/authorization.middleware");
 const {
   sendOtpAadharKyc,
   verifyOtpAadharKyc,

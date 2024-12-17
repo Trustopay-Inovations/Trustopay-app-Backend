@@ -30,6 +30,7 @@ const {
 const { Contract } = require("../model/contract.model");
 const updateUserFinancialTotals = require("../helpers/updateUserFinancialTotals");
 const mesureExecutionTime = require("../helpers/mesureExecutionTime");
+const { apiResponse } = require("../utils/ApiResponse");
 
 // var password_schema = new passwordValidator();
 // password_schema
@@ -459,8 +460,6 @@ const sendOtpAadharKyc = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
-
       const get_auth_token_of_subspace = await getAuthToken();
 
       const headers = {
@@ -491,12 +490,12 @@ const sendOtpAadharKyc = async (req, res) => {
             },
           }
         );
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `Aadhar OTP request send successfully`,
-          data: response.data,
-        });
+
+        return apiResponse(
+          200,
+          response.data,
+          "Aadhar OTP request send successfully"
+        );
       }
     } catch (error) {
       if (error.response) {

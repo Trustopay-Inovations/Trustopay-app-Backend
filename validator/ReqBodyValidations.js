@@ -31,8 +31,10 @@ const signupValidationWithTwilio = [
   body("country_code").notEmpty().withMessage("Country code is required"),
 ];
 
-const emailLoginValidationWithTwilio = [
-  body("email").isEmail().withMessage("Valid email is required"),
+const contactNoValidationWithTwilio = [
+  body("phone").notEmpty().withMessage("mobile number is required"),
+  // body('email')
+  // .notEmpty().withMessage('email is required'),
 ];
 
 const signupValidationWithTextLocalSms = [
@@ -241,11 +243,11 @@ module.exports = {
   emailLoginValidationForOtpless,
   otpValidation,
   signupValidationWithTwilio,
-  emailLoginValidationWithTwilio,
   verifyOTPTwilioValidation,
   signupValidationWithTextLocalSms,
   emailLoginValidationWithTextLocalSms,
   verifyOTPTwilioValidation,
   createFormValidation,
   webCallBackHookValidation,
+  contactNoValidationWithTwilio,
 };

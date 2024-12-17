@@ -17,7 +17,7 @@ const {
   updateBuyerConfirmDeliveredProject,
   getContractBwtweebUsers,
 } = require("../../controller/contract_controller");
-const { customRole } = require("../../middleware/users");
+const { customRole } = require("../../middleware/authorization.middleware");
 const {
   createProjectContractValidation,
   updateProjectContractValidation,
@@ -31,77 +31,44 @@ const {
   updateStatusOfPayout,
 } = require("../../controller/payment_controller");
 
-router.post(
-  "/create-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  createContract
-);
-router.get(
-  "/get-contracts-between-users/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getContractBwtweebUsers
-);
+router.use(verifyAccessToken);
+router.get("/get-contracts-between-users/:id", getContractBwtweebUsers);
 
-router.get(
-  "/get-all-contracts",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getAllContract
-);
-router.patch(
-  "/update-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  updateContract
-);
-router.delete(
-  "/delete-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  deleteContract
-);
+router.use(customRole("admin"));
+router.get("/get-all-contracts", getAllContract);
+router.post("/create-contract", createContract);
+router.patch("/update-contract", updateContract);
+router.delete("/delete-contract", deleteContract);
 
 // CONTRACT's API's
+customRole("admin", "personal");
 router.post(
   "/create-project-contract/:id",
   createProjectContractValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   projectContractCreate
 );
+
 router.get(
   "/get-all-contract-user/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
   getAllProjectContractWithRespectToUser
 );
+
 router.get(
   "/get-all-contract-user-receiver/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
   getAllProjectContractWithRespectToReceiver
 );
-// router.get('/get-all-contract-user-friend/:id',verifyAccessToken,customRole('admin','personal'),getAllProjectContractWithRespectToUserFriend)
-router.get(
-  "/get-contract-details/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getProjectContractFromParams
-);
+
+router.get("/get-contract-details/:id", getProjectContractFromParams);
+
 router.patch(
   "/update-contract-user/:id",
   updateProjectContractValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updateProjectContractWithRespectToUser
 );
+
 router.patch(
   "/action-update-contract/:id",
   updateAcceptanceStatusValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updateContractAcceptanceStatus
 );
 // router.patch(
@@ -119,22 +86,16 @@ router.patch(
 router.patch(
   "/seller-delivered-project/:contract_id",
   updatedSellerDeliveredProjectValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updateSellerDeliveredProject
 );
 router.patch(
   "/buyer-confirm-delivery/:contract_id",
   updateBuyerConfirmDeliveryValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updateBuyerConfirmDeliveredProject
 );
 router.patch(
   "/payout-request-from-user/:contract_id",
   updatePayoutRequestValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updatePayoutRequestFromUser
 );
 // router.patch(
@@ -146,8 +107,6 @@ router.patch(
 router.patch(
   "/update-status-of-payout/:contract_id",
   updateBuyerConfirmDeliveryValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
   updateStatusOfPayout
 );
 
