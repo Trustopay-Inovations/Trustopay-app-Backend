@@ -78,12 +78,13 @@ const verifyAccessToken = async (req, res, next) => {
 
       const decoded = jwt.verify(result, ACCESS_SECRET_KEY)
       // console.log('decoded->', decoded);
+// console.log(decypted_access_token.split("_@!_").slice(-1)[0]);
 
       Connection(URL);
       req.user = await Users.findById(result_id).select("-password");
 
       // console.log("req.user in verifyAccessToken",req.user);
-      
+      req.loggedInUser = decypted_access_token.split("_@!_").slice(-1)[0]
       return next();
 
 

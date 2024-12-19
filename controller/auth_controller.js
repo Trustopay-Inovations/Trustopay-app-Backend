@@ -722,7 +722,7 @@ const verifyOtpTextLocalSms = async (req, res) => {
         status: 200,
         success: true,
         message: `OTP verified successfully & User Logged-In successfully:)`,
-        data:user_data_update,
+        // data:user_data_update,
         access_token:encrypted_access_token
       });
     } catch (err) {

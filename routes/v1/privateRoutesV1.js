@@ -16,7 +16,11 @@ const {
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
+<<<<<<< HEAD
   generateContractWithOpenSeaAi,
+=======
+  getContractBwtweebUsers,
+>>>>>>> 8298e77ae7c0c3f442c385dd8a80a23a3866de59
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -32,6 +36,7 @@ const {
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
   addFcmToken,
+  fetchUserProfile,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -43,7 +48,13 @@ const {
   sendUPIPaymentRequestIntentOfSubspace,
 } = require("../../controller/payment_controller");
 
-const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
+const {
+  paymentFromAdminToUserForPayout,
+  fetchContractsFromAdmin,
+  createContractFromAdmin,
+  updateContractFromAdmin,
+  deleteContractFromAdmin,
+} = require("../../controller/admin_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -87,7 +98,7 @@ const upiPaymentRequestIntentOfSubspaceValidation = [
   body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
 const bankPayoutRequestOfSubspaceValidation = [
-    param("contract_id")
+  param("contract_id")
     .notEmpty()
     .withMessage("contract-id is required")
     .isMongoId()
@@ -108,18 +119,18 @@ const updateSellerStartedWorkingValidation = [];
 
 const updatedSellerDeliveredProjectValidation = [
   param("contract_id")
-  .notEmpty()
-  .withMessage("contract-id is required")
-  .isMongoId()
-  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+    .notEmpty()
+    .withMessage("contract-id is required")
+    .isMongoId()
+    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("action_type").notEmpty().withMessage("action type is required"),
 ];
 const updateBuyerConfirmDeliveryValidation = [
   param("contract_id")
-  .notEmpty()
-  .withMessage("contract-id is required")
-  .isMongoId()
-  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+    .notEmpty()
+    .withMessage("contract-id is required")
+    .isMongoId()
+    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("action_type").notEmpty().withMessage("action type is required"),
 ];
 
@@ -152,41 +163,42 @@ const fetchBankAccountValidation = [
     .notEmpty()
     .withMessage("user-id is required")
     .isMongoId()
-    .withMessage("User ID must be a valid MongoDB ObjectId")
-
+    .withMessage("User ID must be a valid MongoDB ObjectId"),
 ];
 const addBankAccountValidation = [
   param("user_id")
-  .notEmpty()
-  .withMessage("user-id is required")
-  .isMongoId()
-  .withMessage("User ID must be a valid MongoDB ObjectId"),
-  body("bank_account_number").notEmpty().withMessage("Bank Account Number is required"),
+    .notEmpty()
+    .withMessage("user-id is required")
+    .isMongoId()
+    .withMessage("User ID must be a valid MongoDB ObjectId"),
+  body("bank_account_number")
+    .notEmpty()
+    .withMessage("Bank Account Number is required"),
   body("bank_ifsc_number").notEmpty().withMessage("Bank IFSC is required"),
 ];
 const updatePayoutRequestValidation = [
   param("contract_id")
-  .notEmpty()
-  .withMessage("contract id is required")
-  .isMongoId()
-  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+    .notEmpty()
+    .withMessage("contract id is required")
+    .isMongoId()
+    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("bank_id").notEmpty().withMessage("Bank Account ID is required"),
   body("user_id").notEmpty().withMessage("User-ID is required"),
 ];
 const fetchTransactionRecordHistoryValidation = [
   param("user_id")
-  .notEmpty()
-  .withMessage("User id is required")
-  .isMongoId()
-  .withMessage("User ID must be a valid MongoDB ObjectId"),
+    .notEmpty()
+    .withMessage("User id is required")
+    .isMongoId()
+    .withMessage("User ID must be a valid MongoDB ObjectId"),
 ];
 const addFcmTokenValidation = [
   param("user_id")
-  .notEmpty()
-  .withMessage("User id is required")
-  .isMongoId()
-  .withMessage("User ID must be a valid MongoDB ObjectId"),
-]
+    .notEmpty()
+    .withMessage("User id is required")
+    .isMongoId()
+    .withMessage("User ID must be a valid MongoDB ObjectId"),
+];
 //CRUD API's
 router.post(
   "/create-contract",
@@ -309,7 +321,6 @@ router.patch(
   updateStatusOfPayout
 );
 
-
 //USER's API's
 // router.get(
 //   "/fetch-all-users",
@@ -337,22 +348,22 @@ router.get(
   "/fetch-bank-account/:user_id",
   fetchBankAccountValidation,
   verifyAccessToken,
-  customRole("admin","personal"),
+  customRole("admin", "personal"),
   fetchBankAccount
-)
+);
 //API's to add the Bank Account
 router.patch(
   "/add-bank-account/:user_id",
   addBankAccountValidation,
   verifyAccessToken,
-  customRole("admin","personal"),
+  customRole("admin", "personal"),
   addBankAccount
 );
 router.patch(
   "/add-fcm-token/:user_id",
   addFcmTokenValidation,
   verifyAccessToken,
-  customRole("admin","personal"),
+  customRole("admin", "personal"),
   addFcmToken
 );
 
@@ -389,23 +400,23 @@ router.patch(
 
 //API's for KYC of Aadhar and Pan-card
 router.get(
-  '/send-aadhar-otp/:user_id',
+  "/send-aadhar-otp/:user_id",
   verifyAccessToken,
-  customRole('admin','personal'),
+  customRole("admin", "personal"),
   sendOtpAadharKyc
-)
+);
 router.get(
-  '/verify-aadhar-otp/:user_id',
+  "/verify-aadhar-otp/:user_id",
   verifyAccessToken,
-  customRole('admin','personal'),
+  customRole("admin", "personal"),
   verifyOtpAadharKyc
-)
+);
 router.get(
-  '/fetch-pan-card-details/:user_id',
+  "/fetch-pan-card-details/:user_id",
   verifyAccessToken,
-  customRole('admin','personal'),
+  customRole("admin", "personal"),
   fetchPanDetailsKyc
-)
+);
 
 //API's to check the transaction-record of user
 router.get(
@@ -419,29 +430,38 @@ router.get(
 //Admin CRUD's API's and Admin Payment related API
 
 router.get(
-  '/contract-fetch-from-admin-level',
+  "/contract-fetch-from-admin-level",
   verifyAccessToken,
   customRole("admin"),
   fetchContractsFromAdmin
 );
 router.post(
-  '/contract-create-from-admin-level',
+  "/contract-create-from-admin-level",
   verifyAccessToken,
   customRole("admin"),
   createContractFromAdmin
 );
 router.patch(
-  '/contract-update-from-admin-level',
+  "/contract-update-from-admin-level",
   verifyAccessToken,
   customRole("admin"),
   updateContractFromAdmin
 );
 router.delete(
-  '/contract-delete-from-admin-level',
+  "/contract-delete-from-admin-level",
   verifyAccessToken,
   customRole("admin"),
   deleteContractFromAdmin
-)
+);
+
+router.get(
+  "/get-contracts-between-users/:id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getContractBwtweebUsers
+);
+
+router.get("/get-profile-data", verifyAccessToken, fetchUserProfile);
 
 //Firebase-notification system API's
 // router.post('/send-notification',
