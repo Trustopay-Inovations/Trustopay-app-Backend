@@ -40,7 +40,9 @@ const {
 } = require("./controller/notification_controller.js");
 const { Users } = require("./model/user.model.js");
 const initializeSocket = require("./sockets/main.socket.js");
-
+app.get("/", (req, res) => {
+  res.send("server is up and running");
+});
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
 
