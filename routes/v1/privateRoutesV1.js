@@ -18,7 +18,6 @@ const {
   updateBuyerConfirmDeliveredProject,
   generateContractWithOpenSeaAi,
   getContractBwtweebUsers,
-  generateContractWithOpenSeaAi,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
