@@ -107,7 +107,7 @@ const verifyOTPValidation = [
 
 
 // router.post("/signup",userSignup);
-router.post('/login-with-email',emailLoginValidation, loginWithEmail);
+// router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
 //OTPLESS API
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);

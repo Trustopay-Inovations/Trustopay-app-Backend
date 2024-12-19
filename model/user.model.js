@@ -168,6 +168,11 @@ const user_schema = new Schema(
     fcm_token:{
       type:String,
       default:"",
+    },
+    ai_subscription_id:{
+        type: mongoose.Schema.Types.ObjectId,
+        ref:'AI_Subscription',
+        // required: true
     }
   },
   { versionKey: false }

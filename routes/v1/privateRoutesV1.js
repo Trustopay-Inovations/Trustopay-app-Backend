@@ -16,7 +16,11 @@ const {
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
+
   getContractBwtweebUsers,
+
+  generateContractWithOpenSeaAi,
+
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -222,6 +226,14 @@ router.delete(
 );
 
 // CONTRACT's API's
+
+router.post(
+  '/generate-contract-with-ai',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  generateContractWithOpenSeaAi
+);
+
 router.post(
   "/create-project-contract/:id",
   createProjectContractValidation,
