@@ -56,31 +56,8 @@ createAndFetchAuthTokenOfSubspace();
 // Schedule token refresh every 12 hours
 cron.schedule("0 */12 * * *", async () => {
   const gg = await getAuthToken();
-  // console.log("get-auth-token-in cron", gg);
-  // console.log("Auth token refreshed via cron-job");
   createAndFetchAuthTokenOfSubspace();
 });
-
-<<<<<<< HEAD
-<<<<<<< HEAD
-// addSubscriptionToAllUsers('free')
-
-///Firebase-Notification 
-=======
-///Firebase-Notification
->>>>>>> 8298e77ae7c0c3f442c385dd8a80a23a3866de59
-=======
-
-// addSubscriptionToAllUsers('free')
-
-///Firebase-Notification 
-
->>>>>>> 0571551f455bd5f7697e4902c85c6be20984db77
-
-// firebase_admin.initializeApp({
-//   credential: applicationDefault(),
-//   projectId:"ttp-notification-system"
-// });
 
 const server = createServer(app);
 server.listen(PORT, () => {
