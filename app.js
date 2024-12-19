@@ -62,12 +62,20 @@ cron.schedule("0 */12 * * *", async () => {
 });
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // addSubscriptionToAllUsers('free')
 
 ///Firebase-Notification 
 =======
 ///Firebase-Notification
 >>>>>>> 8298e77ae7c0c3f442c385dd8a80a23a3866de59
+=======
+
+// addSubscriptionToAllUsers('free')
+
+///Firebase-Notification 
+
+>>>>>>> 0571551f455bd5f7697e4902c85c6be20984db77
 
 // firebase_admin.initializeApp({
 //   credential: applicationDefault(),

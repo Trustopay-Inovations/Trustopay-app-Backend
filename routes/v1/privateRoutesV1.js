@@ -17,10 +17,18 @@ const {
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
 <<<<<<< HEAD
+<<<<<<< HEAD
   generateContractWithOpenSeaAi,
 =======
   getContractBwtweebUsers,
 >>>>>>> 8298e77ae7c0c3f442c385dd8a80a23a3866de59
+=======
+
+  getContractBwtweebUsers,
+
+  generateContractWithOpenSeaAi,
+
+>>>>>>> 0571551f455bd5f7697e4902c85c6be20984db77
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
