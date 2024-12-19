@@ -1,122 +1,173 @@
 const mongoose = require("mongoose");
 
-const contract_schema = new mongoose.Schema(
-  {
-   
-    contract_unique_id:{
-      type:String,
-      unique:true,
-      default:""
+const contract_schema = new mongoose.Schema({
+  contract_unique_id: {
+    type: String,
+    unique: true,
+    default: "",
+  },
+  trade_type: {
+    type: String,
+    enum: ["buying", "selling"],
+    default: "",
+  },
+  services: {
+    type: String,
+    default: "",
+    trim: true,
+    minlength: 3,
+    maxlength: 100,
+  },
+  project_name: {
+    type: String,
+    default: "",
+    trim: true,
+    minlength: 3,
+    maxlength: 100,
+  },
+  project_amount: {
+    type: Number,
+    default: 0,
+  },
+  project_description: {
+    type: String,
+    default: "",
+    trim: true,
+    minlength: 3,
+    maxlength: 1000,
+  },
+  project_deadline: {
+    type: Date,
+    required: true,
+    validate: {
+      validator: (value) => value.getTime() >= Date.now(),
+      message: "Project deadline must be a future date.",
     },
-    trade_type: {
-      type: String,
-      default: "",
-    },
-    services: {
-      type: String,
-      default: "",
-    },
-    project_name: {
-      type: String,
-      default: "",
-    },
-    project_amount: {
-      type: Number,
-      default: 0,
-    },
-    project_description: {
-      type: String,
-      default: "",
-    },
-    project_deadline: {
-      type: Date,
-      default: Date.now,
-      get: (project_deadline) => project_deadline.getTime(),
-      set: (project_deadline) => new Date(project_deadline.getTime()),
-    },
+  },
 
-    sender: {
-      type: String,
-      default: "",
-    },
-    receiver: {
-      type: String,
-      default: "",
-    },
+  contract_sender: {
+    type: mongoose.Schema.ObjectId,
+    ref: "users",
+    required: true,
+  },
+  contreact_receiver: {
+    type: mongoose.Schema.ObjectId,
+    ref: "users",
+    required: true,
+  },
 
-    buyer: {
-      type: String,
-      default: "",
+  buyer: {
+    type: mongoose.Schema.ObjectId,
+    ref: "users",
+    required: true,
+  },
+  seller: {
+    type: mongoose.Schema.ObjectId,
+    ref: "users",
+    required: true,
+  },
+  contract_acceptance_status: {
+    type: Array,
+    default: [
+      {
+        contract_enum_name: "PENDING",
+        status: true,
+      },
+      {
+        contract_enum_name: "ACCEPTED",
+        status: false,
+      },
+      {
+        contract_enum_name: "DECLINED",
+        status: false,
+      },
+    ],
+  },
+  project_completed_status: {
+    type: Boolean,
+    default: false,
+  },
+  project_milestone_timeline: {
+    type: Object,
+    default: {
+      invitation_accept_by_user: false,
+      payment_made_to_trustopay: false,
+      seller_started_working: false,
+      seller_delivered_project: false,
+      buyer_confirms_delivery: false,
+      payment_released: false,
     },
-    seller: {
-      type: String,
-      default: "",
-    },
-    contract_acceptance_status: {
-      type: Array,
-      default: [
+  },
+  new_project_notify: {
+    type: Boolean,
+    default: true,
+  },
+  map_data: {
+    type: Object,
+    default: {},
+  },
+  payments_to_trustopay: {
+    type: Array,
+    default: [],
+  },
+  payout_request: {
+    type: Boolean,
+    default: false,
+  },
+  milestones: [
+    {
+      milestone_start_date: {
+        type: Date,
+        required: true,
+      },
+      milestone_due_date: {
+        type: Date,
+        required: true,
+      },
+      milestone_amount: {
+        type: Number,
+        required: true,
+        min: 0,
+      },
+      description: {
+        type: String,
+        required: true,
+        trim: true,
+        maxlength: 500,
+      },
+      delevery_confirmed_by_seller: {
+        type: Boolean,
+        default: false,
+      },
+      delivery_confirmed_by_buyer: {
+        type: Boolean,
+        default: false,
+      },
+      payment_released: {
+        type: Boolean,
+        default: false,
+      },
+      payment_released_date: {
+        type: Date || null,
+        default: null,
+      },
+      milestone_history: [
         {
-          contract_enum_name: "PENDING",
-          status: true,
-        },
-        {
-          contract_enum_name: "ACCEPTED",
-          status: false,
-        },
-        {
-          contract_enum_name: "DECLINED",
-          status: false,
+          time: {
+            type: Date,
+            required: true,
+          },
+          event: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 500,
+          },
         },
       ],
     },
-    project_completed_status: {
-      type: Boolean,
-      default: false,
-    },
-    project_milestone_timeline: {
-      type: Object,
-      default: {
-        invitation_accept_by_user: false,
-        payment_made_to_trustopay: false,
-        seller_started_working: false,
-        seller_delivered_project: false,
-        buyer_confirms_delivery: false,
-        payment_released: false,
-      },
-    },
-    contract_created: {
-      type: Date,
-      default: () => {
-        const now = new Date();
-        return new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); // Add 5.5 hours for IST
-      },
-      get: (contract_created) => {
-        return new Date(contract_created.getTime() + (5.5 * 60 * 60 * 1000)).getTime();
-      },
-      set: (contract_created) => {
-        return new Date(new Date(contract_created).getTime() + (5.5 * 60 * 60 * 1000));
-      }
-    },
-    new_project_notify: {
-      type: Boolean,
-      default: true,
-    },
-    map_data: {
-      type: Object,
-      default: {},
-    },
-    payments_to_trustopay: {
-      type: Array,
-      default: [],
-    },
-    payout_request:{
-      type:Boolean,
-      default:false
-    },
-    
-  },
-  { versionKey: false }
-);
+  ],
+});
 
 const Contract = mongoose.model("contract", contract_schema);
 
