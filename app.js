@@ -1,28 +1,26 @@
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
 const helmet = require("helmet");
-const body_parser = require("body-parser");
-const fs = require("fs");
 const cron = require("node-cron");
 const { createServer } = require("http");
-const { Server } = require("socket.io");
 const chatRoutes = require("./routes/chat.js");
-const { Message } = require("./model/message.js");
-const { Connection } = require("./database/connect");
-const google_application_credential =
-  process.env.GOOGLE_APPLICATION_CREDENTIALS;
-const URL = process.env.MONGO_CONN;
-const PORT = process.env.PORT || 8081;
+const logging = require("./utils/logging.config");
+const { connectToDatabase } = require("./database/connect");
+const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
+const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
+const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
+const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
+const initializeSocket = require("./sockets/main.socket.js");
 const {
   createAndFetchAuthTokenOfSubspace,
   getAuthToken,
 } = require("./controller/auth_controller");
-// const { addSubscriptionToAllUsers } = require("./helpers/subscription.js");
 
+const URL = process.env.MONGO_CONN;
+const PORT = process.env.PORT || 8081;
 const app = express();
-
-Connection(URL);
+logging();
+connectToDatabase(URL);
 app.use(express.json());
 app.use(
   cors({
@@ -31,16 +29,6 @@ app.use(
 );
 app.use(helmet());
 
-const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
-const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
-
-const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
-const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
-const {
-  sendNotificationFromFirebase,
-} = require("./controller/notification_controller.js");
-const { Users } = require("./model/user.model.js");
-const initializeSocket = require("./sockets/main.socket.js");
 app.get("/", (req, res) => {
   res.send("server is up and running");
 });
@@ -61,7 +49,7 @@ cron.schedule("0 */12 * * *", async () => {
 
 const server = createServer(app);
 server.listen(PORT, () => {
-  console.log(`Server is listening at port ${PORT}`);
+  console.info(`Server is listening at port ${PORT}`);
 });
 
 initializeSocket(server);
