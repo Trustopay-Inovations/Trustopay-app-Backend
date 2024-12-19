@@ -4,7 +4,7 @@ const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
-const {AI_Subscription} = require('../model/ai_subscription.model')
+const { AI_Subscription } = require("../model/ai_subscription.model");
 const { validationResult, body } = require("express-validator");
 const { formFields } = require("../helpers/formfields");
 const passwordValidator = require("password-validator");
@@ -113,82 +113,89 @@ const generateContractWithOpenSeaAi = async (req, res) => {
   const { role, description } = req.body;
   const userId = req.user._id; // Assuming user ID is available in req.user
   // console.log("in contract controller-->",req.user);
-  
-    // Input validation and sanitization
-    if (!role?.trim() || !description?.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: 'Both "role" and "description" fields are required and cannot be empty.'
-      });
-    };
 
-        // Check description length for free tier
-    if (description.length > 300) {
-          return res.status(400).json({
-            status:400,
-            success: false,
-            error: 'For free tier, you have only 300 character limits.'
-          });
-        };
-    Connection(URL);
-    // Fetch user subscription details
-    const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
-    if (!subscription) {
-      return res.status(404).json({
-        success: false,
-        error: 'User subscription not found.'
-      });
-    };
+  // Input validation and sanitization
+  if (!role?.trim() || !description?.trim()) {
+    return res.status(400).json({
+      success: false,
+      error:
+        'Both "role" and "description" fields are required and cannot be empty.',
+    });
+  }
 
-       // Check subscription type and usage limits
-       const is_free_tier = subscription.type === 'free';
-       const is_paid_tier = subscription.type === 'paid'; // Check if the user has a paid subscription
-       const free_usage = subscription.free_tier_usage;
-       const paid_usage = subscription.paid_tier_usage;
-       const active_status = 'active'
-   
-       // Check if free tier usage is active
-       const is_free_usage_active = subscription.free_tier_usage.status === active_status ; // Assuming there's an 'active' field in free_usage
-       const is_paid_usage_active = subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
-    
-       console.log(`${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}` );
-       
-       // Ensure only one usage type is active at a time
-       if (is_free_usage_active && is_paid_usage_active) {
-         return res.status(400).json({
-           status: 400,
-           success: false,
-           error: 'Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.'
-         });
-       }
-   
-       // Handle free tier usage
-       if (is_free_tier && is_free_usage_active) {
-         // Check if the user has exhausted their free tier limits
-        //  console.log(`${free_usage.requests_made}`);
-         
-         if (free_usage.requests_made >= free_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Free tier limits exceeded. Please upgrade your subscription.'
-           });
-         }
-       }
-   
-       // Handle paid tier usage
-       if (is_paid_tier && is_paid_usage_active) {
-         // Check if the user has exhausted their paid tier limits
-         console.log(`Paid usage: ${paid_usage.requests_made}`);
-         
-         if (paid_usage.requests_made >= paid_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Paid tier limits exceeded. Please contact support for assistance.'
-           });
-         }
-       }
+  // Check description length for free tier
+  if (description.length > 300) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: "For free tier, you have only 300 character limits.",
+    });
+  }
+  Connection(URL);
+  // Fetch user subscription details
+  const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
+  if (!subscription) {
+    return res.status(404).json({
+      success: false,
+      error: "User subscription not found.",
+    });
+  }
+
+  // Check subscription type and usage limits
+  const is_free_tier = subscription.type === "free";
+  const is_paid_tier = subscription.type === "paid"; // Check if the user has a paid subscription
+  const free_usage = subscription.free_tier_usage;
+  const paid_usage = subscription.paid_tier_usage;
+  const active_status = "active";
+
+  // Check if free tier usage is active
+  const is_free_usage_active =
+    subscription.free_tier_usage.status === active_status; // Assuming there's an 'active' field in free_usage
+  const is_paid_usage_active =
+    subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
+
+  console.log(
+    `${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}`
+  );
+
+  // Ensure only one usage type is active at a time
+  if (is_free_usage_active && is_paid_usage_active) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error:
+        "Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.",
+    });
+  }
+
+  // Handle free tier usage
+  if (is_free_tier && is_free_usage_active) {
+    // Check if the user has exhausted their free tier limits
+    //  console.log(`${free_usage.requests_made}`);
+
+    if (free_usage.requests_made >= free_usage.request_limit) {
+      return res.status(403).json({
+        status: 403,
+        success: false,
+        error: "Free tier limits exceeded. Please upgrade your subscription.",
+      });
+    }
+  }
+
+  // Handle paid tier usage
+  if (is_paid_tier && is_paid_usage_active) {
+    // Check if the user has exhausted their paid tier limits
+    console.log(`Paid usage: ${paid_usage.requests_made}`);
+
+    if (paid_usage.requests_made >= paid_usage.request_limit) {
+      return res.status(403).json({
+        status: 403,
+        success: false,
+        error:
+          "Paid tier limits exceeded. Please contact support for assistance.",
+      });
+    }
+  }
 
   // OpenAI prompt
   const prompt = `
@@ -257,30 +264,31 @@ const generateContractWithOpenSeaAi = async (req, res) => {
       ],
     });
 
-    console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
+    console.log(
+      `response in genrate with ai contrat ${JSON.stringify(response)}`
+    );
     const aiResponse = response.choices[0].message.content.trim();
-       
+
     // Validate AI response structure
-      //  if (!aiResponse?.Response?.length) {
-      //   throw new Error('Invalid AI response structure');
-      // }
+    //  if (!aiResponse?.Response?.length) {
+    //   throw new Error('Invalid AI response structure');
+    // }
 
     // Send the response back to the client
-      // Update usage statistics
-      if (is_free_tier) {
-        subscription.free_tier_usage.requests_made += 1;
-        // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
-        await subscription.save();
-      } else {
-
-        // For paid tier, we can log the usage if needed, but no limits
-        // Example: Log the usage or perform any other action if required
-        console.log(`Paid user ${userId} generated a contract without limits.`);
-        subscription.paid_tier_usage.requests_made += 1;
-        await subscription.save();
-      }
+    // Update usage statistics
+    if (is_free_tier) {
+      subscription.free_tier_usage.requests_made += 1;
+      // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
+      await subscription.save();
+    } else {
+      // For paid tier, we can log the usage if needed, but no limits
+      // Example: Log the usage or perform any other action if required
+      console.log(`Paid user ${userId} generated a contract without limits.`);
+      subscription.paid_tier_usage.requests_made += 1;
+      await subscription.save();
+    }
     res.status(200).json({
-      status:200,
+      status: 200,
       success: true,
       generatedResponse: JSON.parse(aiResponse),
     });
@@ -302,18 +310,8 @@ const projectContractCreate = async (req, res) => {
     project_description,
     receiver,
     map_data,
+    milestones,
   } = req.body;
-  const sender = req.params.id;
-  let buyer, seller;
-  let send_notify_to_buyer = false;
-  const project_deadline_in_date_format = new Date(project_deadline);
-  buyer = sender;
-  seller = receiver;
-  if (trade_type.toLowerCase() === "selling") {
-    buyer = receiver;
-    seller = sender;
-    send_notify_to_buyer = true;
-  }
 
   if (!errors.isEmpty()) {
     console.log(`missing field `, errors);
@@ -355,6 +353,7 @@ const projectContractCreate = async (req, res) => {
         buyer,
         seller,
         map_data,
+        milestones,
         contract_unique_id: random_contract_id,
         contract_created: new Date(istTime),
       };
