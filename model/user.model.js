@@ -44,8 +44,8 @@ const user_schema = new Schema(
       set: (otp_expiration) => new Date(otp_expiration),
     },
     last_otp_request: {
-      type:Date,
-      default:Date.now,
+      type: Date,
+      default: Date.now,
       get: (last_otp_request) => last_otp_request.getTime(),
       set: (last_otp_request) => new Date(last_otp_request),
     },
@@ -109,32 +109,32 @@ const user_schema = new Schema(
       type: Object,
       default: {
         aadhar_card_data: {
-          type:Object,
+          type: Object,
         },
-        pan_card_data:{
-          type:Object
+        pan_card_data: {
+          type: Object,
         },
-        bank_data:[],
+        bank_data: [],
       },
     },
-    
+
     kyc_verified: {
       type: Object,
       default: {
         //*****make it false for taking the kyc verification, temporary it is true*****
-        pan_card_verification:true,
-        aadhar_card_verification:true
+        pan_card_verification: true,
+        aadhar_card_verification: true,
       },
     },
-    kyc_verification_transactions_id:{
-      type:Object,
-      default:''
+    kyc_verification_transactions_id: {
+      type: Object,
+      default: "",
     },
-    transactions_record:{
-      type:Object,
-      default:{
-        pay_in_transaction_record:[],
-        pay_out_transaction_record:[]
+    transactions_record: {
+      type: Object,
+      default: {
+        pay_in_transaction_record: [],
+        pay_out_transaction_record: [],
         /*
         [{ 
            payment_id:"asasa",
@@ -146,34 +146,32 @@ const user_schema = new Schema(
            }
             }] 
         */
-      }
+      },
     },
-    total_spent:{
-      type:Number,
-      default:0
-}
-    ,
+    total_spent: {
+      type: Number,
+      default: 0,
+    },
+    total_Earned: {
+      type: Number,
+      default: 0,
+    },
 
-    total_Earned:{
-      type:Number,
-      default:0
-},
-
-    user_created_date:{
-      type:Date,
+    user_created_date: {
+      type: Date,
       default: Date.now,
       get: (user_created_date) => user_created_date.getTime(),
       set: (user_created_date) => new Date(user_created_date),
     },
-    fcm_token:{
-      type:String,
-      default:"",
+    fcm_token: {
+      type: String,
+      default: "",
     },
-    ai_subscription_id:{
-        type: mongoose.Schema.Types.ObjectId,
-        ref:'AI_Subscription',
-        // required: true
-    }
+    ai_subscription_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AI_Subscription",
+      // required: true
+    },
   },
   { versionKey: false }
 );

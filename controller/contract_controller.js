@@ -296,6 +296,67 @@ const generateContractWithOpenSeaAi = async (req, res) => {
   }
 };
 
+const getContractById = async (req, res) => {
+  try {
+    const contract_id = req.params.contract_id;
+    const contract = await Contract.findOne({ _id: contract_id })
+      .populate("seller", "username")
+      .populate("buyer", "username");
+    res.status(200).json({
+      status: 200,
+      success: true,
+      contract,
+    });
+  } catch (error) {
+    console.error("Error fetching contract by ID:", error.message);
+    res.status(500).json({
+      error: "Failed to fetch contract. Please try again later.",
+    });
+  }
+};
+
+const updateSellerDeliveredMilestone = async (req, res) => {
+  try {
+    const { contract_id, milestone_id } = req.params;
+
+    const contract = await Contract.findById(contract_id);
+
+    if (!contract) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Contract not found",
+      });
+    }
+
+    const milestone = contract.milestones.id(milestone_id);
+
+    if (!milestone) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Milestone not found",
+      });
+    }
+    milestone.delevery_confirmed_by_seller = true;
+
+    await contract.save();
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      contract,
+    });
+  } catch (error) {
+    console.error("Error updating contract:", error.message);
+    res.status(500).json({
+      status: 500,
+      success: false,
+      error: "Failed to update contract. Please try again later.",
+    });
+  }
+};
+
 const createContractWitMilestones = async (req, res) => {
   let contract_sender = req.loggedInUser;
   console.log(req.loggedInUser);
@@ -1121,4 +1182,6 @@ module.exports = {
   updateBuyerConfirmDeliveredProject,
   getContractBwtweebUsers,
   createContractWitMilestones,
+  getContractById,
+  updateSellerDeliveredMilestone,
 };

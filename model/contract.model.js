@@ -47,23 +47,23 @@ const contract_schema = new mongoose.Schema({
 
   contract_sender: {
     type: mongoose.Schema.ObjectId,
-    ref: "users",
+    ref: "user",
     required: true,
   },
   contract_receiver: {
     type: mongoose.Schema.ObjectId,
-    ref: "users",
+    ref: "user",
     required: true,
   },
 
   buyer: {
     type: mongoose.Schema.ObjectId,
-    ref: "users",
+    ref: "user",
     required: true,
   },
   seller: {
     type: mongoose.Schema.ObjectId,
-    ref: "users",
+    ref: "user",
     required: true,
   },
   contract_acceptance_status: {
