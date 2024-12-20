@@ -72,7 +72,11 @@ const createContractWithMilestoneValidation = [
     .withMessage("project_name is required")
     .isLength({ min: 3, max: 100 })
     .withMessage("project_name must be between 3 and 100 characters"),
-
+  body("project_description")
+    .notEmpty()
+    .withMessage("project_description is required")
+    .isLength({ min: 3, max: 1000 })
+    .withMessage("project_name must be between 3 and 100 characters"),
   body("project_amount")
     .notEmpty()
     .withMessage("project_amount is required")

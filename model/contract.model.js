@@ -149,7 +149,7 @@ const contract_schema = new mongoose.Schema({
         required: true,
         trim: true,
         minlength: 3,
-        maxlength: 500,
+        maxlength: 1000,
       },
       delevery_confirmed_by_seller: {
         type: Boolean,
