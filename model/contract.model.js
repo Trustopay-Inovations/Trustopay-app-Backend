@@ -50,7 +50,7 @@ const contract_schema = new mongoose.Schema({
     ref: "users",
     required: true,
   },
-  contreact_receiver: {
+  contract_receiver: {
     type: mongoose.Schema.ObjectId,
     ref: "users",
     required: true,
@@ -114,8 +114,16 @@ const contract_schema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  fcm_token: {
+    type: String,
+    default: "",
+  },
   milestones: [
     {
+      milestone_index: {
+        type: Number,
+        required: true,
+      },
       milestone_start_date: {
         type: Date,
         required: true,
@@ -159,20 +167,39 @@ const contract_schema = new mongoose.Schema({
         type: Date || null,
         default: null,
       },
-      milestone_history: [
-        {
-          time: {
-            type: Date,
-            required: true,
-          },
-          event: {
-            type: String,
-            required: true,
-            trim: true,
-            maxlength: 500,
-          },
+    },
+  ],
+  contract_history: [
+    {
+      event_type: {
+        type: String,
+        enum: ["created", "updated", "deleted"],
+        required: true,
+      },
+      timestamp: {
+        type: Date,
+        required: true,
+        default: Date.now,
+      },
+      updated_field: {
+        type: String,
+      },
+      updated_by: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "user",
+        required: true,
+      },
+      data: {
+        old_value: {
+          type: String,
         },
-      ],
+        new_value: {
+          type: String,
+        },
+      },
+      event_summery: {
+        type: String,
+      },
     },
   ],
 });

@@ -295,6 +295,161 @@ const generateContractWithOpenSeaAi = async (req, res) => {
     });
   }
 };
+
+const createContractWitMilestones = async (req, res) => {
+  let contract_sender = req.loggedInUser;
+  console.log(req.loggedInUser);
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  }
+
+  try {
+    const {
+      trade_type,
+      services,
+      project_name,
+      project_deadline,
+      project_description,
+      contract_receiver,
+      map_data,
+      milestones,
+    } = req.body;
+
+    const sender = req.loggedInUser;
+    const buyer =
+      trade_type.toLowerCase() === "selling"
+        ? contract_receiver
+        : contract_sender;
+    const seller =
+      trade_type.toLowerCase() === "selling"
+        ? contract_sender
+        : contract_receiver;
+    const send_notify_to_buyer = trade_type.toLowerCase() === "selling";
+
+    // console.log(seller, buyer, contract_receiver, contract_sender);
+
+    const contract = new Contract({
+      trade_type,
+      services,
+      project_name,
+      project_deadline: new Date(project_deadline),
+      project_description,
+      contract_sender: contract_sender,
+      contract_receiver,
+      buyer,
+      seller: seller,
+      map_data,
+      milestones,
+      contract_unique_id: generateContractId(),
+      contract_created: new Date(),
+      contract_history: [
+        {
+          event_type: "created",
+          updated_by: sender,
+          event_summery: `created new contract with ${milestones.length} milestones`,
+          date: new Date(),
+        },
+      ],
+      project_amount: milestones.reduce(
+        (total, { milestone_amount }) => total + milestone_amount,
+        0
+      ),
+    });
+
+    const user_contract_create = await contract.save();
+
+    if (user_contract_create) {
+      const { _id } = user_contract_create;
+
+      const sender_update = Users.findByIdAndUpdate(
+        { _id: sender },
+        {
+          $push: {
+            user_contracts: {
+              contract_id: _id,
+              mutual_person: contract_receiver,
+              trade_type,
+            },
+          },
+        },
+        { new: true }
+      );
+
+      const receiver_update = Users.findByIdAndUpdate(
+        { _id: contract_receiver },
+        {
+          $push: {
+            user_contracts: {
+              contract_id: _id,
+              mutual_person: contract_sender,
+              trade_type,
+            },
+          },
+        }
+      );
+
+      const [insert_contract_id, insert_on_receiver] = await Promise.all([
+        sender_update,
+        receiver_update,
+      ]);
+
+      const receiver_data = await Users.findById({ _id: contract_receiver });
+      const sender_data = await Users.findById({ _id: contract_sender });
+
+      // console.log(receiver_data, sender_data);
+      let response_from_firebase;
+      if (receiver_data || sender_data) {
+        const { fcm_token: receiver_token, username: reciever_username } =
+          receiver_data;
+        const { fcm_token: sender_token, username: sender_username } =
+          sender_data;
+
+        if (sender_token || receiver_token) {
+          const firebase_data = {
+            screenId: _id.toString(),
+            screen: "ContractScreen",
+          };
+
+          const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
+
+          response_from_firebase = await sendNotificationFromFirebase(
+            receiver_data.fcm_token,
+            project_name,
+            receiverMessage,
+            firebase_data
+          );
+
+          // console.log("in return from firebase -->", response_from_firebase);
+        }
+      }
+
+      return res.status(201).json({
+        status: 201,
+        success: true,
+        message: "Contract created successfully",
+        data: user_contract_create,
+      });
+    } else {
+      return res.status(401).json({
+        status: 401,
+        success: false,
+        message: "Contract not created :(",
+      });
+    }
+  } catch (err) {
+    // console.log(err);
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
 const projectContractCreate = async (req, res) => {
   const errors = validationResult(req);
   const {
@@ -965,4 +1120,5 @@ module.exports = {
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
   getContractBwtweebUsers,
+  createContractWitMilestones,
 };
