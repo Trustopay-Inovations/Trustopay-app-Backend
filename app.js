@@ -27,8 +27,6 @@ const responseFormatter = require("./middleware/responseFormatter");
 
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8081;
-const URL = process.env.MONGO_CONN;
-const PORT = process.env.PORT || 8081;
 const app = express();
 logging();
 connectToDatabase(URL);
