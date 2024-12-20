@@ -54,16 +54,85 @@ const {
 } = require("../../controller/admin_controller");
 
 const createProjectContractValidation = [
-  body("trade_type").notEmpty().withMessage("trade_type is required"),
-  body("services").notEmpty().withMessage("services is required"),
-  body("project_name").notEmpty().withMessage("project_name is required"),
-  body("project_amount").notEmpty().withMessage("project_amount is required"),
+  body("trade_type")
+    .notEmpty()
+    .withMessage("trade_type is required")
+    .isIn(["buying", "selling"])
+    .withMessage("trade_type must be either 'buying' or 'selling'"),
+
+  body("services")
+    .notEmpty()
+    .withMessage("services is required")
+    .isLength({ min: 3, max: 100 })
+    .withMessage("services must be between 3 and 100 characters"),
+
+  body("project_name")
+    .notEmpty()
+    .withMessage("project_name is required")
+    .isLength({ min: 3, max: 100 })
+    .withMessage("project_name must be between 3 and 100 characters"),
+
+  body("project_amount")
+    .notEmpty()
+    .withMessage("project_amount is required")
+    .isNumeric()
+    .withMessage("project_amount must be a valid number"),
+
   body("project_deadline")
     .notEmpty()
-    .withMessage("project_deadline is required"),
-  body("receiver").notEmpty().withMessage("receiver is required"),
+    .withMessage("project_deadline is required")
+    .isISO8601()
+    .toDate()
+    .custom((value) => {
+      if (new Date(value) < Date.now()) {
+        throw new Error("Project deadline must be a future date.");
+      }
+      return true;
+    }),
+
+  body("contract_receiver")
+    .notEmpty()
+    .withMessage("contract_receiver is required")
+    .isMongoId()
+    .withMessage("contract_receiver must be a valid MongoDB ObjectId"),
+
+  body("contract_sender")
+    .notEmpty()
+    .withMessage("contract_sender is required")
+    .isMongoId()
+    .withMessage("contract_sender must be a valid MongoDB ObjectId"),
+
+  body("buyer")
+    .notEmpty()
+    .withMessage("contract_buyer is required")
+    .isMongoId()
+    .withMessage("contract_buyer must be a valid MongoDB ObjectId"),
+
+  body("seller")
+    .notEmpty()
+    .withMessage("contract_seller is required")
+    .isMongoId()
+    .withMessage("contract_seller must be a valid MongoDB ObjectId"),
+
+  body("milestones")
+    .isArray()
+    .withMessage("milestones must be an array")
+    .isArray({ min: 1, max: 10 })
+    .withMessage("milestones must be an array of milestone objects")
+    .custom((milestones) => {
+      if (milestones && milestones.length > 0) {
+        milestones.forEach((milestone) => {
+          if (
+            !milestone.milestone_start_date ||
+            !milestone.milestone_due_date
+          ) {
+            throw new Error("Each milestone must have start and due dates.");
+          }
+        });
+      }
+      return true;
+    }),
 ];
-const getAllProjectContractValidation = [];
 const updateProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
   body("services").notEmpty().withMessage("services is required"),

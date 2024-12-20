@@ -1,10 +1,10 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
-const {AI_Subscription} = require('../model/ai_subscription.model')
+const { AI_Subscription } = require("../model/ai_subscription.model");
 const { validationResult, body } = require("express-validator");
 const { formFields } = require("../helpers/formfields");
 const passwordValidator = require("password-validator");
@@ -19,7 +19,7 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
-const { OpenAI } = require('openai');  // Updated import for v4.x.x
+const { OpenAI } = require("openai"); // Updated import for v4.x.x
 const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;
 
 // Initialize OpenAI API
@@ -38,7 +38,6 @@ const createContract = async (req, res) => {
     receiver,
   } = req.body;
   try {
-    Connection(URL);
     const random_contract_id = generateContractId();
     const contract = new Contract({
       trade_type,
@@ -67,7 +66,6 @@ const createContract = async (req, res) => {
 };
 const getAllContract = async (req, res) => {
   try {
-    Connection(URL);
     const contracts = await Contract.find();
     res.status(200).json({
       success: true,
@@ -85,7 +83,6 @@ const getAllContract = async (req, res) => {
 };
 const updateContract = async (req, res) => {
   try {
-    Connection(URL);
   } catch (err) {
     console.log(err);
     res.status(400).json({
@@ -97,7 +94,6 @@ const updateContract = async (req, res) => {
 };
 const deleteContract = async (req, res) => {
   try {
-    Connection(URL);
   } catch (err) {
     console.log(err);
     res.status(400).json({
@@ -110,86 +106,93 @@ const deleteContract = async (req, res) => {
 
 //this API's is used for project creation contract
 
-const generateContractWithOpenSeaAi = async(req,res)=>{
+const generateContractWithOpenSeaAi = async (req, res) => {
   const { role, description } = req.body;
   const userId = req.user._id; // Assuming user ID is available in req.user
   // console.log("in contract controller-->",req.user);
-  
-    // Input validation and sanitization
-    if (!role?.trim() || !description?.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: 'Both "role" and "description" fields are required and cannot be empty.'
-      });
-    };
 
-        // Check description length for free tier
-    if (description.length > 300) {
-          return res.status(400).json({
-            status:400,
-            success: false,
-            error: 'For free tier, you have only 300 character limits.'
-          });
-        };
-    Connection(URL);
-    // Fetch user subscription details
-    const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
-    if (!subscription) {
-      return res.status(404).json({
-        success: false,
-        error: 'User subscription not found.'
-      });
-    };
+  // Input validation and sanitization
+  if (!role?.trim() || !description?.trim()) {
+    return res.status(400).json({
+      success: false,
+      error:
+        'Both "role" and "description" fields are required and cannot be empty.',
+    });
+  }
 
-       // Check subscription type and usage limits
-       const is_free_tier = subscription.type === 'free';
-       const is_paid_tier = subscription.type === 'paid'; // Check if the user has a paid subscription
-       const free_usage = subscription.free_tier_usage;
-       const paid_usage = subscription.paid_tier_usage;
-       const active_status = 'active'
-   
-       // Check if free tier usage is active
-       const is_free_usage_active = subscription.free_tier_usage.status === active_status ; // Assuming there's an 'active' field in free_usage
-       const is_paid_usage_active = subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
-    
-       console.log(`${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}` );
-       
-       // Ensure only one usage type is active at a time
-       if (is_free_usage_active && is_paid_usage_active) {
-         return res.status(400).json({
-           status: 400,
-           success: false,
-           error: 'Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.'
-         });
-       }
-   
-       // Handle free tier usage
-       if (is_free_tier && is_free_usage_active) {
-         // Check if the user has exhausted their free tier limits
-        //  console.log(`${free_usage.requests_made}`);
-         
-         if (free_usage.requests_made >= free_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Free tier limits exceeded. Please upgrade your subscription.'
-           });
-         }
-       }
-   
-       // Handle paid tier usage
-       if (is_paid_tier && is_paid_usage_active) {
-         // Check if the user has exhausted their paid tier limits
-         console.log(`Paid usage: ${paid_usage.requests_made}`);
-         
-         if (paid_usage.requests_made >= paid_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Paid tier limits exceeded. Please contact support for assistance.'
-           });
-         }
-       }
+  // Check description length for free tier
+  if (description.length > 300) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: "For free tier, you have only 300 character limits.",
+    });
+  }
+
+  // Fetch user subscription details
+  const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
+  if (!subscription) {
+    return res.status(404).json({
+      success: false,
+      error: "User subscription not found.",
+    });
+  }
+
+  // Check subscription type and usage limits
+  const is_free_tier = subscription.type === "free";
+  const is_paid_tier = subscription.type === "paid"; // Check if the user has a paid subscription
+  const free_usage = subscription.free_tier_usage;
+  const paid_usage = subscription.paid_tier_usage;
+  const active_status = "active";
+
+  // Check if free tier usage is active
+  const is_free_usage_active =
+    subscription.free_tier_usage.status === active_status; // Assuming there's an 'active' field in free_usage
+  const is_paid_usage_active =
+    subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
+
+  console.log(
+    `${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}`
+  );
+
+  // Ensure only one usage type is active at a time
+  if (is_free_usage_active && is_paid_usage_active) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error:
+        "Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.",
+    });
+  }
+
+  // Handle free tier usage
+  if (is_free_tier && is_free_usage_active) {
+    // Check if the user has exhausted their free tier limits
+    //  console.log(`${free_usage.requests_made}`);
+
+    if (free_usage.requests_made >= free_usage.request_limit) {
+      return res.status(403).json({
+        status: 403,
+        success: false,
+        error: "Free tier limits exceeded. Please upgrade your subscription.",
+      });
+    }
+  }
+
+  // Handle paid tier usage
+  if (is_paid_tier && is_paid_usage_active) {
+    // Check if the user has exhausted their paid tier limits
+    console.log(`Paid usage: ${paid_usage.requests_made}`);
+
+    if (paid_usage.requests_made >= paid_usage.request_limit) {
+      return res.status(403).json({
+        status: 403,
+        success: false,
+        error:
+          "Paid tier limits exceeded. Please contact support for assistance.",
+      });
+    }
+  }
 
   // OpenAI prompt
   const prompt = `
@@ -248,44 +251,48 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
   try {
     // Call OpenAI API
     const response = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',  // or use 'gpt-4' depending on availability
+      model: "gpt-3.5-turbo", // or use 'gpt-4' depending on availability
       messages: [
-        { role: 'user', content: prompt },
-        { role: 'system', content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull` }
+        { role: "user", content: prompt },
+        {
+          role: "system",
+          content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull`,
+        },
       ],
     });
 
-    console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
+    console.log(
+      `response in genrate with ai contrat ${JSON.stringify(response)}`
+    );
     const aiResponse = response.choices[0].message.content.trim();
-       
+
     // Validate AI response structure
-      //  if (!aiResponse?.Response?.length) {
-      //   throw new Error('Invalid AI response structure');
-      // }
+    //  if (!aiResponse?.Response?.length) {
+    //   throw new Error('Invalid AI response structure');
+    // }
 
     // Send the response back to the client
-      // Update usage statistics
-      if (is_free_tier) {
-        subscription.free_tier_usage.requests_made += 1;
-        // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
-        await subscription.save();
-      } else {
-
-        // For paid tier, we can log the usage if needed, but no limits
-        // Example: Log the usage or perform any other action if required
-        console.log(`Paid user ${userId} generated a contract without limits.`);
-        subscription.paid_tier_usage.requests_made += 1;
-        await subscription.save();
-      }
+    // Update usage statistics
+    if (is_free_tier) {
+      subscription.free_tier_usage.requests_made += 1;
+      // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
+      await subscription.save();
+    } else {
+      // For paid tier, we can log the usage if needed, but no limits
+      // Example: Log the usage or perform any other action if required
+      console.log(`Paid user ${userId} generated a contract without limits.`);
+      subscription.paid_tier_usage.requests_made += 1;
+      await subscription.save();
+    }
     res.status(200).json({
-      status:200,
+      status: 200,
       success: true,
       generatedResponse: JSON.parse(aiResponse),
     });
   } catch (error) {
-    console.error('Error calling OpenAI API:', error.message);
+    console.error("Error calling OpenAI API:", error.message);
     res.status(500).json({
-      error: 'Failed to generate contract details. Please try again later.',
+      error: "Failed to generate contract details. Please try again later.",
     });
   }
 };
@@ -448,7 +455,6 @@ const projectContractCreate = async (req, res) => {
 const getProjectContractFromParams = async (req, res) => {
   const contract_id = req.params.id;
   try {
-    Connection(URL);
     const contract_details = await Contract.findById({ _id: contract_id });
     res.status(200).json({
       status: 200,
@@ -469,7 +475,6 @@ const getContractBwtweebUsers = async (req, res) => {
   const otherUserId = req.params.id;
 
   try {
-    Connection(URL);
     // console.log({"sender":otherUserId,"reciver":req.loggedInUser}||{"sender" : otherUserId,"reciver":req.loggedInUser});
     const user_data = await Contract.find(
       { sender: otherUserId, reciver: req.loggedInUser } || {
@@ -507,7 +512,6 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
   }
 
   try {
-    Connection(URL);
     console.log(query);
     const user_data = await Contract.find(query);
 
@@ -539,7 +543,6 @@ const getAllProjectContractWithRespectToReceiver = async (req, res) => {
   }
 
   try {
-    Connection(URL);
     const user_data = await Contract.find(query);
 
     res.status(200).json({
@@ -584,7 +587,6 @@ const updateProjectContractWithRespectToUser = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const exist_contract = await Contract.findById({ _id: contract_id });
       console.log("exist contract", exist_contract);
       if (!exist_contract) {
@@ -676,7 +678,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
           }
         );
       }
-      Connection(URL);
+
       const updatedContract = await Contract.findByIdAndUpdate(
         contractId,
         {
@@ -777,7 +779,6 @@ const updateSellerDeliveredProject = async (req, res) => {
   } else {
     if (action_type === "SUCCESS") {
       try {
-        Connection(URL);
         const updated_contract = await Contract.findByIdAndUpdate(
           { _id: contract_id },
           {
@@ -868,7 +869,6 @@ const updateBuyerConfirmDeliveredProject = async (req, res) => {
   } else {
     if (action_type === "SUCCESS") {
       try {
-        Connection(URL);
         const updated_contract = await Contract.findByIdAndUpdate(
           { _id: contract_id },
           {

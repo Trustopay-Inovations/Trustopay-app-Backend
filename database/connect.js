@@ -37,4 +37,4 @@ const runTransaction = async (transactionCallback) => {
     session.endSession();
   }
 };
-module.exports = { connectToDatabase, Disconnection, runTransaction };
+module.exports = { connectToDatabase, runTransaction };

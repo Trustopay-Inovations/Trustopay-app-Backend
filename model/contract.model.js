@@ -129,10 +129,18 @@ const contract_schema = new mongoose.Schema({
         required: true,
         min: 0,
       },
+      title: {
+        type: String,
+        required: true,
+        trim: true,
+        minlength: 3,
+        maxlength: 100,
+      },
       description: {
         type: String,
         required: true,
         trim: true,
+        minlength: 3,
         maxlength: 500,
       },
       delevery_confirmed_by_seller: {
