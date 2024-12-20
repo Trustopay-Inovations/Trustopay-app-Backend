@@ -27,7 +27,11 @@ const responseFormatter = require("./middleware/responseFormatter");
 
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8081;
+const URL = process.env.MONGO_CONN;
+const PORT = process.env.PORT || 8081;
 const app = express();
+logging();
+connectToDatabase(URL);
 logging();
 connectToDatabase(URL);
 app.use(express.json());
@@ -40,6 +44,9 @@ app.use(
 app.use(responseFormatter);
 app.use(helmet());
 
+app.get("/", (req, res) => {
+  res.send("server is up and running");
+});
 app.get("/", (req, res) => {
   res.send("server is up and running");
 });
@@ -60,6 +67,7 @@ cron.schedule("0 */12 * * *", async () => {
 
 const server = createServer(app);
 server.listen(PORT, () => {
+  console.info(`Server is listening at port ${PORT}`);
   console.info(`Server is listening at port ${PORT}`);
 });
 
