@@ -1,4 +1,4 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");

@@ -3,7 +3,7 @@ const fs = require("fs");
 const jwt = require("jsonwebtoken");
 const qs = require("qs");
 
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY =
   process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
@@ -24,7 +24,7 @@ const TEXT_LOCAL_SENDER_TEMPLATE_NAME =
   process.env.TEXT_LOCAL_SENDER_TEMPLATE_NAME;
 
 const { Users } = require("../model/user.model");
-const {AI_Subscription} = require('../model/ai_subscription.model');
+const { AI_Subscription } = require("../model/ai_subscription.model");
 const { validationResult, body } = require("express-validator");
 const { otpVerification } = require("../helpers/otp.validate");
 const passwordValidator = require("password-validator");
@@ -101,7 +101,6 @@ const userSignup = async (req, res) => {
           message: "Password is Invalid",
         });
       } else {
-        Connection(URL);
         const exist_user = await Users.findOne({ email: email });
         console.log("exist user", exist_user);
         if (exist_user) {
@@ -136,33 +135,36 @@ const userSignup = async (req, res) => {
           await new_user_data_save.save();
 
           // Create AI_Subscription document with default values
-    const new_subscription = new AI_Subscription({
-      user_owned_id: new_user_data_save._id, // Link the subscription to the user
-      type: 'free', // Default subscription type
-      subscription_start_date: Date.now(),
-      subscription_end_date: null, // For free-tier, this might not be needed
-      billing_cycle: 'monthly', // Default billing cycle
-      next_billing_date: null, // No billing for free tier
-      free_tier_usage: {
-        status: 'active',
-        request_limit: 100, // Default for free tier
-        character_limit: 1000, // Default for free tier
-        requests_made: 0,
-        character_used: 0,
-        monthly_reset_date: Date.now(), // This should be checked to reset usage monthly
-      },
-      paid_tier_usage: {
-        status: 'inactive',
-        request_limit: 0, // Default for free tier
-        character_limit: 0, // Default for free tier
-        requests_made: 0,
-        character_used: 0,
-      }
-    });
+          const new_subscription = new AI_Subscription({
+            user_owned_id: new_user_data_save._id, // Link the subscription to the user
+            type: "free", // Default subscription type
+            subscription_start_date: Date.now(),
+            subscription_end_date: null, // For free-tier, this might not be needed
+            billing_cycle: "monthly", // Default billing cycle
+            next_billing_date: null, // No billing for free tier
+            free_tier_usage: {
+              status: "active",
+              request_limit: 100, // Default for free tier
+              character_limit: 1000, // Default for free tier
+              requests_made: 0,
+              character_used: 0,
+              monthly_reset_date: Date.now(), // This should be checked to reset usage monthly
+            },
+            paid_tier_usage: {
+              status: "inactive",
+              request_limit: 0, // Default for free tier
+              character_limit: 0, // Default for free tier
+              requests_made: 0,
+              character_used: 0,
+            },
+          });
 
-    // Save the subscription document
-    const  new_subscription_id = await new_subscription.save();
-    const update_ai_subscription_id_in_user = await Users.findByIdAndUpdate(new_user_data_save._id,{$set:{"ai_subscription_id":new_subscription_id._id}});
+          // Save the subscription document
+          const new_subscription_id = await new_subscription.save();
+          const update_ai_subscription_id_in_user =
+            await Users.findByIdAndUpdate(new_user_data_save._id, {
+              $set: { ai_subscription_id: new_subscription_id._id },
+            });
           res.status(201).json({
             status: 201,
             success: true,
@@ -173,7 +175,7 @@ const userSignup = async (req, res) => {
       }
     } catch (err) {
       console.log(`Error in catch : ${err}`);
-      
+
       if (err.errorResponse.code === 11000) {
         res.status(400).json({
           status: 400,
@@ -213,7 +215,6 @@ const loginWithEmail = async (req, res) => {
           message: "Password is Invalid",
         });
       } else {
-        Connection(URL);
         const user_detail = await Users.findOne({
           email: email,
         });
@@ -297,7 +298,6 @@ const sendOtpTwilio = async (req, res) => {
     });
   } else {
     try {
-      await Connection(URL);
       let otp = (await generateOTP(6)).toString();
       console.log("otp before->", otp);
       const current_date = new Date();
@@ -341,7 +341,6 @@ const verifyOtpTwilio = async (req, res) => {
     });
   } else {
     try {
-      await Connection(URL);
       const user_data = await Users.findOne({
         phone,
         otp,
@@ -410,7 +409,6 @@ const userSignupFromTwilio = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const exist_user = await Users.findOne({
         $or: [{ email }, { phone: phone_no }],
       });
@@ -486,7 +484,7 @@ const loginWithTwilio = async (req, res) => {
       //     message: "Password is Invalid",
       //   });
       // } else {
-      Connection(URL);
+
       const user_detail = await Users.findOne({
         phone: phone_no,
       });
@@ -594,7 +592,6 @@ const userSignupFromTextLocalSms = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const exist_user = await Users.findOne({
         $or: [{ email }, { phone: phone_no }],
       });
@@ -688,7 +685,6 @@ const verifyOtpTextLocalSms = async (req, res) => {
     });
   } else {
     try {
-      await Connection(URL);
       const user_data = await Users.findOne({
         phone,
         otp,
@@ -755,7 +751,6 @@ const loginWithTextLocalSms = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const user_detail = await Users.findOne({
         phone: phone_no,
       });
@@ -906,11 +901,9 @@ const loginWithOtpLessAuth = async (req, res) => {
           message: "Password is Invalid",
         });
       }
-      Connection(URL);
       const user_detail = await Users.findOne({
         email: email,
       });
-
       if (!user_detail) {
         console.log("User not found");
         return res.status(404).json({
@@ -973,7 +966,6 @@ const signupWithOtpLessAuth = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const exist_user = await Users.findOne({ email: email });
       console.log("exist user", exist_user);
       if (exist_user) {

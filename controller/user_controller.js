@@ -1,4 +1,4 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { validationResult, body } = require("express-validator");
@@ -62,7 +62,6 @@ const fetchAllUsers = async (req, res) => {
   try {
     console.log(process.env.FIREBASE_AUTH_KEY);
 
-    Connection(URL);
     const userCount = await Users.countDocuments();
     // const totalPages = Math.floor(userCount / limit);
 
@@ -107,8 +106,6 @@ const fetchOneUser = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
-
       const user_data = await Users.findOne(
         { phone: phone_number },
         {
@@ -154,7 +151,6 @@ const fetchUserData = async (req, res) => {
   const _id = req.params.id;
 
   try {
-    Connection(URL);
     const user_data = await Users.findById(
       { _id },
       { password: 0, access_token: 0, otp: 0 }
@@ -243,7 +239,6 @@ const addBankAccount = async (req, res) => {
       });
     } else {
       try {
-        Connection(URL);
         const bank_id = generateBankId();
         // console.log(bank_id);
         let bank_obj = {
@@ -303,7 +298,6 @@ const fetchBankAccount = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const fetch_bank_document = await Users.findById(
         { _id },
         {
@@ -379,8 +373,6 @@ const addFcmToken = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
-
       const update_fcm_token = await Users.findOneAndUpdate(
         {
           _id,
@@ -423,7 +415,6 @@ const fetchUserTransactionRecordHistory = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const user_data = await Users.findById(
         { _id },
         { transactions_record: 1 }
@@ -584,7 +575,6 @@ const verifyOtpAadharKyc = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const {
         kyc_verification_transactions_id: { ref_id, order_id },
         user_confidential_data: { aadhar_card_data },
@@ -715,7 +705,6 @@ const fetchPanDetailsKyc = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const get_auth_token_of_subspace = await getAuthToken();
       // console.log(payload);
       const headers = {

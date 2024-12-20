@@ -9,7 +9,7 @@ const { validationResult, body } = require("express-validator");
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AdminContractPayoutApproval } = require("../model/admin.model");
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const { Connect } = require("twilio/lib/twiml/VoiceResponse");
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
@@ -21,185 +21,183 @@ const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
-const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE=
- process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;  
+const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
+  process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 // Function to send UPI payment request
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
-const errors = validationResult(req);
-const contract_id = req.params.contract_id;
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
 
+  const { phone, email, pan, purpose, metadata } = req.body;
 
-const { phone, email, pan, purpose, metadata } = req.body;
-
-metadata.contract_id = contract_id;
-if (!errors.isEmpty()) {
-  res.status(400).json({
-    status: 400,
-    message: "Something went wrong!",
-    error: errors,
-  });
-} else {
-  let payment_object_update = {};
-
-  try {
-    Connection(URL);
-    const { project_amount, buyer, project_name } = await Contract.findById({
-      _id: contract_id,
+  metadata.contract_id = contract_id;
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
     });
-    const new_amount_after_trustopay_commision =
-      payingCommisionToTrustopay(project_amount);
-    console.log("amt after commision", new_amount_after_trustopay_commision);
+  } else {
+    let payment_object_update = {};
 
-    const payload = {
-      phone,
-      email,
-      pan,
-      purpose,
-      amount: new_amount_after_trustopay_commision,
-      metadata,
-    };
-    const get_auth_token_of_subspace = await getAuthToken();
-    // console.log(payload);
-    const headers = {
-      Authorization: `Bearer ${get_auth_token_of_subspace}`,
-      "Content-Type": "application/json",
-    };
+    try {
+      const { project_amount, buyer, project_name } = await Contract.findById({
+        _id: contract_id,
+      });
+      const new_amount_after_trustopay_commision =
+        payingCommisionToTrustopay(project_amount);
+      console.log("amt after commision", new_amount_after_trustopay_commision);
 
-    const response = await axios.post(
-      API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE,
-      payload,
-      { headers }
-    );
-    // if(response.response.status === 400){
-    //     return res.status(400).json({
-    //         status:400,
-    //         message:response.data.message
-    //     })
-    // }
-    console.log(response?.data);
-    console.log("Payment request sent successfully:", response?.data);
-    const istTime = new Date().toLocaleString('en-US', {
-      timeZone: 'Asia/Kolkata',
-      hour12: false
-    });
-    if (response?.status === 200) {
-      payment_object_update.payment_id = response.data.paymentId;
-      payment_object_update.payment_done_status = false;
-
-      let transaction_record_pay_in = {
-        payment_id: payment_object_update.payment_id,
-        paid_status: payment_object_update.payment_done_status,
-        transaction_amount: new_amount_after_trustopay_commision,
-        meta_data: {
-          transaction_timing: new Date(istTime),
-          contract_id: contract_id,
-          project_name: project_name,
-        },
+      const payload = {
+        phone,
+        email,
+        pan,
+        purpose,
+        amount: new_amount_after_trustopay_commision,
+        metadata,
       };
-      // console.log(transaction_record_pay_in);
+      const get_auth_token_of_subspace = await getAuthToken();
+      // console.log(payload);
+      const headers = {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+        "Content-Type": "application/json",
+      };
 
-      const payment_id_store = await Contract.findByIdAndUpdate(
-        { _id: contract_id },
-        { $push: { payments_to_trustopay: payment_object_update } },
-        { new: true }
+      const response = await axios.post(
+        API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE,
+        payload,
+        { headers }
       );
+      // if(response.response.status === 400){
+      //     return res.status(400).json({
+      //         status:400,
+      //         message:response.data.message
+      //     })
+      // }
+      console.log(response?.data);
+      console.log("Payment request sent successfully:", response?.data);
+      const istTime = new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour12: false,
+      });
+      if (response?.status === 200) {
+        payment_object_update.payment_id = response.data.paymentId;
+        payment_object_update.payment_done_status = false;
 
-      const update_user_transaction = await Users.findByIdAndUpdate(
-        { _id: buyer },
-        {
-          $push: {
-            "transactions_record.pay_in_transaction_record":
-              transaction_record_pay_in,
+        let transaction_record_pay_in = {
+          payment_id: payment_object_update.payment_id,
+          paid_status: payment_object_update.payment_done_status,
+          transaction_amount: new_amount_after_trustopay_commision,
+          meta_data: {
+            transaction_timing: new Date(istTime),
+            contract_id: contract_id,
+            project_name: project_name,
           },
-        },
-        { new: true }
-      );
-      // console.log("",payment_id_store);
-      return res.status(200).json({
-        status: 200,
-        success: true,
-        message: `UPI-Payment request Intently send successfully`,
-        data: response.data,
-      });
-    }
-    // return response.data; // Optionally return the response data
-  } catch (error) {
-    if (error.response) {
-      // The request was made and the server responded with a status code
-      // that falls out of the range of 2xx
-      console.error("Error response data:", error.response.data);
-      console.error("Error response status:", error.response.status);
-      console.error("Error response headers:", error.response.headers);
-      let status_code, error_message;
-      // Handle specific status codes
-      switch (error.response.status) {
-        case 400:
-          // Bad Request
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Bad Request: ", error.response.data.message);
+        };
+        // console.log(transaction_record_pay_in);
 
-          break;
-        case 401:
-          // Unauthorized
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Unauthorized: ", error.response.data.message);
-          break;
-        case 403:
-          // Forbidden
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Forbidden: ", error.response.data.message);
-          break;
-        case 404:
-          // Not Found
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("Not Found: ", error.response.data.message);
-          break;
-        case 500:
-          // Internal Server Error
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error(
-            "Internal Server Error: ",
-            error.response.data.message
-          );
-          break;
-        default:
-          status_code = error.response.status;
-          error_message = error.response.data.message;
-          console.error("An error occurred: ", error.response.data.message);
-          break;
+        const payment_id_store = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          { $push: { payments_to_trustopay: payment_object_update } },
+          { new: true }
+        );
+
+        const update_user_transaction = await Users.findByIdAndUpdate(
+          { _id: buyer },
+          {
+            $push: {
+              "transactions_record.pay_in_transaction_record":
+                transaction_record_pay_in,
+            },
+          },
+          { new: true }
+        );
+        // console.log("",payment_id_store);
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `UPI-Payment request Intently send successfully`,
+          data: response.data,
+        });
       }
-      res.status(error.response.status).json({
-        status: status_code,
-        success: false,
-        message: error_message || "An error occurred",
-      });
-    } else if (error.request) {
-      // The request was made but no response was received
-      console.error("No response received:", error.request);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.request,
-      });
-    } else {
-      // Something happened in setting up the request that triggered an Error
-      console.error("Error:", error.message);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        message: error.message,
-      });
+      // return response.data; // Optionally return the response data
+    } catch (error) {
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        // that falls out of the range of 2xx
+        console.error("Error response data:", error.response.data);
+        console.error("Error response status:", error.response.status);
+        console.error("Error response headers:", error.response.headers);
+        let status_code, error_message;
+        // Handle specific status codes
+        switch (error.response.status) {
+          case 400:
+            // Bad Request
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Bad Request: ", error.response.data.message);
+
+            break;
+          case 401:
+            // Unauthorized
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Unauthorized: ", error.response.data.message);
+            break;
+          case 403:
+            // Forbidden
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Forbidden: ", error.response.data.message);
+            break;
+          case 404:
+            // Not Found
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Not Found: ", error.response.data.message);
+            break;
+          case 500:
+            // Internal Server Error
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error(
+              "Internal Server Error: ",
+              error.response.data.message
+            );
+            break;
+          default:
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("An error occurred: ", error.response.data.message);
+            break;
+        }
+        res.status(error.response.status).json({
+          status: status_code,
+          success: false,
+          message: error_message || "An error occurred",
+        });
+      } else if (error.request) {
+        // The request was made but no response was received
+        console.error("No response received:", error.request);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.request,
+        });
+      } else {
+        // Something happened in setting up the request that triggered an Error
+        console.error("Error:", error.message);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.message,
+        });
+      }
     }
   }
-}
 };
 const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
@@ -218,7 +216,6 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
     let payment_object_update = {};
 
     try {
-      Connection(URL);
       const { project_amount, buyer, project_name } = await Contract.findById({
         _id: contract_id,
       });
@@ -255,9 +252,9 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
       // }
       console.log(response?.data);
       console.log("Payment request sent successfully:", response?.data);
-      const istTime = new Date().toLocaleString('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour12: false
+      const istTime = new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour12: false,
       });
       if (response?.status === 200) {
         payment_object_update.payment_id = response.data.paymentId;
@@ -389,7 +386,6 @@ const checkUPIPaymentStatus = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const {
         payments_to_trustopay,
         project_name,
@@ -610,7 +606,6 @@ const sendBankPayoutRequest = async (req, res) => {
       error: errors,
     });
   } else {
-    Connection(URL);
     const contract_details = await Contract.findById(contract_id);
     const {
       project_milestone_timeline: { payment_released, buyer_confirms_delivery },
@@ -766,7 +761,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
   // console.log(new_amount_after_trustopay_commision);
   const user_id_from_token = extractUserIdAfterToken(req, res);
   console.log(user_id_from_token);
-  
+
   if (user_id_from_token === user_id) {
     if (!errors.isEmpty()) {
       res.status(400).json({
@@ -776,12 +771,10 @@ const updatePayoutRequestFromUser = async (req, res) => {
       });
     } else {
       try {
-        Connection(URL);
-
         const fetch_contract_details = await Contract.findById({
           _id: contract_id,
         });
-        console.log("fetched contract details-->",fetch_contract_details);
+        console.log("fetched contract details-->", fetch_contract_details);
         if (fetch_contract_details) {
           const {
             contract_unique_id,
@@ -820,9 +813,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
                   "first complete the buyer confirm delivery task , no payment is processing for now :(",
               });
             } else if (buyer_confirms_delivery && !payment_released) {
-              
               const update_payout_request = await Contract.findOneAndUpdate(
-                {  _id:contract_id },
+                { _id: contract_id },
                 { $set: { payout_request: true } },
                 { new: true }
               );
@@ -847,8 +839,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
                     const fetch_user_data = await Users.findById({
                       _id: user_id,
                     });
-                    console.log("fetched user data-->",fetch_user_data);
-                    
+                    console.log("fetched user data-->", fetch_user_data);
+
                     if (fetch_user_data) {
                       // console.log(user_data);
                       const {
@@ -1368,7 +1360,6 @@ const updateStatusOfPayout = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
       const update_payout_request = await Contract.findByIdAndUpdate(
         { _id: contract_id },
         { $set: { payout_request: true } },

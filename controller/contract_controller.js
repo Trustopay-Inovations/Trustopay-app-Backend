@@ -1,4 +1,4 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
 const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
@@ -19,7 +19,6 @@ const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
-const measureExecutionTime = require("../helpers/mesureExecutionTime");
 const { OpenAI } = require("openai"); // Updated import for v4.x.x
 const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;
 
@@ -84,7 +83,6 @@ const getAllContract = async (req, res) => {
 };
 const updateContract = async (req, res) => {
   try {
-    Connection(URL);
   } catch (err) {
     console.log(err);
     res.status(400).json({
@@ -96,7 +94,6 @@ const updateContract = async (req, res) => {
 };
 const deleteContract = async (req, res) => {
   try {
-    Connection(URL);
   } catch (err) {
     console.log(err);
     res.status(400).json({
@@ -131,7 +128,6 @@ const generateContractWithOpenSeaAi = async (req, res) => {
       error: "For free tier, you have only 300 character limits.",
     });
   }
-  Connection(URL);
   // Fetch user subscription details
   const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
   if (!subscription) {
