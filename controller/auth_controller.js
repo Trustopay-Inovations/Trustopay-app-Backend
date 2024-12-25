@@ -1061,8 +1061,8 @@ const userSignupFromFastTwoSms = async(req,res) =>{
        $or :[ {email},
         { phone: phone_no}]
       });
-      console.log("exist user", exist_user);
-      if (exist_user && exist_user?.verified) {
+      console.log("exist user", exist_user, `${exist_user?.phone === phone_no}`);
+      if (exist_user && exist_user.phone === phone_no && exist_user?.verified) {
         return res.status(400).json({
           status: 400,
           success: false,
