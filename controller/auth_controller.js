@@ -1089,6 +1089,7 @@ const userSignupFromFastTwoSms = async(req,res) =>{
           // Check if the user is a test user
       const test_user_otp = test_users.find(user => user.phone === phone_no);
       let otp;
+      const current_date = new Date();
 
       if (test_user_otp) {
         otp = test_user_otp.otp; // Use the predefined OTP for the test user
@@ -1113,8 +1114,6 @@ const userSignupFromFastTwoSms = async(req,res) =>{
       } else {
         otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
       }
-
-        const current_date = new Date();
 
         try {
 
@@ -1234,6 +1233,7 @@ const userSignupFromFastTwoSms = async(req,res) =>{
             // Check if the user is a test user
             const test_user_otp = test_users.find(user => user.phone === phone_no);
             let otp;
+            const current_date = new Date();
       
             if (test_user_otp) {
               otp = test_user_otp.otp; // Use the predefined OTP for the test user
@@ -1266,7 +1266,6 @@ const userSignupFromFastTwoSms = async(req,res) =>{
               otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
             }
 
-      const current_date = new Date();
 
       try {
         const fast_two_dlt_sms_request_body = {
