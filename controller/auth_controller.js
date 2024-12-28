@@ -1037,10 +1037,23 @@ const signupWithOtpLessAuth = async (req, res) => {
 
 const userSignupFromFastTwoSms = async(req,res) =>{
   const errors = validationResult(req);
-  const email = (req.body.email || '').toLowerCase();
+    
+  // Test users array
+  const test_users = [
+    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "696969" },
+    // Add more test users as needed
+  ];
+  // Check if the user is a test user
+  const test_user_email = test_users.find(user => user.email === req.body.email);
+  const test_user_phone = test_users.find(user => user.phone === req.body.phone);
+  const email = test_user_email ? test_user_email.email.toLowerCase() : (req.body.email || '').toLowerCase();
+  // const email = (req.body.email || '').toLowerCase();
+ 
+
   // const password = req.body.password;
   const username = req.body.username;
-  const phone_no = req.body.phone;
+  const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
+  console.log(`email-${email} phone-${phone_no}`);
   let phone_no_for_fast_two_sms = phone_no;
 
   if (phone_no_for_fast_two_sms.startsWith('+91')) {
@@ -1070,8 +1083,18 @@ const userSignupFromFastTwoSms = async(req,res) =>{
         });
       }
         const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
-        let otp = (await generateOTP(6)).toString();
-        console.log("otp before->", otp);
+        
+        // let otp = (await generateOTP(6)).toString();
+        // console.log("otp before->", otp);
+          // Check if the user is a test user
+      const test_user_otp = test_users.find(user => user.phone === phone_no);
+      let otp;
+
+      if (test_user_otp) {
+        otp = test_user_otp.otp; // Use the predefined OTP for the test user
+      } else {
+        otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
+      }
 
         const current_date = new Date();
 
@@ -1147,7 +1170,16 @@ const userSignupFromFastTwoSms = async(req,res) =>{
  const loginWithFastTwoSms = async(req,res) =>{
   const errors = validationResult(req);
   // const email = req.body.email;
-  const phone_no = req.body.phone;
+  const test_users = [
+    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "899899" },
+    // Add more test users as needed
+  ];
+  const test_user_phone = test_users.find(user => user.phone === req.body.phone);
+
+  const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
+  // console.log(` phone-${phone_no}`);
+  
+  // const phone_no = req.body.phone;
 
   let phone_no_for_fast_two_sms = phone_no;
 
@@ -1178,8 +1210,18 @@ const userSignupFromFastTwoSms = async(req,res) =>{
         });
       }
 
-      let otp = (await generateOTP(6)).toString();
-      console.log("otp before->", otp);
+      // let otp = (await generateOTP(6)).toString();
+      // console.log("otp before->", otp);
+
+            // Check if the user is a test user
+            const test_user_otp = test_users.find(user => user.phone === phone_no);
+            let otp;
+      
+            if (test_user_otp) {
+              otp = test_user_otp.otp; // Use the predefined OTP for the test user
+            } else {
+              otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
+            }
 
       const current_date = new Date();
 
