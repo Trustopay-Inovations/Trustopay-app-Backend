@@ -1171,7 +1171,7 @@ const userSignupFromFastTwoSms = async(req,res) =>{
   const errors = validationResult(req);
   // const email = req.body.email;
   const test_users = [
-    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "899899" },
+    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "696969" },
     // Add more test users as needed
   ];
   const test_user_phone = test_users.find(user => user.phone === req.body.phone);
