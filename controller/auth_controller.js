@@ -1040,7 +1040,7 @@ const userSignupFromFastTwoSms = async(req,res) =>{
     
   // Test users array
   const test_users = [
-    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "696969" },
+    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
     // Add more test users as needed
   ];
   // Check if the user is a test user
@@ -1092,6 +1092,24 @@ const userSignupFromFastTwoSms = async(req,res) =>{
 
       if (test_user_otp) {
         otp = test_user_otp.otp; // Use the predefined OTP for the test user
+        await Users.findOneAndUpdate(
+          { phone: phone_no, email },
+          {
+            phone: phone_no,
+            email,
+            user_id,
+            username,
+            otp,
+            otp_expiration: new Date(current_date.getTime()),
+            last_otp_request: new Date(current_date.getTime()),
+          },
+          { upsert: true, setDefaultsOnInsert: true, new: true }
+        );
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: `OTP Sent Successfully:)`,
+        });
       } else {
         otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
       }
@@ -1171,7 +1189,7 @@ const userSignupFromFastTwoSms = async(req,res) =>{
   const errors = validationResult(req);
   // const email = req.body.email;
   const test_users = [
-    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "696969" },
+    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
     // Add more test users as needed
   ];
   const test_user_phone = test_users.find(user => user.phone === req.body.phone);
@@ -1219,12 +1237,36 @@ const userSignupFromFastTwoSms = async(req,res) =>{
       
             if (test_user_otp) {
               otp = test_user_otp.otp; // Use the predefined OTP for the test user
+              const update_result = await Users.findOneAndUpdate(
+                { phone: phone_no },
+                {
+                  $set: {
+                    // access_token,
+                    otp,
+                    otp_expiration: new Date(current_date.getTime()),
+                  },
+                },
+                { new: true, upsert: true, setDefaultsOnInsert: true }
+              ).exec();
+              // console.log(update_result);
+              if (!update_result) {
+                console.log("User not updated !");
+                return res.status(400).json({
+                  status: 400,
+                  success: false,
+                  message: "User not updated!",
+                });
+              }
+              return res.status(200).json({
+                status: 200,
+                success: true,
+                message: `OTP Sent Successfully:)`,
+              });
             } else {
               otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
             }
 
       const current_date = new Date();
-
 
       try {
         const fast_two_dlt_sms_request_body = {
