@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const { body } = require("express-validator");
-const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio, userSignupFromTextLocalSms, loginWithTextLocalSms, verifyOtpTextLocalSms}  = require("../../controller/auth_controller");
+const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio, userSignupFromTextLocalSms, loginWithTextLocalSms, verifyOtpTextLocalSms,userSignupFromFastTwoSms, loginWithFastTwoSms, verifyOtpWithFastTwoSms}  = require("../../controller/auth_controller");
 const { getContractForm } = require("../../controller/contract_controller");
 const { createForm, getForm } = require("../../controller/forms_controller");
 const { webCallBackHook } = require("../../controller/payment_controller");
@@ -106,15 +106,15 @@ const verifyOTPValidation = [
 
 
 
-router.post("/signup",userSignup);
-router.post('/login-with-email',emailLoginValidation, loginWithEmail);
+// router.post("/signup",userSignup);
+// router.post('/login-with-email',emailLoginValidation, loginWithEmail);
 
 //OTPLESS API
 router.post("/otpless-signup", signupValidationForOtpless,signupWithOtpLessAuth);
 router.get('/otpless-login',emailLoginValidationForOtpless,loginWithOtpLessAuth);
 
 //send-otp
-router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
+// router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 // router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTwilio) 
 
 
@@ -125,9 +125,14 @@ router.post('/send-otp-twilio',otpValidation,sendOtpTwilio) ;
 
 
 //TEXT-LOCAL-SMS-API
-router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
-router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTextLocalSms);
-router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTextLocalSms);
+// router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromTextLocalSms) ;
+// router.post('/login-with-twilio',emailLoginValidationWithTwilio, loginWithTextLocalSms);
+// router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpTextLocalSms);
+
+//FAST-TWO-SMS-DLT-API
+router.post('/signup-with-twilio',signupValidationWithTwilio,userSignupFromFastTwoSms) ;
+router.post('/login-with-twilio',emailLoginValidationWithTwilio,loginWithFastTwoSms );
+router.post('/verify-otp-twilio',verifyOTPTwilioValidation,verifyOtpWithFastTwoSms);
 
 
 router.post('/create-form',createForm);

@@ -6,6 +6,15 @@ const messageSchema = new mongoose.Schema({
     receiver: { type: mongoose.Schema.Types.ObjectId, required: true },
     content: { type: String, required: true },
     roomID: { type: String, required: true },
+    createdAt: {
+      type: Date,
+      default: () => {
+        return new Date().toLocaleString('en-US', {
+          timeZone: 'Asia/Kolkata',
+          hour12: false
+        });
+      }
+    }
   }, { timestamps: true });
 
 

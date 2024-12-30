@@ -25,11 +25,13 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.4.0",
     "node-cron": "^3.0.3",
+    "openai": "^4.76.0",
     "otpless-node-js-auth-sdk": "^1.0.8",
     "password-validator": "^5.3.0",
     "qs": "^6.13.0",
-    "socket.io": "^4.8.0",
+    "socket.io": "^4.8.1",
     "twilio": "^5.1.0",
-    "uuid": "^9.0.1"
+    "uuid": "^9.0.1",
+    "ws": "^8.18.0"
   }
 }
