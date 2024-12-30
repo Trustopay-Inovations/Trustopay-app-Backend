@@ -37,19 +37,23 @@ const contract_schema = new mongoose.Schema(
 
     sender: {
       type: String,
+      ref: "Users",
       default: "",
     },
     receiver: {
       type: String,
+      ref: "Users",
       default: "",
     },
 
     buyer: {
       type: String,
+      ref: "Users",
       default: "",
     },
     seller: {
       type: String,
+      ref: "Users",
       default: "",
     },
     contract_acceptance_status: {
@@ -106,7 +110,7 @@ const contract_schema = new mongoose.Schema(
       type:Boolean,
       default:false
     },
-    
+    milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone',required:true }
   },
   { versionKey: false }
 );

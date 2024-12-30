@@ -44,6 +44,7 @@ const {
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
+const { createMilestone } = require("../../controller/milestone_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -309,6 +310,9 @@ router.patch(
   updateStatusOfPayout
 );
 
+/* Milestone API's */
+
+router.post('/create-milestone',createMilestone)
 
 //USER's API's
 // router.get(
@@ -417,7 +421,6 @@ router.get(
 );
 
 //Admin CRUD's API's and Admin Payment related API
-
 router.get(
   '/contract-fetch-from-admin-level',
   verifyAccessToken,
