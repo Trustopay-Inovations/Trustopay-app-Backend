@@ -91,8 +91,11 @@ const addSubscriptionToAllUsers = async (subscriptionType) => {
       // Iterate over each user and add a subscription
       const results = [];
       for (const user of users) {
-        const result = await addSubscriptionToExistingUser(user._id, subscriptionType);
-        results.push(result);
+        // Check if the user already has an ai_subscription
+        if (!user.ai_subscription_id) { // Only add subscription if it doesn't exist
+          const result = await addSubscriptionToExistingUser(user._id, subscriptionType);
+          results.push(result);
+        }
       }
       console.log('Subscriptions added to all users.');
       
