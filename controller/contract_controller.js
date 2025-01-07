@@ -142,55 +142,70 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
       });
     };
 
-       // Check subscription type and usage limits
-       const is_free_tier = subscription.type === 'free';
-       const is_paid_tier = subscription.type === 'paid'; // Check if the user has a paid subscription
-       const free_usage = subscription.free_tier_usage;
-       const paid_usage = subscription.paid_tier_usage;
-       const active_status = 'active'
+      //  // Check subscription type and usage limits
+      //  const is_free_tier = subscription.type === 'free';
+      //  const is_paid_tier = subscription.type === 'paid'; // Check if the user has a paid subscription
+      //  const free_usage = subscription.free_tier_usage;
+      //  const paid_usage = subscription.paid_tier_usage;
+      //  const active_status = 'active'
    
-       // Check if free tier usage is active
-       const is_free_usage_active = subscription.free_tier_usage.status === active_status ; // Assuming there's an 'active' field in free_usage
-       const is_paid_usage_active = subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
+      //  // Check if free tier usage is active
+      //  const is_free_usage_active = subscription.free_tier_usage.status === active_status ; // Assuming there's an 'active' field in free_usage
+      //  const is_paid_usage_active = subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
     
-       console.log(`${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}` );
+      //  console.log(`${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}` );
        
-       // Ensure only one usage type is active at a time
-       if (is_free_usage_active && is_paid_usage_active) {
-         return res.status(400).json({
-           status: 400,
-           success: false,
-           error: 'Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.'
-         });
-       }
+      //  // Ensure only one usage type is active at a time
+      //  if (is_free_usage_active && is_paid_usage_active) {
+      //    return res.status(400).json({
+      //      status: 400,
+      //      success: false,
+      //      error: 'Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.'
+      //    });
+      //  }
    
-       // Handle free tier usage
-       if (is_free_tier && is_free_usage_active) {
-         // Check if the user has exhausted their free tier limits
-        //  console.log(`${free_usage.requests_made}`);
+      //  // Handle free tier usage
+      //  if (is_free_tier && is_free_usage_active) {
+      //    // Check if the user has exhausted their free tier limits
+      //   //  console.log(`${free_usage.requests_made}`);
          
-         if (free_usage.requests_made >= free_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Free tier limits exceeded. Please upgrade your subscription.'
-           });
-         }
-       }
+      //    if (free_usage.requests_made >= free_usage.request_limit) {
+      //      return res.status(403).json({
+      //        status: 403,
+      //        success: false,
+      //        error: 'Free tier limits exceeded. Please upgrade your subscription.'
+      //      });
+      //    }
+      //  }
    
-       // Handle paid tier usage
-       if (is_paid_tier && is_paid_usage_active) {
-         // Check if the user has exhausted their paid tier limits
-         console.log(`Paid usage: ${paid_usage.requests_made}`);
+      //  // Handle paid tier usage
+      //  if (is_paid_tier && is_paid_usage_active) {
+      //    // Check if the user has exhausted their paid tier limits
+      //    console.log(`Paid usage: ${paid_usage.requests_made}`);
          
-         if (paid_usage.requests_made >= paid_usage.request_limit) {
-           return res.status(403).json({
-             status: 403,
-             success: false,
-             error: 'Paid tier limits exceeded. Please contact support for assistance.'
-           });
-         }
-       }
+      //    if (paid_usage.requests_made >= paid_usage.request_limit) {
+      //      return res.status(403).json({
+      //        status: 403,
+      //        success: false,
+      //        error: 'Paid tier limits exceeded. Please contact support for assistance.'
+      //      });
+      //    }
+      //  }
+
+      const { type, free_tier_usage, paid_tier_usage } = subscription;
+      const is_free_tier = type === 'free';
+      const is_paid_tier = type === 'paid';
+      const active_status = 'active';
+  
+      // Check usage limits
+      if ((is_free_tier && free_tier_usage.status === active_status && free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
+          (is_paid_tier && paid_tier_usage.status === active_status && paid_tier_usage.requests_made >= paid_tier_usage.request_limit)) {
+        return res.status(403).json({
+          status: 403,
+          success: false,
+          error: `${is_free_tier ? 'Free' : 'Paid'} tier limits exceeded. Please upgrade your subscription.`,
+        });
+      }
 
   // OpenAI prompt
   const prompt = `
@@ -269,15 +284,16 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
       if (is_free_tier) {
         subscription.free_tier_usage.requests_made += 1;
         // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
-        await subscription.save();
+     
       } else {
 
         // For paid tier, we can log the usage if needed, but no limits
         // Example: Log the usage or perform any other action if required
         console.log(`Paid user ${userId} generated a contract without limits.`);
         subscription.paid_tier_usage.requests_made += 1;
-        await subscription.save();
+       
       }
+      await subscription.save();
     res.status(200).json({
       status:200,
       success: true,
