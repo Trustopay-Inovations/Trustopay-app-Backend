@@ -110,6 +110,17 @@ const user_schema = new Schema(
       default: {
         aadhar_card_data: {
           type:Object,
+          default:{
+                aadhar_number:{
+                  type: String,
+                },
+                aadhar_dob:{
+                  type: String,
+                },
+                aadhar_address:{
+                  type: String,
+                }
+          }
         },
         pan_card_data:{
           type:Object

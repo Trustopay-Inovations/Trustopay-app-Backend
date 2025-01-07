@@ -1435,7 +1435,20 @@ const verifyOtpWithFastTwoSms = async(req,res) =>{
       let access_token_with_user_id = access_token_from_sign_token +"_@!_"+ user_data_update._id;
       const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id,DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
 
+      console.log("jainish____________________________________________________________________________________________________");
+
       user_data_update.access_token = undefined;
+
+      const confedata = user_data_update.user_confidential_data;
+
+      confedata.aadhar_card_data.aadhar_number = confedata.aadhar_card_data.aadhar_number.slice(0, -4).replace(/\d/g, '*') 
+      + confedata.aadhar_card_data.aadhar_number.slice(-4);
+      confedata.aadhar_card_data.aadhar_address = 0;
+      confedata.aadhar_card_data.aadhar_dob = 0;
+
+
+      user_data_update.user_confidential_data = confedata;
+      
       return res.status(200).json({
         status: 200,
         success: true,
