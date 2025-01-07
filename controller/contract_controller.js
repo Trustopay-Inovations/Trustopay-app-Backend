@@ -214,59 +214,60 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
         });
       }
 
-  // OpenAI prompt
-  const prompt = `
-  Based on the following inputs:
-  1. Role: ${role.trim()}
-  2. Work Description:  ${description.trim()}
-  
-  Generate a detailed response for the following questions in JSON format:
-  - Contract title or name
-  - Project budget (in INR as an integer)
-  - Contract deadline (in integer like how many days)
-  - Ownership rights (either 'Buyer' or 'Seller')
-  - Number of revisions (integer value)
-  
-  Please ensure the response includes:
-  - A contract title or name based on the work description.
-  - Description will be 5 to 10 lines based on "${description}"
-  - A budget estimate in INR as an integer value.
-  - Ownership rights should be either 'Buyer' or 'Seller'.
-  - The number of revisions should be an integer value (e.g., 1, 3, etc.).
-  
-  The response should be structured as follows:
-  {
-    "Response": [
-      {
-        "Question": "Will you be creating it as a buyer or a seller?",
-        "answer": "${role}"
-      },
-      {
-        "Question": "What will be your Contract name?",
-        "answer": "[Contract Title]"  // GPT will generate this
-      },
-      {
-        "Question": "Description",
-        "answer": "[Description]" // GPT will generate this
-      },
-      {
-        "Question": "What will be your project budget?",
-        "answer": "[Budget Value]"  // GPT will generate this in INR
-      },
-      {
-        "Question": "What will be your Contract deadline?",
-        "answer": "[Integer Value]"  // GPT will generate this
-      },
-      {
-        "Question": "Ownership rights",
-        "answer": "[Buyer or Seller]"  // GPT will generate this as either 'Buyer' or 'Seller'
-      },
-      {
-        "Question": "Number of revisions",
-        "answer": "[Integer Value]"  // GPT will generate this as an integer
-      }
-    ]
-  }`;
+   // OpenAI prompt
+   const prompt = `
+   Based on the following inputs:
+   1. Role: ${role.trim()}
+   2. Work Description:  ${description.trim()}
+   
+   Generate a detailed response for the following questions in JSON format:
+   - Contract title or name
+   - Project budget (in INR as an integer, if user enters bigger and smaller value, then clamp it between 10 to 99000 and remove from description)
+   - Contract deadline (in integer like how many days)
+   - Ownership rights (either 'Buyer' or 'Seller')
+   - Number of revisions (integer value)
+   
+   Please ensure the response includes:
+   - A contract title or name based on the work description.
+   - Description will be (10 to 15 lines is must) based on "${description.trim()}"
+   - A budget estimate in INR as an integer value between 10 to 99000 (if user enters diffrent value then clamp it between 10 to 99000).
+   - Ownership rights should be either 'Buyer' or 'Seller'.
+   - The number of revisions should be an integer value.
+   
+   The response should be structured as follows:
+   {
+     "Response": [
+       {
+         "Question": "Will you be creating it as a buyer or a seller?",
+         "answer": "${role.trim()}"
+       },
+       {
+         "Question": "What will be your Contract name?",
+         "answer": "[Contract Title]"
+       },
+       {
+         "Question": "Description",
+         "answer": "[Description]"
+       },
+       {
+         "Question": "What will be your project budget?",
+         "answer": "[Budget Value]"
+       },
+       {
+         "Question": "What will be your Contract deadline?",
+         "answer": "[Integer Value without any operators and symbols and special characters]"
+       },
+       {
+         "Question": "Ownership rights",
+         "answer": "[Buyer or Seller]" 
+       {
+         "Question": "Number of revisions",
+         "answer": "[Integer Value]"
+       }
+     ]
+   }`;
+ 
+
 
   try {
     // Call OpenAI API
