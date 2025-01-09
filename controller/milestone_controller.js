@@ -488,7 +488,7 @@ const updateSellerDeliveredOfMilestone = async (req, res) => {
         //   { new: true }
         // );
         const updated_milestone = await Milestone.findOneAndUpdate(
-          {_id:milestone_id, milestone: {$elemMatch:{milestone_index}} },
+          {_id:milestone_id, milestone: { $elemMatch:{milestone_index}} },
           { 
              $set: {"delivered_by_seller":true} // Set delivered_by_seller to true
           },
