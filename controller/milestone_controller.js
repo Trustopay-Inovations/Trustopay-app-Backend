@@ -4,7 +4,7 @@ const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const {Milestone} = require('../model/milestone.model');
 const {generateContractId} = require('../helpers/generate_random_id');
-
+const { validationResult } = require("express-validator");
 
 
 const createMilestone = async (req, res) => {
@@ -16,22 +16,34 @@ const createMilestone = async (req, res) => {
         project_deadline,
         sender,
         receiver,
+        milestones
       } = req.body;
+      if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
+        return res.status(400).json({
+            status: 400,
+            success: false,
+            message: "At least one milestone should be provided.",
+        });
+    }
     try{
         Connection(URL);
         const random_contract_id = generateContractId();
+        const project_deadline_in_date_format = new Date(project_deadline);
+         // Validate that at least one milestone is provided
+ 
         const contract = new Contract({
           trade_type,
           services,
           project_name,
           project_amount,
-          project_deadline,
+          project_deadline:project_deadline_in_date_format,
           sender,
           receiver,
           contract_unique_id:random_contract_id
         });
         const milestone_create = new Milestone({
             contract_id: contract._id,
+            milestone:milestones
         });
         // Store the milestone ID in the contract
         // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
@@ -40,7 +52,8 @@ const createMilestone = async (req, res) => {
         console.log(`Contract : ${contract}`);
         console.log(`Milestone : ${milestone_create}`);
         
-        // await contract.save();
+        await contract.save();
+        await milestone_create.save()
         res.status(201).json({
           status: 201,
           success: true,
@@ -149,7 +162,487 @@ const deleteMilestone = async (req, res) => {
   }
 };
 
+const milestoneContractCreate = async (req, res) => {
+  const errors = validationResult(req);
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    project_description,
+    receiver,
+    map_data,
+    milestones
+  } = req.body;
+  const sender = req.params.sender_id;
+  let buyer, seller;
+  let send_notify_to_buyer = false;
+  const project_deadline_in_date_format = new Date(project_deadline);
+  buyer = sender;
+  seller = receiver;
+  if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
+    return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "At least one milestone should be provided.",
+    });
+  };
+  if (trade_type.toLowerCase() === "selling") {
+    buyer = receiver;
+    seller = sender;
+    send_notify_to_buyer = true;
+  };
+  
+  if (!errors.isEmpty()) {
+    console.log(`missing field `,errors);
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const random_contract_id = generateContractId();
+       // Create IST timestamp
+       const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false
+      });
+      const contract_create_query = {
+        trade_type,
+        services,
+        project_name,
+        project_amount,
+        project_deadline: project_deadline_in_date_format,
+        project_description,
+        sender,
+        receiver,
+        buyer,
+        seller,
+        map_data,
+        contract_unique_id:random_contract_id,
+        contract_created:new Date(istTime)
+      };
+     const receiver_data = await Users.findById({_id:receiver});
+     const sender_data = await Users.findById({_id:sender});
+      // console.log("fcm-token-->",sender_data);
+      // console.log(contract_create_query);
+      
+     
+
+      const contract_create = new Contract(contract_create_query);
+      const milestone_create = new Milestone({
+        contract_id: contract_create._id,
+        milestone:milestones
+      });
+    // Store the milestone ID in the contract
+    // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
+    contract_create.milestone_id=(milestone_create._id) || ''; // Add the milestone ID
+    
+    console.log(`Contract : ${contract_create}`);
+    console.log(`Milestone : ${milestone_create}`);
+    
+      const user_contract_create = await contract_create.save();
+      const milestone_contract_create = await milestone_create.save();
+      console.log(user_contract_create);
+      
+      if (user_contract_create) {
+        const { _id } = user_contract_create;
+        
+        //on sender side
+        let user_contract_obj = {
+          contract_id: _id,
+          mutual_person: receiver,
+          trade_type,
+        };
+        const sender_update = Users.findByIdAndUpdate(
+          { _id: sender },
+          { $push: { user_contracts: user_contract_obj } },
+          { new: true }
+        );
+        // console.log(sender_update);
+        
+        //on receiver side
+        let receiver_contract_obj = {
+          contract_id: _id,
+          mutual_person: sender,
+          trade_type,
+        };
+        const receiver_update = Users.findByIdAndUpdate(
+          { _id: receiver },
+          { $push: { user_contracts: receiver_contract_obj } }
+        );
+       
+        // console.log(receiver_update);
+        
+        // Execute both updates in parallel
+        const [insert_contract_id, insert_on_receiver] = await Promise.all([
+          sender_update,
+          receiver_update,
+        ]);
+    
+      // if( receiver_data || sender_data){
+      //     const {fcm_token: receiver_token,username:reciever_username} = receiver_data
+      //     const {fcm_token: sender_token,username:sender_username} = sender_data
+     
+      //      if(sender_token || receiver_token){
+      //     // console.log("pres pres");
+      //        let firebase_data = {
+      //           screenId:_id.toString(),
+      //           screen:"ContractScreen"
+      //        };
+      //        // Notification messages
+      //       // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
+      //       const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
+
+      //        // Send notifications
+      //        //     const response_from_firebase = await Promise.all([
+      //         // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
+      //         //     ]);
+      //         const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
+      //      console.log("in return from firebase -->",response_from_firebase);
+      //        }
+      //     }
+      const {user_contracts} = insert_contract_id
+        res.status(201).json({
+          status: 201,
+          success: true,
+          message: "Milestone Contract created successfully",
+          data: user_contracts,
+        });
+      } else {
+        console.log("contract is not created");
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: "Contract not created :(",
+        });
+      }
+    } catch (err) {
+      console.log(err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
+    }
+  }
+ };
+const getMilestoneContractFromParams = async(req,res) =>{
+  const milestone_id = req.params.milestone_id;
+  try {
+    Connection(URL);
+    const milestone_contract_details = await Milestone.findById({ _id: milestone_id });
+    res.status(200).json({
+      status: 200,
+      message: "Milestone contract fetched successfully",
+      data: milestone_contract_details,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const getAllMilestoneContractWithRespectToReceiver = async (req, res) => {
+  const receiver = req.params.receiver_id;
+  const sender = req.query.sender;
+  let query = {}; // Initialize an empty query object
+
+  if (receiver) {
+    query.receiver = receiver;
+  }
+  if (receiver && sender) {
+    query.receiver = receiver;
+    query.sender = sender;
+  }
+
+  try {
+    Connection(URL);
+    const user_contract_data = await Contract.find(query).populate({path: 'milestone_id'});
+    // const {milestone_id} = user_contract_data;
+    // const milestone_contract_data = await Milestone.findById(milestone_id);
+    const milestones = user_contract_data.map(contract => contract.milestone_id);
+
+    res.status(200).json({
+      status: 200,
+      success: true,
+      data: milestones,
+    });
+  } catch (err) {
+    console.log(err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err.message}`,
+    });
+  }
+};
+const updateMilestoneContractWithRespectToUser = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
+  const {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline,
+    receiver,
+    milestones
+
+  } = req.body;
+  const project_deadline_in_date_format = new Date(project_deadline);
+  const update_query = {
+    trade_type,
+    services,
+    project_name,
+    project_amount,
+    project_deadline:project_deadline_in_date_format,
+    receiver,
+    milestones
+  };
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    try {
+      Connection(URL);
+      const exist_contract = await Contract.findById(contract_id).populate({path:"milestone_id"});
+      console.log("exist contract", exist_contract);
+      if (!exist_contract) {
+        console.log("contract not found or not exist");
+        res.status(401).json({
+          status: 401,
+          success: false,
+          message: `contract not exist or not founded`,
+        });
+      } else {
+        const updated_contract = await Contract.findByIdAndUpdate(
+           contract_id ,
+          update_query,
+          { new: true }
+        );
+                // Update the milestone document
+        const updated_milestone = await Milestone.findByIdAndUpdate(
+            exist_contract.milestone_id._id, // Use the populated milestone ID
+            { milestone:milestones }, // Update the milestones field
+            { new: true }
+           );
+  
+        console.log("updated-milestone--->",updated_milestone);
+           
+        if (updated_contract) {
+          console.log("contract is successfully updated");
+          res.status(201).json({
+            status: 201,
+            success: true,
+            message: `contract is successfully updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
+        }
+      }
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
+    }
+  }
+};
+
+const updateSellerDeliveredOfMilestone = async (req, res) => {
+  const errors = validationResult(req);
+  const milestone_id = req.params.milestone_id;
+  const milestone_index = req.params.milestone_index;
+  const action_type = req.body.action_type;
+   
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    if(action_type === "SUCCESS"){
+      try {
+        Connection(URL);
+        // const updated_contract = await Contract.findByIdAndUpdate(
+        //   { _id: contract_id },
+        //   {$set:{"project_milestone_timeline.seller_delivered_project":true}},
+        //   { new: true }
+        // );
+        const updated_milestone = await Milestone.findOneAndUpdate(
+          {_id:milestone_id, milestone: {$elemMatch:{milestone_index}} },
+          { 
+             $set: {"delivered_by_seller":true} // Set delivered_by_seller to true
+          },
+          { new: true } // Return the updated document
+      );
+      console.log(updated_milestone);
+      
+        if (updated_milestone) {
+          // const {buyer,seller,project_name} = updated_contract;
+          // const seller_data  = await Users.findById({_id:seller});
+          // const buyer_data  = await Users.findById({_id:buyer});
+     
+        
+      //     if(seller_data || buyer_data){
+
+      //       const {fcm_token: seller_token,username:seller_username} = seller_data;
+      //       const {fcm_token: buyer_token,username:buyer_username} = buyer_data;         
+      //   if( buyer_token){
+      //     //firebase notification
+      //     let buyerMessage;
+      //     let firebase_data = {
+      //       screenId:contract_id,
+      //       screen:"ContractScreen"
+            
+      //     };
+      //     // sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
+      //     buyerMessage= `${seller_username} has submitted the work for the project "${project_name}". Please review it and confirm if everything is good.`;
+      //     const response_from_firebase = await sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data);
+      //     console.log("in return from firebase -->",response_from_firebase);
+      // // Send notifications
+      // // const response_from_firebase = await Promise.all([
+      // //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+      // // ]);
+      //   }
+      //       }
+          console.log("Seller delivered is successfully updated");
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: `from Seller; contract is delivered and updated:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
+        }
+    } catch (err) {
+      console.log("error in catch -->", err.message);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err}`,
+      });
+    }
+    }else{
+      console.log("contract delivered fail from seller");
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: `contract delivered fail from seller`,
+      });
+    }
+  
+  }
+};
+const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
+  const action_type = req.body.action_type;
+
+  if (!errors.isEmpty()) {
+    res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  } else {
+    if(action_type === "SUCCESS"){
+    try {
+      Connection(URL);
+      const updated_contract = await Contract.findByIdAndUpdate(
+        { _id: contract_id },
+        {$set:{"project_milestone_timeline.buyer_confirms_delivery":true}},
+        { new: true }
+      );
+      if (updated_contract) {
+        const {buyer,seller,project_name} = updated_contract;
+        const seller_data  = await Users.findById({_id:seller});
+        const buyer_data  = await Users.findById({_id:buyer});
+
+        if(seller_data || buyer_data){
+       
+          const {fcm_token: seller_token,username:seller_username} = seller_data
+          const {fcm_token: buyer_token,username:buyer_username} = buyer_data 
+          if(seller_token){
+            //firebase notification
+          console.log("from Buyer contract is successfully confirmed delivered");
+          let sellerMessage;
+          let firebase_data = {
+            screenId:contract_id,
+            screen:"ContractScreen"
+            
+          };
+          sellerMessage= `${buyer_username} has confirmed the delivery of "${project_name}". You can withdraw your payment.`;
+          const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
+          console.log("in return from firebase -->",response_from_firebase);
+
+          }
+        }
+        res.status(200).json({
+          status: 200,
+          success: true,
+          message: `from Buyer contract is successfully confirmed delivered:)`,
+        });
+      } else {
+        console.log("contract not updated");
+        res.status(409).json({
+          status: 409,
+          success: false,
+          message: `contract not updated:(`,
+        });
+      }
+  } catch (err) {
+    console.log("error in catch -->", err.message);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${err}`,
+    });
+  }
+}else{
+  console.log("contract delivered confirmed fail from buyer");
+  res.status(400).json({
+    status: 400,
+    success: false,
+    message: `contract delivered confirms fail from buyer`,
+  });
+}
+  }
+};
+
 
 module.exports = {
-createMilestone
+createMilestone,
+getAllMilestone,
+getMilestoneContractFromParams,
+getAllMilestoneContractWithRespectToReceiver,
+updateMilestone,
+deleteMilestone,
+milestoneContractCreate,
+updateMilestoneContractWithRespectToUser,
+updateBuyerConfirmDeliveredMilestone,
+updateSellerDeliveredOfMilestone
 }

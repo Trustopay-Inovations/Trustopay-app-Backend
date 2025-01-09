@@ -329,10 +329,6 @@ const projectContractCreate = async (req, res) => {
     seller = sender;
     send_notify_to_buyer = true;
   };
-
- 
-  
-
   if (!errors.isEmpty()) {
     console.log(`missing field `,errors);
     

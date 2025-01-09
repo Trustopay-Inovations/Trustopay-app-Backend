@@ -21,7 +21,8 @@ const milestone_schema = new mongoose.Schema(
         }
       ]
     }
-  });
+  },
+  { versionKey: false });
 
 const Milestone = mongoose.model("Milestone", milestone_schema);
 

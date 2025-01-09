@@ -44,7 +44,7 @@ const {
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
-const { createMilestone } = require("../../controller/milestone_controller");
+const { createMilestone, getAllMilestone, updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone } = require("../../controller/milestone_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -312,7 +312,63 @@ router.patch(
 
 /* Milestone API's */
 
-router.post('/create-milestone',createMilestone)
+router.post('/create-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  createMilestone
+);
+router.get('/get-all-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getAllMilestone
+);
+router.get(
+  "/get-all-milestone-user-receiver/:receiver_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getAllMilestoneContractWithRespectToReceiver
+);
+router.get(
+  "/fetch-milestone-details/:milestone_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getMilestoneContractFromParams
+);
+router.patch('/update-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateMilestone
+);
+router.delete('/delete-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  deleteMilestone
+);
+router.post('/create-milestone-contract/:sender_id',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  milestoneContractCreate
+);
+router.patch(
+  "/update-milestone-contract-user/:contract_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateMilestoneContractWithRespectToUser
+);
+router.patch(
+  "/seller-delivered-of-milestone/:milestone_id/:milestone_index",
+  // updatedSellerDeliveredProjectValidation,
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateSellerDeliveredOfMilestone
+);
+router.patch(
+  "/buyer-confirm-delivery-of-milestone/:milestone_id/:milestone_index",
+  // updateBuyerConfirmDeliveryValidation,
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateBuyerConfirmDeliveredMilestone
+);
 
 //USER's API's
 // router.get(
