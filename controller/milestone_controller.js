@@ -223,7 +223,7 @@ const milestoneContractCreate = async (req, res) => {
         seller,
         map_data,
         contract_unique_id:random_contract_id,
-        contract_created:new Date(istTime)
+        contract_created:new Date()
       };
      const receiver_data = await Users.findById({_id:receiver});
      const sender_data = await Users.findById({_id:sender});
@@ -239,14 +239,15 @@ const milestoneContractCreate = async (req, res) => {
       });
     // Store the milestone ID in the contract
     // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
-    contract_create.milestone_id=(milestone_create._id) || ''; // Add the milestone ID
+    // contract_create.milestone_id=(milestone_create._id) || ''; // Add the milestone ID
     
     console.log(`Contract : ${contract_create}`);
     console.log(`Milestone : ${milestone_create}`);
     
-      const user_contract_create = await contract_create.save();
-      const milestone_contract_create = await milestone_create.save();
-      console.log(user_contract_create);
+    const milestone_contract_create = await milestone_create.save();
+    contract_create.milestone_id = milestone_contract_create._id; // Set the milestone ID
+    const user_contract_create =await (await contract_create.save()).populate({path:"milestone_id"});
+    console.log(user_contract_create);
       
       if (user_contract_create) {
         const { _id } = user_contract_create;
@@ -310,7 +311,7 @@ const milestoneContractCreate = async (req, res) => {
           status: 201,
           success: true,
           message: "Milestone Contract created successfully",
-          data: user_contracts,
+          data: user_contract_create,
         });
       } else {
         console.log("contract is not created");
@@ -472,6 +473,7 @@ const updateSellerDeliveredOfMilestone = async (req, res) => {
   const milestone_index = req.params.milestone_index;
   const action_type = req.body.action_type;
    
+  console.log(milestone_index)
   if (!errors.isEmpty()) {
     res.status(400).json({
       status: 400,
@@ -487,10 +489,10 @@ const updateSellerDeliveredOfMilestone = async (req, res) => {
         //   {$set:{"project_milestone_timeline.seller_delivered_project":true}},
         //   { new: true }
         // );
-        const updated_milestone = await Milestone.findOneAndUpdate(
-          {_id:milestone_id, milestone: { $elemMatch:{milestone_index}} },
+        const updated_milestone = await Milestone.updateOne(
+          {_id:milestone_id,milestone:{ $elemMatch: { milestone_index }} },
           { 
-             $set: {"delivered_by_seller":true} // Set delivered_by_seller to true
+             $set: {"milestone.$.delivered_by_seller":true} // Set delivered_by_seller to true
           },
           { new: true } // Return the updated document
       );
