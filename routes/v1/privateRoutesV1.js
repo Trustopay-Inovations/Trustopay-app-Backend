@@ -44,7 +44,7 @@ const {
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
-const { createMilestone, getAllMilestone, updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone } = require("../../controller/milestone_controller");
+const { createMilestone, getAllMilestone, updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones } = require("../../controller/milestone_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -321,6 +321,11 @@ router.get('/get-all-milestone',
   // verifyAccessToken,
   // customRole("admin", "personal"),
   getAllMilestone
+);
+router.get('/get-contract-with-milstone/:contract_id',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getContractWithMilestones
 );
 router.get(
   "/get-all-milestone-user-receiver/:receiver_id",
