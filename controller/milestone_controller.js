@@ -5,6 +5,7 @@ const { Contract } = require("../model/contract.model");
 const { Milestone } = require('../model/milestone.model');
 const { MilestoneContract } = require('../model/milestonecontract.model');
 const { generateContractId } = require('../helpers/generate_random_id');
+const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
 const { debug } = require("openai/core.mjs");
 const mongoose = require('mongoose');
@@ -642,42 +643,64 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
 };
 
 const getContractWithMilestones = async (req, res) => {
-  const contractId = new mongoose.Types.ObjectId(req.params.contract_id);
+  // Extract contract ID from request parameters
+  const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
 
   try {
+    // Establish database connection
     Connection(URL);
-    const milestone_contract_data = await MilestoneContract.findById(contractId)
 
-    // milestone contract data is not found
+    // Fetch milestone contract data and populate milestone_id field
+    const milestone_contract_data = await MilestoneContract.findById(contractId).populate('milestone_id');
+
+    // Check if milestone contract data exists
     if (!milestone_contract_data) {
       return res.status(200).json({
         status: 200,
-        milestone: milestone_contract_data,
-        message: "No Milestone found. Please refine your search or use the /all-milestone-fetch endpoint to get all cars.",
+        data: null,
+        message: "No Milestone contract found.",
       });
     }
-    // milestone contract data is found 
-    else {
 
-      console.log("milestone_id-->", milestone_contract_data.milestone_id);
+    // Extract user ID from token
+    const userid = extractUserIdAfterToken(req);
 
-      const contractId = new mongoose.Types.ObjectId(milestone_contract_data.milestone_id);
+    // Check if the user is authorized to view the contract
+    if (!milestone_contract_data.buyer.equals(userid) && !milestone_contract_data.seller.equals(userid)) {
+      return res.status(400).json({
+        status: 400,
+        message: "You are not authorized to view this contract",
+      });
+    }
 
-      const milestone_data = await Milestone.find(contractId);
+    // Fetch milestone data associated with the contract
+    const milestone_data = await Milestone.find({ contract_id: milestone_contract_data._id });
 
-
-
+    // Check if milestone data exists
+    if (!milestone_data) {
       return res.status(200).json({
         status: 200,
-        data: milestone_contract_data,
-        milestones: milestone_data,
-        message: "Milestone contract fetched successfully",
+        data: milestone_contract_data, // Still return contract data even if no milestones
+        message: "Milestone contract fetched successfully but no milestones found for this contract.",
       });
     }
-  }
-  catch (err) {
-    res.status(400).json({
-      status: 400,
+
+    // Merge contract data with milestone data
+    const mergedData = {
+      ...milestone_contract_data.toObject(), // Convert to plain object
+      milestone_data: milestone_data || [] // Provide empty array if no milestones
+    };
+
+    // Return merged data
+    return res.status(200).json({
+      status: 200,
+      data: mergedData,
+      message: "Milestone contract fetched successfully",
+    });
+  } catch (err) {
+    // Handle errors
+    res.status(404).json({
+      status: 404,
       success: false,
       error: `${err.message}`,
     });

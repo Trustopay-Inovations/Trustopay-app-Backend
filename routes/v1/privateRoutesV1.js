@@ -318,13 +318,13 @@ router.post('/create-milestone',
   createMilestone
 );
 router.get('/get-all-milestone',
-  // verifyAccessToken,
+  //verifyAccessToken,
   // customRole("admin", "personal"),
   getAllMilestone
 );
 router.get('/get-contract-with-milstone/:contract_id',
-  // verifyAccessToken,
-  // customRole("admin", "personal"),
+  verifyAccessToken,
+  customRole("admin", "personal"),
   getContractWithMilestones
 );
 router.get(
