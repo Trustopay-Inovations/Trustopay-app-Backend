@@ -171,11 +171,11 @@ const deleteMilestone = async (req, res) => {
 
 const milestoneContractCreate = async (req, res) => {
   const errors = validationResult(req);
+  let project_amount;
   const {
     trade_type,
     services,
     project_name,
-    project_amount,
     project_deadline,
     project_description,
     receiver,
@@ -217,6 +217,15 @@ const milestoneContractCreate = async (req, res) => {
         timeZone: 'Asia/Kolkata',
         hour12: false
       });
+
+
+      let total = 0;
+
+      milestones.forEach((number) => {
+        total += number.milestone_amount; // This works correctly
+      });
+
+      project_amount = total;
       const contract_create_query = {
         trade_type,
         services,
@@ -236,8 +245,6 @@ const milestoneContractCreate = async (req, res) => {
       const sender_data = await Users.findById({ _id: sender });
       // console.log("fcm-token-->",sender_data);
       // console.log(contract_create_query);
-
-
 
       const contract_create = new Contract(contract_create_query);
       const milestone_create = new Milestone({
