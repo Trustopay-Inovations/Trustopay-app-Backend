@@ -221,6 +221,15 @@ const milestoneContractCreate = async (req, res) => {
 
       let total = 0;
 
+      const invalidMilestones = milestones.filter(number => number.milestone_amount && typeof number.milestone_amount !== 'number');
+      if (invalidMilestones.length > 0) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+            message: "Milestone amount should be a valid number",
+        });
+      }
+
       milestones.forEach((number) => {
         total += number.milestone_amount; // This works correctly
       });
