@@ -1091,9 +1091,43 @@ const userSignupFromFastTwoSms = async(req,res) =>{
       let otp;
       const current_date = new Date();
 
+      const aiSubscriptionAdding = async(userId, subscriptionType) =>{
+         // Create a new subscription object
+         const new_subscription = new AI_Subscription({
+          user_owned_id: userId, // Link the subscription to the user
+          type: subscriptionType, // Set the subscription type
+          subscription_start_date: Date.now(),
+          subscription_end_date: null, // For free-tier, this might not be needed
+          billing_cycle: subscriptionType === 'paid' ? 'monthly' : null, // Set billing cycle for paid tier
+          next_billing_date: subscriptionType === 'paid' ? null : null, // No billing for free tier
+          free_tier_usage: {
+            status: subscriptionType === 'free' ? 'active' : 'inactive',
+            request_limit: 100, // Default for free tier
+            character_limit: 1000, // Default for free tier
+            requests_made: 0,
+            character_used: 0,
+            monthly_reset_date: Date.now(), // This should be checked to reset usage monthly
+          },
+          paid_tier_usage: {
+            status: subscriptionType === 'paid' ? 'active' : 'inactive',
+            request_limit: subscriptionType === 'paid' ? 1000 : 0, // Set appropriate limits for paid tier
+            character_limit: subscriptionType === 'paid' ? 10000 : 0, // Set appropriate limits for paid tier
+            requests_made: 0,
+            character_used: 0,
+          }
+        });
+
+        // Save the subscription document
+        const new_subscription_id = await new_subscription.save();
+        // Update the user document with the new subscription ID
+        await Users.findByIdAndUpdate(userId, { $set: { "ai_subscription_id": new_subscription_id._id } });
+
+      }
+
       if (test_user_otp) {
         otp = test_user_otp.otp; // Use the predefined OTP for the test user
-        await Users.findOneAndUpdate(
+
+       const new_user_signup= await Users.findOneAndUpdate(
           { phone: phone_no, email },
           {
             phone: phone_no,
@@ -1106,6 +1140,11 @@ const userSignupFromFastTwoSms = async(req,res) =>{
           },
           { upsert: true, setDefaultsOnInsert: true, new: true }
         );
+        // Check if the user already has an ai_subscription_id
+        if (!new_user_signup.ai_subscription_id) {
+          aiSubscriptionAdding(new_user_signup._id, 'free');
+        }
+        // console.log(`new signup- ${new_user_signup}`);
         return res.status(200).json({
           status: 200,
           success: true,
@@ -1135,9 +1174,10 @@ const userSignupFromFastTwoSms = async(req,res) =>{
           });
 
           // Log the response from the API
-          console.log('Response Data:', response.data);
+          // console.log('Response Data:', response.data);
           if (response.data.return === true) {
-            await Users.findOneAndUpdate(
+
+           const new_user_signup =  await Users.findOneAndUpdate(
               { phone: phone_no, email },
               {
                 phone: phone_no,
@@ -1150,6 +1190,11 @@ const userSignupFromFastTwoSms = async(req,res) =>{
               },
               { upsert: true, setDefaultsOnInsert: true, new: true }
             );
+           
+             // Check if the user already has an ai_subscription_id
+             if (!new_user_signup.ai_subscription_id) {
+               aiSubscriptionAdding(new_user_signup._id, 'free');
+             }
             return res.status(200).json({
               status: 200,
               success: true,
