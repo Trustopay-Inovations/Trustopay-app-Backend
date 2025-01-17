@@ -7,8 +7,8 @@ const { MilestoneContract } = require('../model/milestonecontract.model');
 const { generateContractId } = require('../helpers/generate_random_id');
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
-const { debug } = require("openai/core.mjs");
 const mongoose = require('mongoose');
+const { RoleContextImpl } = require("twilio/lib/rest/conversations/v1/role");
 
 
 const createMilestone = async (req, res) => {
@@ -226,7 +226,7 @@ const milestoneContractCreate = async (req, res) => {
         return res.status(400).json({
           status: 400,
           success: false,
-            message: "Milestone amount should be a valid number",
+          message: "Milestone amount should be a valid number",
         });
       }
 
@@ -660,7 +660,7 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
 
 const getContractWithMilestones = async (req, res) => {
   // Extract contract ID from request parameters
-  const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
+  const contractId = mongoose.Types.ObjectId(req.params.contract_id);
 
   try {
     // Establish database connection
@@ -724,6 +724,127 @@ const getContractWithMilestones = async (req, res) => {
 };
 
 
+const milestoneUpdateJainish = async (req, res) => {
+
+  const contract_id = req.params.contract_id;
+  const milestone_index = req.body.milestone_index;
+  const Operation = req.body.operation;
+
+  // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
+  if (Operation != "DELIVERED" && Operation != "CONFIRMED" && Operation != "RELEASEPAYMENT") {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      contract_id: contract_id,
+      milestone_index: milestone_index,
+      error: `Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`
+    });
+  }
+
+  try {
+
+    // Establish database connection
+    Connection(URL);
+
+    const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
+
+    // Fetch milestone contract data and populate milestone_id field
+    const fetched_contract = await MilestoneContract.findById(contractId)
+
+    // Check if milestone contract data exists
+    const fetched_milestonedata = await Milestone.findById(fetched_contract.milestone_id)
+
+    let role = "NONE";
+
+    const user_id_from_token = extractUserIdAfterToken(req, res);
+
+    // Check if user is authorized to update the milestone & Role decide
+    if (!fetched_contract.buyer.equals(user_id_from_token) && !fetched_contract.seller.equals(user_id_from_token)) {
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "You are not authorized to update this milestone.",
+      });
+    }
+    else {
+      if (user_id_from_token == fetched_contract.buyer) {
+        role = "BUYER";
+      }
+      else {
+        role = "SELLER";
+      }
+    }
+
+    // Check if milestone contract data exists
+    if (!fetched_contract) {
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "No Milestone contract found.",
+      });
+    }
+
+    // Now i have both contract and milestone data
+
+    // Check if milestone data exists
+    if (fetched_milestonedata.milestone.length <= milestone_index) {
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "Milestone index not found.",
+      });
+    }
+
+    switch (role) {
+      case "BUYER":
+        // Buyer can only update delivery_confirmed_by_buyer
+        break;
+      case "SELLER":
+        // seller can update deleverd_by_seller && relese Payment
+        if (Operation == "DELIVERED") {
+
+        }
+        else if (Operation == "RELEASEPAYMENT") {
+        }
+        break;
+    }
+
+
+
+
+
+
+
+
+
+
+    // Operation Done Successfully
+    res.status(200).json({
+      status: 200,
+      success: true,
+      Role: role,
+      contract_id: contract_id,
+      milestone_index: milestone_index,
+      updated_milestone: fetched_contract,
+      milestone_data: fetched_milestonedata
+    });
+  }
+
+  // Handle errors
+  catch (err) {
+    res.status(404).json({
+      status: 404,
+      success: false,
+      contract_id: contract_id,
+      milestone_index: milestone_index,
+      error: `${err.message}`
+    });
+  }
+
+
+}
+
+
 module.exports = {
   createMilestone,
   getAllMilestone,
@@ -735,5 +856,6 @@ module.exports = {
   updateMilestoneContractWithRespectToUser,
   updateBuyerConfirmDeliveredMilestone,
   updateSellerDeliveredOfMilestone,
-  getContractWithMilestones
+  getContractWithMilestones,
+  milestoneUpdateJainish
 }
