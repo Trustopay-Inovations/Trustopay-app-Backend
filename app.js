@@ -68,7 +68,7 @@ io.on('connection', (socket) => {
     }
     socket.join(roomID);
     onlineUsers[userId] = socket.id;
-    io.emit('user_online', userId);
+    io.to(roomID).emit('user_online', userId);
     console.log(`User ${userId} joined room: ${roomID}`);
   });
 
@@ -79,7 +79,7 @@ io.on('connection', (socket) => {
     }
     socket.leave(roomID);
     delete onlineUsers[userId];
-    io.emit('user_offline', userId);
+    io.to(roomID).emit('user_offline', userId);
     console.log(`User ${userId} left room: ${roomID}`);
   });
 
