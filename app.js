@@ -62,89 +62,111 @@ cron.schedule("0 */12 * * *", async () => {
 //   credential: applicationDefault(),
 //   projectId:"ttp-notification-system"
 // });
+
+let onlineUsers = {};
 Connection(URL);
 const server = createServer(app);
 const io = new Server(server, {
   transports: ['websocket', 'polling'],
   cors: {
-    origin: '*', // Adjust this to your frontend URL in production
+    origin: '*', // Restrict this in production
     methods: ['GET', 'POST'],
   },
-  
 });
+
 // Socket.IO events
 io.on('connection', (socket) => {
   console.log('New client connected:', socket.id);
 
   // Join a room
-  socket.on('joinRoom', ({ roomID }) => {
-    if (!roomID) {
-      console.error('Room ID is missing');
+  socket.on('joinRoom', ({ roomID, userId }) => {
+    if (!roomID || !userId) {
+      console.error('Room ID or User ID is missing');
       return;
     }
-
-    // Join the room
     socket.join(roomID);
-    console.log(`User joined room: ${roomID}`);
+    onlineUsers[userId] = socket.id;
+    io.emit('user_online', userId);
+    console.log(`User ${userId} joined room: ${roomID}`);
   });
 
   // Leave a room
-  socket.on('leaveRoom', ({ roomID }) => {
-    
+  socket.on('leaveRoom', ({ roomID, userId }) => {
+    if (!roomID || !userId) {
+      console.error('Room ID or User ID is missing');
+      return;
+    }
+    socket.leave(roomID);
+    delete onlineUsers[userId];
+    io.emit('user_offline', userId);
+    console.log(`User ${userId} left room: ${roomID}`);
+  });
+
+  // Rejoin a room
+  socket.on('rejoinRoom', ({ roomID }) => {
     if (!roomID) {
       console.error('Room ID is missing');
       return;
     }
-
-    // Leave the room
-    socket.leave(roomID);
-    console.log(`User left room: ${roomID}`); 
-
-     // Add rejoin logic here
-  socket.on('rejoinRoom', ({ roomID }) => {
-    // Rejoin the room
     socket.join(roomID);
     console.log(`User rejoined room: ${roomID}`);
-  });
   });
 
   // Listen for new messages
   socket.on('sendMessage', async (data) => {
     const { sender, receiver, content, roomID } = data;
 
-    // Validate message data
     if (!roomID || !sender || !receiver || !content) {
       console.error('Incomplete message data:', data);
       return;
     }
 
     try {
-          // Create IST timestamp
-          const istTime = new Date().toLocaleString('en-US', {
-            timeZone: 'Asia/Kolkata',
-            hour12: false
-          });
-      // Save the message in the database
-      const message = new Message({ 
-        sender, receiver, content, roomID,
-        createdAt: new Date(istTime) // This will store the IST time
+      const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false,
+      });
+
+      const message = new Message({
+        sender,
+        receiver,
+        content,
+        roomID,
+        createdAt: new Date(istTime), // Use UTC instead in production
       });
       await message.save();
 
-      // Emit the message to the receiver's room
-      io.to(roomID).emit('message', {...data,timestamp: istTime});
+      io.to(roomID).emit('message', { ...data, timestamp: istTime });
     } catch (err) {
       console.error('Error saving message to database:', err);
+      socket.emit('error', { message: 'Failed to send message. Please try again.' });
     }
+  });
+
+  // Handle typing events
+  socket.on('typing', ({ roomID, userId }) => {
+    if (!roomID || !userId) {
+      console.error('Incomplete typing data:', { roomID, userId });
+      return;
+    }
+    socket.to(roomID).emit('typing', userId);
+  });
+
+  socket.on('stop_typing', ({ roomID, userId }) => {
+    if (!roomID || !userId) {
+      console.error('Incomplete stop_typing data:', { roomID, userId });
+      return;
+    }
+    socket.to(roomID).emit('stop_typing', userId);
   });
 
   // Handle disconnect
   socket.on('disconnect', () => {
+    const userId = Object.keys(onlineUsers).find(key => onlineUsers[key] === socket.id);
+    if (userId) {
+      delete onlineUsers[userId];
+      io.emit('user_offline', userId);
+    }
     console.log('Client disconnected:', socket.id);
   });
-});
-
-
-server.listen(PORT, () => {
-  console.log(`Server is listening at port ${PORT}`);
 });
