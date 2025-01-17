@@ -1,15 +1,22 @@
 const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
+const otpless_client_Id = process.env.OTPLESS_CLIENT_ID;
+const otpless_client_Secret = process.env.OTPLESS_CLIENT_SECRET;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const {AI_Subscription} = require('../model/ai_subscription.model')
 const { validationResult, body } = require("express-validator");
+const { formFields } = require("../helpers/formfields");
+const passwordValidator = require("password-validator");
 const crypto = require("crypto");
+const bcrypt = require("bcrypt");
+const uuid = require("uuid");
+const jwt = require("jsonwebtoken");
 // Set the encryption key and initialization vector (IV)
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-const {generateContractId} = require('../helpers/generate_random_id');
+const {generateContractId} = require('../helpers/generate_random_id')
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const { OpenAI } = require('openai');  // Updated import for v4.x.x
@@ -207,58 +214,59 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
         });
       }
 
-  // OpenAI prompt
-  const prompt = `
-  Based on the following inputs:
-  1. Role: ${role.trim()}
-  2. Work Description:  ${description.trim()}
-  
-  Generate a detailed response for the following questions in JSON format:
-  - Contract title or name
-  - Project budget (in INR as an integer, if user enters bigger and smaller value, then clamp it between 10 to 99000 and remove from description)
-  - Contract deadline (in integer like how many days)
-  - Ownership rights (either 'Buyer' or 'Seller')
-  - Number of revisions (integer value)
-  
-  Please ensure the response includes:
-  - A contract title or name based on the work description.
-  - Description will be (10 to 15 lines is must) based on "${description.trim()}"
-  - A budget estimate in INR as an integer value between 10 to 99000 (if user enters diffrent value then clamp it between 10 to 99000).
-  - Ownership rights should be either 'Buyer' or 'Seller'.
-  - The number of revisions should be an integer value.
-  
-  The response should be structured as follows:
-  {
-    "Response": [
-      {
-        "Question": "Will you be creating it as a buyer or a seller?",
-        "answer": "${role.trim()}"
-      },
-      {
-        "Question": "What will be your Contract name?",
-        "answer": "[Contract Title]"
-      },
-      {
-        "Question": "Description",
-        "answer": "[Description]"
-      },
-      {
-        "Question": "What will be your project budget?",
-        "answer": "[Budget Value]"
-      },
-      {
-        "Question": "What will be your Contract deadline?",
-        "answer": "[Integer Value without any operators and symbols and special characters]"
-      },
-      {
-        "Question": "Ownership rights",
-        "answer": "[Buyer or Seller]" 
-      {
-        "Question": "Number of revisions",
-        "answer": "[Integer Value]"
-      }
-    ]
-  }`;
+   // OpenAI prompt
+   const prompt = `
+   Based on the following inputs:
+   1. Role: ${role.trim()}
+   2. Work Description:  ${description.trim()}
+   
+   Generate a detailed response for the following questions in JSON format:
+   - Contract title or name
+   - Project budget (in INR as an integer, if user enters bigger and smaller value, then clamp it between 10 to 99000 and remove from description)
+   - Contract deadline (in integer like how many days)
+   - Ownership rights (either 'Buyer' or 'Seller')
+   - Number of revisions (integer value)
+   
+   Please ensure the response includes:
+   - A contract title or name based on the work description.
+   - Description will be (10 to 15 lines is must) based on "${description.trim()}"
+   - A budget estimate in INR as an integer value between 10 to 99000 (if user enters diffrent value then clamp it between 10 to 99000).
+   - Ownership rights should be either 'Buyer' or 'Seller'.
+   - The number of revisions should be an integer value.
+   
+   The response should be structured as follows:
+   {
+     "Response": [
+       {
+         "Question": "Will you be creating it as a buyer or a seller?",
+         "answer": "${role.trim()}"
+       },
+       {
+         "Question": "What will be your Contract name?",
+         "answer": "[Contract Title]"
+       },
+       {
+         "Question": "Description",
+         "answer": "[Description]"
+       },
+       {
+         "Question": "What will be your project budget?",
+         "answer": "[Budget Value]"
+       },
+       {
+         "Question": "What will be your Contract deadline?",
+         "answer": "[Integer Value without any operators and symbols and special characters]"
+       },
+       {
+         "Question": "Ownership rights",
+         "answer": "[Buyer or Seller]" 
+       {
+         "Question": "Number of revisions",
+         "answer": "[Integer Value]"
+       }
+     ]
+   }`;
+ 
 
 
   try {
@@ -329,6 +337,7 @@ const projectContractCreate = async (req, res) => {
     seller = sender;
     send_notify_to_buyer = true;
   };
+
   if (!errors.isEmpty()) {
     console.log(`missing field `,errors);
     
@@ -890,85 +899,6 @@ const updateBuyerConfirmDeliveredProject = async (req, res) => {
 }
   }
 };
-const testingContractWithOpenSeaAi = async(req,res) =>{
-  const { role, description } = req.body;
- // OpenAI prompt
- const prompt = `
- Based on the following inputs:
- 1. Role: ${role.trim()}
- 2. Work Description:  ${description.trim()}
- 
- Generate a detailed response for the following questions in JSON format:
- - Contract title or name
- - Project budget (in INR as an integer)
- - Contract deadline (in integer like how many days)
- - Ownership rights (either 'Buyer' or 'Seller')
- - Number of revisions (integer value)
- 
- Please ensure the response includes:
- - A contract title or name based on the work description.
- - Description will be 5 to 10 lines based on "${description}"
- - A budget estimate in INR as an integer value.
- - Ownership rights should be either 'Buyer' or 'Seller'.
- - The number of revisions should be an integer value (e.g., 1, 3, etc.).
- 
- The response should be structured as follows:
- {
-   "Response": [
-     {
-       "Question": "Will you be creating it as a buyer or a seller?",
-       "answer": "${role}"
-     },
-     {
-       "Question": "What will be your Contract name?",
-       "answer": "[Contract Title]"  // GPT will generate this
-     },
-     {
-       "Question": "Description",
-       "answer": "[Description]" // GPT will generate this
-     },
-     {
-       "Question": "What will be your project budget?",
-       "answer": "[Budget Value]"  // GPT will generate this in INR
-     },
-     {
-       "Question": "What will be your Contract deadline?",
-       "answer": "[Integer Value]"  // GPT will generate this
-     },
-     {
-       "Question": "Ownership rights",
-       "answer": "[Buyer or Seller]"  // GPT will generate this as either 'Buyer' or 'Seller'
-     },
-     {
-       "Question": "Number of revisions",
-       "answer": "[Integer Value]"  // GPT will generate this as an integer
-     }
-   ]
- }`;
-
- try {
-   // Call OpenAI API
-   const response = await openai.chat.completions.create({
-     model: 'gpt-3.5-turbo',  // or use 'gpt-4' depending on availability
-     messages: [
-       { role: 'user', content: prompt },
-       { role: 'system', content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull` }
-     ],
-   });
-
-   console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
-   const aiResponse = response.choices[0].message.content.trim();
-  console.log(`AI RESPONSE--> ${JSON.parse(aiResponse)}`);
-  res.status(200).json({
-    status:200,
-    success: true,
-    generatedResponse: JSON.parse(aiResponse),
-  });
-  }catch(error){
-    console.log(`Error : ${error}`);
-    
-  }
-}
 
 
 module.exports = {
@@ -984,6 +914,5 @@ module.exports = {
   updateProjectContractWithRespectToUser,
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
-  updateBuyerConfirmDeliveredProject,
-  testingContractWithOpenSeaAi
+  updateBuyerConfirmDeliveredProject
 };
