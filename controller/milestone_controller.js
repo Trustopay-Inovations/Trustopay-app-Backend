@@ -809,15 +809,6 @@ const milestoneUpdateJainish = async (req, res) => {
         break;
     }
 
-
-
-
-
-
-
-
-
-
     // Operation Done Successfully
     res.status(200).json({
       status: 200,
@@ -832,8 +823,8 @@ const milestoneUpdateJainish = async (req, res) => {
 
   // Handle errors
   catch (err) {
-    res.status(404).json({
-      status: 404,
+    res.status(400).json({
+      status: 400,
       success: false,
       contract_id: contract_id,
       milestone_index: milestone_index,
