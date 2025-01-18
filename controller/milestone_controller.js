@@ -657,6 +657,107 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
     }
   }
 };
+const updateMilestoneAchievement = async(req,res) =>{
+  const errors = validationResult(req);
+  const milestone_id = req.params.milestone_id;
+  const operation = req.body.operation;
+
+   // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
+   if (operation != "DELIVERED" && operation != "CONFIRMED" && operation != "RELEASEPAYMENT") {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: `Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`
+    });
+  }
+
+  try{
+
+     // Establish database connection
+     Connection(URL);
+
+    //  const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
+ 
+    //  // Fetch milestone contract data and populate milestone_id field
+    //  const fetched_contract = await Contract.findById(contractId)
+ 
+     // Check if milestone contract data exists
+     const fetched_milestonedata = await Milestone.findById(milestone_id).populate({path:"contract_id"})
+ 
+     let role = "NONE";
+    
+     const user_id_from_request = req.user._id; 
+     // Check if user is authorized to update the milestone & Role decide
+     if (!fetched_milestonedata.contract_id.buyer.equals(user_id_from_request) && !fetched_milestonedata.contract_id.seller.equals(user_id_from_request)) {
+       return res.status(404).json({
+         status: 402,
+         success:false,
+         data: null,
+         message: "You are not authorized to update this milestone.",
+       });
+     }
+     else {
+       if (user_id_from_request == fetched_milestonedata.contract_id.buyer) {
+         role = "BUYER";
+       }
+       else {
+         role = "SELLER";
+       }
+     }
+ 
+     // Check if milestone contract data exists
+     if (!fetched_milestonedata) {
+       return res.status(404).json({
+         status: 404,
+         data: null,
+         message: "No Milestone contract found.",
+       });
+     }
+ 
+     // Now i have both contract and milestone data
+ 
+    //  // Check if milestone data exists
+    //  if (fetched_milestonedata.milestone.length ) {
+    //    return res.status(404).json({
+    //      status: 404,
+    //      data: null,
+    //      message: "Milestone index not found.",
+    //    });
+    //  }
+ 
+     switch (role) {
+       case "BUYER":
+         // Buyer can only update delivery_confirmed_by_buyer
+       
+         break;
+       case "SELLER":
+         // seller can update deleverd_by_seller && relese Payment
+         if (operation == "DELIVERED") {
+           //check 1st milestone then direct delivered for the seller, 2nd milestone-->first milestone delivery is or not
+         }
+         else if (operation == "RELEASEPAYMENT") {
+           //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
+         }
+         break;
+     }
+ 
+     // Operation Done Successfully
+     res.status(200).json({
+       status: 200,
+       success: true,
+
+     });
+
+  }catch(error){
+    console.log(`Error in catch : ${error}`);
+    
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: `${error.message}`
+    });
+  }
+}
 
 const getContractWithMilestones = async (req, res) => {
   // Extract contract ID from request parameters
@@ -798,13 +899,15 @@ const milestoneUpdateJainish = async (req, res) => {
     switch (role) {
       case "BUYER":
         // Buyer can only update delivery_confirmed_by_buyer
+      
         break;
       case "SELLER":
         // seller can update deleverd_by_seller && relese Payment
         if (Operation == "DELIVERED") {
-
+          //check 1st milestone then direct delivered for the seller, 2nd milestone-->first milestone delivery is or not
         }
         else if (Operation == "RELEASEPAYMENT") {
+          //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
         }
         break;
     }
@@ -847,6 +950,7 @@ module.exports = {
   updateMilestoneContractWithRespectToUser,
   updateBuyerConfirmDeliveredMilestone,
   updateSellerDeliveredOfMilestone,
+  updateMilestoneAchievement,
   getContractWithMilestones,
   milestoneUpdateJainish
 }
