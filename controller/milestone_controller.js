@@ -661,7 +661,7 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
 const getContractWithMilestones = async (req, res) => {
   // Extract contract ID from request parameters
   
-  const contractId = new mongoose.Types.ObjectId(req.params.contract_id);
+  const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
   try {
     // Establish database connection
     Connection(URL);
