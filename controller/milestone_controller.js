@@ -660,8 +660,8 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
 
 const getContractWithMilestones = async (req, res) => {
   // Extract contract ID from request parameters
-  const contractId = mongoose.Types.ObjectId(req.params.contract_id);
-
+  
+  const contractId = new mongoose.Types.ObjectId(req.params.contract_id);
   try {
     // Establish database connection
     Connection(URL);
@@ -689,6 +689,13 @@ const getContractWithMilestones = async (req, res) => {
       });
     }
 
+    const buyer = await Users.findById(milestone_contract_data.buyer).select('email phone username');
+
+    const seller = await Users.findById(milestone_contract_data.seller).select('email phone username');
+
+    
+
+
     // Fetch milestone data associated with the contract
     const milestone_data = await Milestone.find({ contract_id: milestone_contract_data._id });
 
@@ -703,6 +710,8 @@ const getContractWithMilestones = async (req, res) => {
 
     // Merge contract data with milestone data
     const mergedData = {
+      Buyer: buyer,
+      Seller: seller,
       ...milestone_contract_data.toObject(), // Convert to plain object
       milestone_data: milestone_data || [] // Provide empty array if no milestones
     };
