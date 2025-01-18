@@ -477,26 +477,51 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
   const sender = req.params.id;
   const receiver = req.query.receiver;
   let query = {}; // Initialize an empty query object
- 
+
   if (sender) {
     query.sender = sender;
   }
   if (sender && receiver) {
-    query.sender = sender;
     query.receiver = receiver;
   }
 
   try {
+    // Establish database connection
     Connection(URL);
-    const user_data = await Contract.find(query);
+
+    // Fetch contracts based on the query
+    const contracts = await Contract.find(query);
+
+    // Fetch buyer and seller data for each contract
+    const contractsWithUserData = await Promise.all(
+      contracts.map(async (contract) => {
+        try {
+          const buyer = await Users.findById(contract.buyer).select('email phone username');
+          const seller = await Users.findById(contract.seller).select('email phone username');
+
+          return {
+            ...contract.toObject(), // Convert to plain object
+            buyer: buyer,
+            seller: seller
+          };
+        } catch (err) {
+          console.error(`Error fetching user data for contract ${contract._id}:`, err.message);
+          return {
+            ...contract.toObject(), // Convert to plain object
+            buyer: null,
+            seller: null
+          };
+        }
+      })
+    );
 
     res.status(200).json({
       status: 200,
       success: true,
-      data: user_data,
+      data: contractsWithUserData,
     });
   } catch (err) {
-    console.log(err.message);
+    console.error('Error fetching contracts:', err.message);
     res.status(400).json({
       status: 400,
       success: false,
@@ -504,6 +529,7 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     });
   }
 };
+
 const getAllProjectContractWithRespectToReceiver = async (req, res) => {
   const receiver = req.params.id;
   const sender = req.query.sender;
