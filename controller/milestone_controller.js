@@ -222,6 +222,7 @@ const milestoneContractCreate = async (req, res) => {
       let total = 0;
 
       const invalidMilestones = milestones.filter(number => number.milestone_amount && typeof number.milestone_amount !== 'number');
+
       if (invalidMilestones.length > 0) {
         return res.status(400).json({
           status: 400,
@@ -235,6 +236,14 @@ const milestoneContractCreate = async (req, res) => {
       });
 
       project_amount = total;
+
+      milestones.forEach((milestone) => {
+        milestone.delivered_by_seller = milestone.delivered_by_seller || false;
+        milestone.delivery_confirmed_by_buyer = milestone.delivery_confirmed_by_buyer || false;
+        milestone.payment_released = milestone.payment_released || false;
+        milestone.payment_released_date = milestone.payment_released_date || null;
+      });
+
       const contract_create_query = {
         trade_type,
         services,
@@ -660,7 +669,7 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
 
 const getContractWithMilestones = async (req, res) => {
   // Extract contract ID from request parameters
-  
+
   const contractId = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
   try {
     // Establish database connection
@@ -693,7 +702,7 @@ const getContractWithMilestones = async (req, res) => {
 
     const seller = await Users.findById(milestone_contract_data.seller).select('email phone username');
 
-    
+
 
 
     // Fetch milestone data associated with the contract
@@ -805,16 +814,55 @@ const milestoneUpdateJainish = async (req, res) => {
     }
 
     switch (role) {
-      case "BUYER":
-        // Buyer can only update delivery_confirmed_by_buyer
-        break;
+
       case "SELLER":
         // seller can update deleverd_by_seller && relese Payment
         if (Operation == "DELIVERED") {
 
+
+          if(milestone_index > 1){
+
+            if(fetched_milestonedata.milestone[milestone_index - 1].delivered_by_seller == true){
+              const updated_milestone = await Milestone.updateOne(
+                { _id: fetched_contract.milestone_id, milestone: { $elemMatch: { milestone_index } } },
+                {
+                  $set: { "milestone.$.delivered_by_seller": true } // Set delivered_by_seller to true
+                },
+                { new: true } // Return the updated document
+              );
+            }
+            else{
+              return res.status(404).json({
+                status: 404,
+                success: false,
+                contract_id: contract_id,
+                milestone_index: milestone_index,
+                error: `Previous milestone not delivered by seller`
+              });
+            }
+
+          }
+          else if(milestone_index == 1){
+            const updated_milestone = await Milestone.updateOne(
+              { _id: fetched_contract.milestone_id, milestone: { $elemMatch: 1 } },
+              {
+                $set: { "milestone.$.delivered_by_seller": true } // Set delivered_by_seller to true
+              },
+              { new: true } // Return the updated document
+            );
+
+          }
         }
         else if (Operation == "RELEASEPAYMENT") {
         }
+        break;
+      case "BUYER":
+        // Buyer can only update delivery_confirmed_by_buyer
+        if (Operation == "CONFIRMED") {
+        }
+
+
+
         break;
     }
 
