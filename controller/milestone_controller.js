@@ -238,10 +238,10 @@ const milestoneContractCreate = async (req, res) => {
       project_amount = total;
 
       milestones.forEach((milestone) => {
-        milestone.delivered_by_seller = milestone.delivered_by_seller || false;
-        milestone.delivery_confirmed_by_buyer = milestone.delivery_confirmed_by_buyer || false;
-        milestone.payment_released = milestone.payment_released || false;
-        milestone.payment_released_date = milestone.payment_released_date || null;
+        milestone.delivered_by_seller = false;
+        milestone.delivery_confirmed_by_buyer = false;
+        milestone.payment_released = false;
+        milestone.payment_released_date = null;
       });
 
       const contract_create_query = {
