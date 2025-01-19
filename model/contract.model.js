@@ -117,7 +117,7 @@ const contract_schema = new mongoose.Schema(
       type:Boolean,
       default:false
     },
-    milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone',required:true }
+    milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone' }
   },
   { versionKey: false }
 );
