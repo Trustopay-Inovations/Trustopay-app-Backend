@@ -751,15 +751,16 @@ const updateMilestoneAchievement = async(req,res) =>{
         const milestone = fetched_milestone_data.milestone[i];
         // console.log(`milestone in loop --> ${JSON.stringify(milestone)}`);
         
+        const milestone_index_for_seller = i+1;
         if (milestone.delivered_by_seller === false) {
           // If the seller has not delivered, store the milestone index
-          const milestone_index_for_seller = i+1;
           seller_milestone_index = milestone_index_for_seller;
           console.log('seller milestone index-->',seller_milestone_index);
           break;
           // Update the variable through query as needed for seller
           // ... your update logic here ...
-        }        
+        } 
+        seller_milestone_index = i+1;       
       }
       
       //loop for confirmation of buyer
@@ -768,15 +769,15 @@ const updateMilestoneAchievement = async(req,res) =>{
         // Check for buyer's confirmation and seller's delivery in a single loop
         // console.log(milestone.delivery_confirmed_by_buyer === false, i);
         
+        const milestone_index_for_buyer = i+1;
         if (milestone.delivery_confirmed_by_buyer === false) {
 
          // If the buyer has not confirmed delivery, store the milestone index
          console.log(`buyer milestone index`,buyer_milestone_index);
-         const milestone_index_for_buyer = i+1;
          buyer_milestone_index = milestone_index_for_buyer;
           break;
        }
-
+        buyer_milestone_index = i+1
       }
 
 
@@ -819,7 +820,7 @@ const updateMilestoneAchievement = async(req,res) =>{
           } 
          }
          break;
-         
+
          case "SELLER":
            // seller can update deleverd_by_seller && relese Payment
            if (operation == "DELIVERED") {
@@ -868,8 +869,31 @@ const updateMilestoneAchievement = async(req,res) =>{
             }
              
            }
-           else if (operation == "RELEASEPAYMENT") {
-             //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
+           else if (operation == "RELEASE_PAYMENT") {
+             //milestone according payment , also check trustopay got the payment or not, check also buyer confirm delivery for the current milestone
+             const current_milestone_index = seller_milestone_index-1; // Assuming this is the index of the current milestone
+             const current_milestone = fetched_milestone_data.milestone[current_milestone_index];
+             const checking_buyer_confirm_delivery_of_current_milestone = fetched_milestone_data.milestone[current_milestone_index].delivery_confirmed_by_buyer;
+             console.log("cheking buyer confirmation true or not",checking_buyer_confirm_delivery_of_current_milestone);
+             
+             if(fetched_milestone_data.contract_id.project_milestone_timeline.payment_made_to_trustopay === true && checking_buyer_confirm_delivery_of_current_milestone){
+                console.log("releasing payment");
+                  const {project_amount,payment_released} = current_milestone;
+                  if(payment_released){
+                    return res.status(409).json({
+                      status:409,
+                      success:false,
+                      message: "Payment is already released :)",
+                    })
+                  }
+
+             }else{
+              return res.status(400).json({
+                status: 400,
+                success: false,
+                message: "Payment has not been made to Trustopay yet.",
+              });
+             }
            }
            break;
        }
@@ -883,12 +907,77 @@ const updateMilestoneAchievement = async(req,res) =>{
   
     }catch(error){
       console.log(`Error in catch : ${error}`);
-      
-      res.status(400).json({
-        status: 400,
-        success: false,
-        error: `${error.message}`
-      });
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        // that falls out of the range of 2xx
+        console.error("Error response data:", error.response.data);
+        console.error("Error response status:", error.response.status);
+        console.error("Error response headers:", error.response.headers);
+        let status_code, error_message;
+        // Handle specific status codes
+        switch (error.response.status) {
+          case 400:
+            // Bad Request
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Bad Request: ", error.response.data.message);
+
+            break;
+          case 401:
+            // Unauthorized
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Unauthorized: ", error.response.data.message);
+            break;
+          case 403:
+            // Forbidden
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Forbidden: ", error.response.data.message);
+            break;
+          case 404:
+            // Not Found
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("Not Found: ", error.response.data.message);
+            break;
+          case 500:
+            // Internal Server Error
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error(
+              "Internal Server Error: ",
+              error.response.data.message
+            );
+            break;
+          default:
+            status_code = error.response.status;
+            error_message = error.response.data.message;
+            console.error("An error occurred: ", error.response.data.message);
+            break;
+        }
+        res.status(error.response.status).json({
+          status: status_code,
+          success: false,
+          message: error_message || "An error occurred",
+        });
+      } else if (error.request) {
+        // The request was made but no response was received
+        console.error("No response received:", error.request);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.request,
+        });
+      } else {
+        // Something happened in setting up the request that triggered an Error
+        console.error("Error:", error.message);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          message: error.message,
+        });
+      }
     }
 
   }

@@ -196,8 +196,8 @@ const updateMilestoneAchivementValidation = [
   .withMessage("milestone id is required in the params")
   .isMongoId()
   .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
-  body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT")
-  .isIn(["DELIVERED", "CONFIRMED", "RELEASEPAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASEPAYMENT"),
+  body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASE_PAYMENT")
+  .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
 ]
 
 //CRUD API's
