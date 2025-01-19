@@ -9,6 +9,7 @@ const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
 const mongoose = require('mongoose');
 const { RoleContextImpl } = require("twilio/lib/rest/conversations/v1/role");
+const { isFunctionMessage } = require("openai/lib/chatCompletionUtils.mjs");
 
 
 const createMilestone = async (req, res) => {
@@ -208,7 +209,9 @@ const milestoneContractCreate = async (req, res) => {
       message: "Something went wrong!",
       error: errors,
     });
-  } else {
+  } 
+  else {
+
     try {
       Connection(URL);
       const random_contract_id = generateContractId();
@@ -237,12 +240,39 @@ const milestoneContractCreate = async (req, res) => {
 
       project_amount = total;
 
+      const validationErrors = [];
+
       milestones.forEach((milestone) => {
-        milestone.delivered_by_seller = false;
-        milestone.delivery_confirmed_by_buyer = false;
-        milestone.payment_released = false;
-        milestone.payment_released_date = null;
+        if (!milestone.hasOwnProperty('title') || milestone.title === null || milestone.title === "") {
+          validationErrors.push("Milestone title is required");
+        }
+
+        if (!milestone.hasOwnProperty('milestone_start_date') || milestone.milestone_start_date === null || milestone.milestone_start_date === "") {
+          validationErrors.push("Milestone start date is required");
+        }
+
+        if (!milestone.hasOwnProperty('milestone_due_date') || milestone.milestone_due_date === null || milestone.milestone_due_date === "") {
+          validationErrors.push("Milestone due date is required");
+        }
+
+        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "") {
+          validationErrors.push("Milestone amount is required");
+        }
+
+        // Initialize milestone status fields
+        milestone.delivered_by_seller = false; // Indicates if the seller has delivered the milestone
+        milestone.delivery_confirmed_by_buyer = false; // Indicates if the buyer has confirmed the delivery
+        milestone.payment_released = false; // Indicates if the payment has been released
+        milestone.payment_released_date = null; // Date when the payment was released
       });
+
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: validationErrors.join(", "),
+        });
+      }
 
       const contract_create_query = {
         trade_type,
