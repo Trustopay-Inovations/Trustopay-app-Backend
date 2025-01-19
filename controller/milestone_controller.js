@@ -240,23 +240,29 @@ const milestoneContractCreate = async (req, res) => {
         validationErrors.push("Project amount should be between 200 and 9900000");
       }
 
+      // Iterate through each milestone to validate and initialize fields
       milestones.forEach((milestone) => {
+        // Validate milestone title
         if (!milestone.hasOwnProperty('title') || milestone.title === null || milestone.title === "") {
           validationErrors.push("Milestone title is required");
         }
 
+        // Validate milestone start date
         if (!milestone.hasOwnProperty('milestone_start_date') || milestone.milestone_start_date === null || milestone.milestone_start_date === "") {
           validationErrors.push("Milestone start date is required");
         }
 
+        // Validate milestone due date
         if (!milestone.hasOwnProperty('milestone_due_date') || milestone.milestone_due_date === null || milestone.milestone_due_date === "") {
           validationErrors.push("Milestone due date is required");
         }
 
+        // Validate milestone amount
         if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "" || milestone.milestone_amount <= 100) {
           validationErrors.push("Milestone amount is required and should be at least 100");
         }
-        
+
+        // Check if milestone amount is a valid number and add to total
         if (typeof milestone.milestone_amount === 'number') {
           total += milestone.milestone_amount;
         } else {
@@ -269,8 +275,6 @@ const milestoneContractCreate = async (req, res) => {
         milestone.payment_released = false; // Indicates if the payment has been released
         milestone.payment_released_date = null; // Date when the payment was released
       });
-
-      
       if (validationErrors.length > 0) {
         return res.status(400).json({
           status: 400,
