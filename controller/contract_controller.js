@@ -478,6 +478,11 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
   const receiver = req.query.receiver;
   let query = {}; // Initialize an empty query object
 
+  // Pagination parameters
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 10;
+  const skip = (page - 1) * limit;
+
   if (sender) {
     query.sender = sender;
   }
@@ -489,8 +494,8 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     // Establish database connection
     Connection(URL);
 
-    // Fetch contracts based on the query
-    const contracts = await Contract.find(query);
+    // Fetch contracts based on the query with pagination
+    const contracts = await Contract.find(query).skip(skip).limit(limit);
 
     // Fetch buyer and seller data for each contract
     const contractsWithUserData = await Promise.all(
@@ -515,10 +520,20 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
       })
     );
 
+    // Fetch total count of contracts for pagination metadata
+    const totalContracts = await Contract.countDocuments(query);
+    const totalPages = Math.ceil(totalContracts / limit);
+
     res.status(200).json({
       status: 200,
       success: true,
       data: contractsWithUserData,
+      pagination: {
+        currentPage: page,
+        totalPages: totalPages,
+        totalItems: totalContracts,
+        itemsPerPage: limit
+      }
     });
   } catch (err) {
     console.error('Error fetching contracts:', err.message);
@@ -529,6 +544,7 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
     });
   }
 };
+
 
 const getAllProjectContractWithRespectToReceiver = async (req, res) => {
   const receiver = req.params.id;
