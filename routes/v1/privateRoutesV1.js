@@ -188,6 +188,18 @@ const addFcmTokenValidation = [
   .isMongoId()
   .withMessage("User ID must be a valid MongoDB ObjectId"),
 ]
+
+//validation for milestone
+const updateMilestoneAchivementValidation = [
+  param('milestone_id')
+  .notEmpty()
+  .withMessage("milestone id is required in the params")
+  .isMongoId()
+  .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
+  body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT")
+  .isIn(["DELIVERED", "CONFIRMED", "RELEASEPAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASEPAYMENT"),
+]
+
 //CRUD API's
 router.post(
   "/create-contract",
@@ -381,6 +393,10 @@ router.patch(
 );
 router.patch(
   "/update-milestone-achievement/:milestone_id",
+  updateMilestoneAchivementValidation,
+  customRole("admin", "personal"),
+  verifyAccessToken,
+
   updateMilestoneAchievement
 )
 //USER's API's
