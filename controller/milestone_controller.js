@@ -233,14 +233,12 @@ const milestoneContractCreate = async (req, res) => {
           message: "Milestone amount should be a valid number",
         });
       }
-
-      milestones.forEach((number) => {
-        total += number.milestone_amount; // This works correctly
-      });
-
-      project_amount = total;
-
+      
       const validationErrors = [];
+
+      if(project_amount <= 200 || project_amount >= 9900000){
+        validationErrors.push("Project amount should be between 200 and 9900000");
+      }
 
       milestones.forEach((milestone) => {
         if (!milestone.hasOwnProperty('title') || milestone.title === null || milestone.title === "") {
@@ -255,8 +253,14 @@ const milestoneContractCreate = async (req, res) => {
           validationErrors.push("Milestone due date is required");
         }
 
-        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "") {
-          validationErrors.push("Milestone amount is required");
+        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "" || milestone.milestone_amount <= 100) {
+          validationErrors.push("Milestone amount is required and should be at least 100");
+        }
+        
+        if (typeof milestone.milestone_amount === 'number') {
+          total += milestone.milestone_amount;
+        } else {
+          validationErrors.push("Milestone amount should be a valid number");
         }
 
         // Initialize milestone status fields
@@ -266,6 +270,7 @@ const milestoneContractCreate = async (req, res) => {
         milestone.payment_released_date = null; // Date when the payment was released
       });
 
+      
       if (validationErrors.length > 0) {
         return res.status(400).json({
           status: 400,
@@ -273,6 +278,8 @@ const milestoneContractCreate = async (req, res) => {
           message: validationErrors.join(", "),
         });
       }
+      
+      project_amount = total;
 
       const contract_create_query = {
         trade_type,
