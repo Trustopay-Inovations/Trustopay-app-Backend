@@ -895,7 +895,7 @@ const updateMilestoneAchievement = async(req,res) =>{
                       return res.status(409).json({
                         status:409,
                         success:false,
-                        message: "Payment is already released :)",
+                        message: "It looks like the payment has already been processed. No further action is needed. Thank you! :)",
                       })
 
                     }
