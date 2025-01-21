@@ -872,27 +872,42 @@ const updateMilestoneAchievement = async(req,res) =>{
            else if (operation == "RELEASE_PAYMENT") {
              //milestone according payment , also check trustopay got the payment or not, check also buyer confirm delivery for the current milestone
              const current_milestone_index = seller_milestone_index-1; // Assuming this is the index of the current milestone
-             const current_milestone = fetched_milestone_data.milestone[current_milestone_index];
+             const current_milestone_data = fetched_milestone_data.milestone[current_milestone_index];
              const checking_buyer_confirm_delivery_of_current_milestone = fetched_milestone_data.milestone[current_milestone_index].delivery_confirmed_by_buyer;
+             const checking_payment_made_to_trustopay = fetched_milestone_data.contract_id.project_milestone_timeline.payment_made_to_trustopay
              console.log("cheking buyer confirmation true or not",checking_buyer_confirm_delivery_of_current_milestone);
              
-             if(fetched_milestone_data.contract_id.project_milestone_timeline.payment_made_to_trustopay === true && checking_buyer_confirm_delivery_of_current_milestone){
-                console.log("releasing payment");
-                  const {project_amount,payment_released} = current_milestone;
-                  if(payment_released){
-                    return res.status(409).json({
-                      status:409,
-                      success:false,
-                      message: "Payment is already released :)",
-                    })
-                  }
-
-             }else{
-              return res.status(400).json({
-                status: 400,
+             if(!checking_buyer_confirm_delivery_of_current_milestone){
+              return res.status(404).json({
+                status: 404,
                 success: false,
-                message: "Payment has not been made to Trustopay yet.",
+                message: "Buyer delivery is not confirmed yet",
               });
+            }else{
+               if( checking_payment_made_to_trustopay === true){
+                  console.log("releasing payment");
+                    const {project_amount,payment_released} = current_milestone_data;
+                    if(!payment_released){
+
+                      //here the logic of payment would come into the picture-->
+
+                    }else{
+                      return res.status(409).json({
+                        status:409,
+                        success:false,
+                        message: "Payment is already released :)",
+                      })
+
+                    }
+  
+               }else{
+                return res.status(404).json({
+                  status: 404,
+                  success: false,
+                  message: "Payment has not been made to Trustopay yet.",
+                });
+               }
+
              }
            }
            break;
