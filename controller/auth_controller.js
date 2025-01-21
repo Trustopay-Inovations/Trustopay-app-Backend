@@ -1040,7 +1040,8 @@ const userSignupFromFastTwoSms = async(req,res) =>{
     
   // Test users array
   const test_users = [
-    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
+    { email: "Jainish@trustopay.com", phone: "+917984731175",otp:"989898",username:"jaggu" },
+    { email : "mady@gmail.com", phone:"+918828768148",username:"mady",otp:"989898"}
     // Add more test users as needed
   ];
   // Check if the user is a test user

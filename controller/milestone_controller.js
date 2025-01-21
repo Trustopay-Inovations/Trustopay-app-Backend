@@ -822,6 +822,8 @@ const updateMilestoneAchievement = async (req, res) => {
       console.log(
         `buyer milestone index--> ${buyer_milestone_index} , seller milestone index-${seller_milestone_index}, role-${role}`
       );
+      const milestone_object_id =
+      mongoose.Types.ObjectId.createFromHexString(milestone_id);
 
       // Now i have both contract and milestone data
 
@@ -852,9 +854,7 @@ const updateMilestoneAchievement = async (req, res) => {
                   "The milestone has not been delivered by the seller yet.",
               });
             }
-            const milestone_object_id =
-              mongoose.Types.ObjectId.createFromHexString(milestone_id);
-
+          
             const updated_milestone = await Milestone.updateOne(
               {
                 _id: milestone_object_id,
@@ -878,9 +878,6 @@ const updateMilestoneAchievement = async (req, res) => {
           // seller can update deleverd_by_seller && relese Payment
           if (operation == "DELIVERED") {
             //check 1st milestone then do direct delivered for the seller becomes true, and for 2nd,3rd,and so on milestone-->first milestone delivery cnfirm by buyer is or not
-
-            const milestone_object_id =
-              mongoose.Types.ObjectId.createFromHexString(milestone_id);
 
             // Check if the current milestone is the first one
             const current_milestone_index = seller_milestone_index; // Assuming this is the index of the current milestone
@@ -935,7 +932,7 @@ const updateMilestoneAchievement = async (req, res) => {
             }
           } else if (operation == "RELEASE_PAYMENT") {
             //milestone according payment , also check trustopay got the payment or not, check also buyer confirm delivery for the current milestone
-            const current_milestone_index = seller_milestone_index - 1; // Assuming this is the index of the current milestone
+            const current_milestone_index = seller_milestone_index - 2; // Assuming this is the index of the current milestone
             const current_milestone_data =
               fetched_milestone_data.milestone[current_milestone_index];
             const checking_buyer_confirm_delivery_of_current_milestone =
@@ -963,19 +960,6 @@ const updateMilestoneAchievement = async (req, res) => {
                 if (!payment_released) {
                   
                   //here the logic of payment would come into the picture-->
-
-                  // const update_payout_request = await Contract.findByIdAndUpdate(
-                  //   {  _id:fetched_milestone_data.contract_id._id },
-                  //   { $set: { payout_request: true } },
-                  //   { new: true }
-                  // );
-                  // // console.log("here2");
-                  // console.log(
-                  //   "payout request is triggered on admin level",
-                  //   update_payout_request
-                  // );
-                  // const send_to_admin_for_approval  = await AdminContractPayoutApproval.in({
-                  // });
     
                   if (ADMIN_APPROVAL) {
                     if (payment_released) {
@@ -1010,37 +994,6 @@ const updateMilestoneAchievement = async (req, res) => {
                                   payoutCommisionFromTrustopay(project_amount);
                                 const pay_status = true;
     
-                                // const send_to_admin_for_cc =
-                                //   new AdminContractPayoutApproval({
-                                //     contract_unique_id,
-                                //     contract_id,
-                                //     trade_type,
-                                //     services,
-                                //     project_name,
-                                //     project_amount,
-                                //     project_description,
-                                //     project_deadline,
-                                //     sender,
-                                //     receiver,
-                                //     buyer,
-                                //     seller,
-                                //     contract_acceptance_status,
-                                //     project_completed_status,
-                                //     project_milestone_timeline,
-                                //     contract_created,
-                                //     new_project_notify,
-                                //     map_data,
-                                //     payments_to_trustopay,
-                                //     payout_request,
-                                //     payout_id_details: update_payout_id_details,
-                                //   });
-                                // const { _id: admin_contract_payout_id } =
-                                //   await send_to_admin_for_cc.save();
-                                // console.log(
-                                //   "Admin contract saved in db",
-                                //   admin_contract_payout_id
-                                // );
-    
                                 try {
                                   const {_id,contract_unique_id,project_name,receiver,sender,seller,buyer} = fetched_milestone_data.contract_id;
                                   const payload = {
@@ -1055,7 +1008,6 @@ const updateMilestoneAchievement = async (req, res) => {
                                     metadata: {
                                       contract_id: _id,
                                       contract_unique_id: contract_unique_id,
-                                      // admin_contract_id: admin_contract_payout_id,
                                     },
                                   };
                                   const get_auth_token_of_subspace =
@@ -1091,11 +1043,27 @@ const updateMilestoneAchievement = async (req, res) => {
                                         transaction_bank_account:
                                           bank_data_details.bank_account_number,
                                         contract_id: _id,
-                                        milestone_id:current_milestone_data._id,
+                                        milestone_id:milestone_id,
                                         project_milestone_title: current_milestone_data?.title,
                                       },
                                     };
-    
+                                    
+                                 const updated_milestone = await Milestone.updateOne(
+                                    {
+                                      _id: milestone_object_id,
+                                      milestone: {
+                                        $elemMatch: {
+                                          milestone_index: Number(current_milestone_index)
+                                        },
+                                      },
+                                    },
+                                    { $set: { "milestone.$.delivery_confirmed_by_buyer": true } }
+                                  );
+                                  if(updated_milestone){
+                                    operation_success = true
+                                  }else{
+                                    operation_success = false;
+                                  }
                                     // await Contract.findByIdAndUpdate(
                                     //   _id,
                                     //   {
@@ -1106,19 +1074,9 @@ const updateMilestoneAchievement = async (req, res) => {
                                     //     },
                                     //   }
                                     // );
-                                    // await AdminContractPayoutApproval.findByIdAndUpdate(
-                                    //   { _id: admin_contract_payout_id },
-                                    //   {
-                                    //     $set: {
-                                    //       "project_milestone_timeline.payment_released":
-                                    //         pay_status,
-                                    //       project_completed_status: pay_status,
-                                    //     },
-                                    //   }
-                                    // );
-                                  
+                                
                                     await Users.findByIdAndUpdate(
-                                      user_id_from_request ,
+                                      user_id_from_request,
                                       {
                                         $push: {
                                           "transactions_record.pay_out_transaction_record":
@@ -1167,7 +1125,7 @@ const updateMilestoneAchievement = async (req, res) => {
                                         };
                                         // Notification messages
                                         const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
-                                        const seller_message = `You have successfully received your payment for "${title}" in your bank account.`;
+                                        const seller_message = `You have successfully received your payment for Milestone of title "${current_milestone_data?.title}" in your bank account.`;
     
                                         // Send notifications
                                         const response_from_firebase =
@@ -1301,7 +1259,6 @@ const updateMilestoneAchievement = async (req, res) => {
                                     });
                                   }
                                 }
-    
                                 break;
                               }
                               case "DECLINED": {
@@ -1333,7 +1290,7 @@ const updateMilestoneAchievement = async (req, res) => {
                             status: 404,
                             success: false,
                             message:
-                              "no user found from the admin detail document wrt to id",
+                              "No user found from the database document wrt to id",
                           });
                         }
                       } else {
@@ -1341,117 +1298,18 @@ const updateMilestoneAchievement = async (req, res) => {
                           status: 404,
                           success: false,
                           message:
-                            "no bank-id or user-id is founded in the given Admin-contract-id-payout document",
+                            "no bank-id or user-id is founded from the request or token-id",
                         });
                       }
                     }
                   } else {
-                    const {
-                      contract_unique_id,
-                      trade_type,
-                      services,
-                      project_name,
-                      project_amount,
-                      project_description,
-                      project_deadline,
-                      sender,
-                      receiver,
-                      buyer,
-                      seller,
-                      contract_acceptance_status,
-                      project_completed_status,
-                      project_milestone_timeline,
-                      contract_created,
-                      new_project_notify,
-                      map_data,
-                      payments_to_trustopay,
-                      payout_request,
-                      payout_id_details,
-                    } = update_payout_request;
-                    let update_payout_id_details = {
-                      bank_id,
-                      user_id,
-                    };
-    
-                    const existing_document =
-                      await AdminContractPayoutApproval.findOne({
-                        contract_unique_id: contract_unique_id,
-                      });
-                    if (existing_document) {
-                      // Handle duplicate here, e.g., throw an error or update the existing document
-                      // throw new Error("Duplicate contract_unique_id found");
-                      res.status(400).json({
-                        status: 400,
-                        success: false,
-                        message:
-                          "Payout-request is already been send to admin-level with repsect to contract-id, no further action required :)",
-                      });
-                    } else {
-                      const send_to_admin_for_approval =
-                        new AdminContractPayoutApproval({
-                          contract_unique_id,
-                          contract_id,
-                          trade_type,
-                          services,
-                          project_name,
-                          project_amount,
-                          project_description,
-                          project_deadline,
-                          sender,
-                          receiver,
-                          buyer,
-                          seller,
-                          contract_acceptance_status,
-                          project_completed_status,
-                          project_milestone_timeline,
-                          contract_created,
-                          new_project_notify,
-                          map_data,
-                          payments_to_trustopay,
-                          payout_request,
-                          payout_id_details: update_payout_id_details,
-                        });
-                      send_to_admin_for_approval.save();
-    
-                      const seller_data = await Users.findById({ _id: seller });
-                      //firebase notification
-                      console.log(
-                        "from Buyer contract is successfully confirmed delivered"
-                      );
-                      if (seller_data) {
-                        const {
-                          fcm_token: seller_token,
-                          username: seller_username,
-                        } = seller_data;
-    
-                        if (seller_token) {
-                          let sellerMessage;
-                          let firebase_data = {
-                            screenId: contract_id,
-                            screen: "ContractScreen",
-                          };
-                          sellerMessage = `You will get your payment within 24 hours`;
-                          const response_from_firebase =
-                            await sendNotificationFromFirebase(
-                              seller_token,
-                              project_name,
-                              sellerMessage,
-                              firebase_data
-                            );
-                          console.log(
-                            "in return from firebase -->",
-                            response_from_firebase
-                          );
-                        }
-                      }
-    
-                      res.status(200).json({
-                        status: 200,
-                        success: true,
-                        message:
-                          "payout request has been send to admin level for approval, ur payment will credited in 24 hr",
-                      });
-                    }
+
+                    return res.status(409).json({
+                      status: 409,
+                      success: false,
+                      message:
+                        "payout request has been disabled from admin level",
+                    });
                   }
 
                 } else {
