@@ -394,9 +394,8 @@ router.patch(
 router.patch(
   "/update-milestone-achievement/:milestone_id",
   updateMilestoneAchivementValidation,
-  customRole("admin", "personal"),
   verifyAccessToken,
-
+  customRole("admin", "personal"),
   updateMilestoneAchievement
 )
 //USER's API's
