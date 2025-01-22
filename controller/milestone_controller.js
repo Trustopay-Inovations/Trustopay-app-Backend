@@ -189,7 +189,7 @@ const deleteMilestone = async (req, res) => {
 
 const milestoneContractCreate = async (req, res) => {
   const errors = validationResult(req);
-  let project_amount;
+ 
   const {
     trade_type,
     services,
@@ -200,6 +200,7 @@ const milestoneContractCreate = async (req, res) => {
     map_data,
     milestones
   } = req.body;
+  let project_amount;
   const sender = req.params.sender_id;
   let buyer, seller;
   let send_notify_to_buyer = false;
