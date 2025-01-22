@@ -198,7 +198,7 @@ const milestoneContractCreate = async (req, res) => {
     project_description,
     receiver,
     map_data,
-    milestones,
+    milestones
   } = req.body;
   const sender = req.params.sender_id;
   let buyer, seller;
@@ -212,12 +212,12 @@ const milestoneContractCreate = async (req, res) => {
       success: false,
       message: "At least one milestone should be provided.",
     });
-  }
+  };
   if (trade_type.toLowerCase() === "selling") {
     buyer = receiver;
     seller = sender;
     send_notify_to_buyer = true;
-  }
+  };
 
   if (!errors.isEmpty()) {
     console.log(`missing field `, errors);
@@ -226,22 +226,23 @@ const milestoneContractCreate = async (req, res) => {
       message: "Something went wrong!",
       error: errors,
     });
-  } else {
+  } 
+  else {
+
     try {
       Connection(URL);
       const random_contract_id = generateContractId();
       // Create IST timestamp
-      const istTime = new Date().toLocaleString("en-US", {
-        timeZone: "Asia/Kolkata",
-        hour12: false,
+      const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false
       });
+
 
       let total = 0;
 
-      const invalidMilestones = milestones.filter(
-        (number) =>
-          number.milestone_amount && typeof number.milestone_amount !== "number"
-      );
+      const invalidMilestones = milestones.filter(number => number.milestone_amount && typeof number.milestone_amount !== 'number');
+
       if (invalidMilestones.length > 0) {
         return res.status(400).json({
           status: 400,
@@ -249,12 +250,58 @@ const milestoneContractCreate = async (req, res) => {
           message: "Milestone amount should be a valid number",
         });
       }
+      
+      const validationErrors = [];
 
-      milestones.forEach((number) => {
-        total += number.milestone_amount; // This works correctly
+      if(project_amount <= 200 || project_amount >= 9900000){
+        validationErrors.push("Project amount should be between 200 and 9900000");
+      }
+
+      // Iterate through each milestone to validate and initialize fields
+      milestones.forEach((milestone) => {
+        // Validate milestone title
+        if (!milestone.hasOwnProperty('title') || milestone.title === null || milestone.title === "") {
+          validationErrors.push("Milestone title is required");
+        }
+
+        // Validate milestone start date
+        if (!milestone.hasOwnProperty('milestone_start_date') || milestone.milestone_start_date === null || milestone.milestone_start_date === "") {
+          validationErrors.push("Milestone start date is required");
+        }
+
+        // Validate milestone due date
+        if (!milestone.hasOwnProperty('milestone_due_date') || milestone.milestone_due_date === null || milestone.milestone_due_date === "") {
+          validationErrors.push("Milestone due date is required");
+        }
+
+        // Validate milestone amount
+        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "" || milestone.milestone_amount <= 100) {
+          validationErrors.push("Milestone amount is required and should be at least 100");
+        }
+
+        // Check if milestone amount is a valid number and add to total
+        if (typeof milestone.milestone_amount === 'number') {
+          total += milestone.milestone_amount;
+        } else {
+          validationErrors.push("Milestone amount should be a valid number");
+        }
+
+        // Initialize milestone status fields
+        milestone.delivered_by_seller = false; // Indicates if the seller has delivered the milestone
+        milestone.delivery_confirmed_by_buyer = false; // Indicates if the buyer has confirmed the delivery
+        milestone.payment_released = false; // Indicates if the payment has been released
+        milestone.payment_released_date = null; // Date when the payment was released
       });
-
+      if (validationErrors.length > 0) {
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: validationErrors.join(", "),
+        });
+      }
+      
       project_amount = total;
+
       const contract_create_query = {
         trade_type,
         services,
@@ -268,7 +315,7 @@ const milestoneContractCreate = async (req, res) => {
         seller,
         map_data,
         contract_unique_id: random_contract_id,
-        contract_created: new Date(),
+        contract_created: new Date()
       };
       const receiver_data = await Users.findById({ _id: receiver });
       const sender_data = await Users.findById({ _id: sender });
@@ -278,7 +325,7 @@ const milestoneContractCreate = async (req, res) => {
       const contract_create = new Contract(contract_create_query);
       const milestone_create = new Milestone({
         contract_id: contract_create._id,
-        milestone: milestones,
+        milestone: milestones
       });
       // Store the milestone ID in the contract
       // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
@@ -289,9 +336,7 @@ const milestoneContractCreate = async (req, res) => {
 
       const milestone_contract_create = await milestone_create.save();
       contract_create.milestone_id = milestone_contract_create._id; // Set the milestone ID
-      const user_contract_create = await (
-        await contract_create.save()
-      ).populate({ path: "milestone_id" });
+      const user_contract_create = await (await contract_create.save()).populate({ path: "milestone_id" });
       console.log(user_contract_create);
 
       if (user_contract_create) {
@@ -351,7 +396,7 @@ const milestoneContractCreate = async (req, res) => {
         //      console.log("in return from firebase -->",response_from_firebase);
         //        }
         //     }
-        const { user_contracts } = insert_contract_id;
+        const { user_contracts } = insert_contract_id
         res.status(201).json({
           status: 201,
           success: true,
@@ -956,7 +1001,7 @@ const updateMilestoneAchievement = async (req, res) => {
             } else {
               if (checking_payment_made_to_trustopay === true) {
                 console.log("releasing payment");
-                const { project_amount, payment_released } = current_milestone_data;
+                const {  payment_released,milestone_amount } = current_milestone_data;
                 if (!payment_released) {
                   
                   //here the logic of payment would come into the picture-->
@@ -991,7 +1036,7 @@ const updateMilestoneAchievement = async (req, res) => {
                             switch (ADMIN_PAYMENT_APPROVAL) {
                               case "ACCEPTED": {
                                 const new_amount_after_trustopay_commision =
-                                  payoutCommisionFromTrustopay(project_amount);
+                                  payoutCommisionFromTrustopay(milestone_amount);
                                 const pay_status = true;
     
                                 try {
@@ -1032,6 +1077,10 @@ const updateMilestoneAchievement = async (req, res) => {
                                     response?.data
                                   );
     
+                                  const istTime = new Date().toLocaleString('en-US', {
+                                    timeZone: 'Asia/Kolkata',
+                                    hour12: false
+                                  });
                                   if (response?.status === 200) {
                                     let transaction_record_pay_out = {
                                       // payment_id:payment_object_update.payment_id,
@@ -1039,7 +1088,7 @@ const updateMilestoneAchievement = async (req, res) => {
                                       transaction_amount:
                                         new_amount_after_trustopay_commision,
                                       meta_data: {
-                                        transaction_timing: new Date(Date.now()),
+                                        transaction_timing: istTime,
                                         transaction_bank_account:
                                           bank_data_details.bank_account_number,
                                         contract_id: _id,
@@ -1057,7 +1106,7 @@ const updateMilestoneAchievement = async (req, res) => {
                                         },
                                       },
                                     },
-                                    { $set: { "milestone.$.delivery_confirmed_by_buyer": true } }
+                                    { $set: { "milestone.$.payment_released": true,"milestone.$.payment_release_date":istTime } }
                                   );
                                   if(updated_milestone){
                                     operation_success = true
