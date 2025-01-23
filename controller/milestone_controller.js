@@ -1557,6 +1557,7 @@ const milestoneUpdateJainish = async (req, res) => {
   const reqContractId = req.params.contract_id;
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
+  const bank_id = req.body.bank_id;
 
   console.log("Jainish------------------------------------------------------------------------->" + reqContractId);
 
@@ -1711,6 +1712,14 @@ const milestoneUpdateJainish = async (req, res) => {
 
         } else if (Operation == "RELEASEPAYMENT") {
           //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
+          
+         if(bank_id === undefined){
+          return res.status(404).json({
+            status: 404,
+            data: null,
+            message: "Bank id is required for payment release.",
+          });
+         }
 
           if(fetched_milestone_data.milestone[request_index].payment_released === true){
             return res.status(404).json({
@@ -1738,7 +1747,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
           
 
-        }
+          }
         else{
           return res.status(404).json({
             status: 404,
@@ -1748,7 +1757,6 @@ const milestoneUpdateJainish = async (req, res) => {
         }
         break;
     }
-
     // Operation Done Successfully
     res.status(200).json({
       status: 200,
