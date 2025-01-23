@@ -334,7 +334,7 @@ router.get('/get-all-milestone',
   // customRole("admin", "personal"),
   getAllMilestone
 );
-router.post('/get-milestone-jainish/:contract_id',
+router.post('/update-milestone-jainish/:contract_id',
   verifyAccessToken,
   customRole("admin", "personal"),
   milestoneUpdateJainish
