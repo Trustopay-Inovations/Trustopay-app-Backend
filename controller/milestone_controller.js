@@ -1772,7 +1772,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
           // we have bank_id
 
-          const milestone_object_id = mongoose.Types.ObjectId.createFromHexString(milestone_id);
+          const milestone_object_id = mongoose.Types.ObjectId(milestone_id);
 
           const milestone_amount = fetched_milestone_data.milestone[request_index].milestone_amount;
 
