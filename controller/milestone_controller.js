@@ -1797,7 +1797,7 @@ const milestoneUpdateJainish = async (req, res) => {
                   const pay_status = true;
 
                   try {
-                    const { _id, contract_unique_id, project_name, receiver, sender, seller, buyer } = fetched_milestone_data.contract_id;
+                    const { _id, contract_unique_id, project_name, receiver, sender, seller, buyer } = fetched_contract.contract_id;
                     const payload = {
                       phone,
                       email,
