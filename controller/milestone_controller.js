@@ -1812,23 +1812,42 @@ const milestoneUpdateJainish = async (req, res) => {
                         contract_unique_id: contract_unique_id,
                       },
                     };
-                    const get_auth_token_of_subspace =
-                      await getAuthToken();
+
+                    const get_auth_token_of_subspace = await getAuthToken();
+                    if(get_auth_token_of_subspace === null){
+                      return res.status(404).json({
+                        status: 404,
+                        data: null,
+                        message: "Token not found.",
+                      });
+                    }
+
                     console.log(
                       "payload for doing axios request->",
                       payload
                     );
+
                     const headers = {
                       Authorization: `Bearer ${get_auth_token_of_subspace}`,
                       "Content-Type": "application/json",
                     };
-                    // console.log("headers-->", headers);
+
+                    console.log("headers-->", headers);
+
                     const response = await axios.post(
                       API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE,
                       payload,
                       { headers }
                     );
 
+                    if(response === null){
+                      return res.status(404).json({
+                        status: 404,
+                        data: null,
+                        message: "Response not found.",
+                      });
+                    }
+                    
                     console.log(
                       "Payment request sent successfully:",
                       response?.data
