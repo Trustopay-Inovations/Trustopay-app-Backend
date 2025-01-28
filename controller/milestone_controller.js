@@ -16,6 +16,7 @@ const {
   payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
+const { getAuthToken } = require("../controller/auth_controller");
 
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;

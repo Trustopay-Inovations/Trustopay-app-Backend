@@ -30,8 +30,6 @@ const { sendNotificationFromFirebase } = require("./notification_controller");
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
 const errors = validationResult(req);
 const contract_id = req.params.contract_id;
-
-
 const { phone, email, pan, purpose, metadata } = req.body;
 
 metadata.contract_id = contract_id;
@@ -204,7 +202,6 @@ if (!errors.isEmpty()) {
 const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
-
   const { phone, email, vpa, pan, purpose, metadata } = req.body;
 
   metadata.contract_id = contract_id;
