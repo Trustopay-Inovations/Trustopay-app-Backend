@@ -791,6 +791,13 @@ const updateMilestoneAchievement = async (req, res) => {
       ).populate({ path: "contract_id" });
 
       //  console.log(`fetched milestone data-->${fetched_milestone_data}`);
+      if (!fetched_milestone_data || !fetched_milestone_data.contract_id) {
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: "No contract found for the given milestone.",
+        });
+      }
 
       let role = "NONE";
       let buyer_milestone_index = 1;
@@ -824,15 +831,6 @@ const updateMilestoneAchievement = async (req, res) => {
         } else {
           role = "SELLER";
         }
-      }
-
-      // Check if milestone contract data exists
-      if (!fetched_milestone_data) {
-        return res.status(404).json({
-          status: 404,
-          data: null,
-          message: "No Milestone contract found.",
-        });
       }
 
       //loop for confirmation of seller
