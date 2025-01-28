@@ -1097,7 +1097,7 @@ const updateMilestoneAchievement = async (req, res) => {
                                           bank_data_details.bank_account_number,
                                         contract_id: _id,
                                         milestone_id: milestone_id,
-                                        project_milestone_title: current_milestone_data?.title,
+                                        project_milestone_title: fetched_milestone_data.milestone[request_index].title,
                                       },
                                     };
 
@@ -1797,7 +1797,7 @@ const milestoneUpdateJainish = async (req, res) => {
                   const pay_status = true;
 
                   try {
-                    const { _id, contract_unique_id, project_name, receiver, sender, seller, buyer } = fetched_contract;
+                    const { _id, contract_unique_id, project_name } = fetched_contract;
                     const payload = {
                       phone,
                       email,
@@ -1840,6 +1840,7 @@ const milestoneUpdateJainish = async (req, res) => {
                       { headers }
                     );
 
+
                     if(response === null){
                       return res.status(404).json({
                         status: 404,
@@ -1847,7 +1848,7 @@ const milestoneUpdateJainish = async (req, res) => {
                         message: "Response not found.",
                       });
                     }
-                    
+
                     console.log(
                       "Payment request sent successfully:",
                       response?.data
