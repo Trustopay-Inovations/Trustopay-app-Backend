@@ -1915,6 +1915,7 @@ const milestoneUpdateJainish = async (req, res) => {
                   }
                   catch (err) {
                     // Handle errors
+                    console.log(err)
                     res.status(400).json({
                       status: 400,
                       success: false,
@@ -1932,6 +1933,7 @@ const milestoneUpdateJainish = async (req, res) => {
   }
   catch (err) {
     // Handle errors
+    console.log(err)
     res.status(400).json({
       status: 400,
       success: false,
