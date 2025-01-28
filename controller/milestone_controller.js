@@ -1629,9 +1629,9 @@ const milestoneUpdateJainish = async (req, res) => {
     // Check if milestone data exists
     if (fetched_milestone_data.milestone.length <= request_index) {
       return res.status(404).json({
-      status: 404,
-      data: null,
-      message: "Milestone index not found.",
+        status: 404,
+        data: null,
+        message: "Milestone index not found.",
       });
     }
 
@@ -1661,7 +1661,6 @@ const milestoneUpdateJainish = async (req, res) => {
               return res.status(404).json({ status: 404, success: false, Role: role, contract_id: reqContractId, milestone_index: request_index });
             }
           }
-          break;
         }
         else {
           return res.status(404).json({
@@ -1714,7 +1713,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
             if (updated_milestone) {
               console.log('Milestone updated:', updated_milestone);
-               return res.status(200).json({
+              return res.status(200).json({
                 status: 200,
                 success: true,
                 Role: role,
@@ -1911,7 +1910,7 @@ const milestoneUpdateJainish = async (req, res) => {
     }
 
     // Operation Done Successfully
-    
+
   }
   catch (err) {
     // Handle errors
