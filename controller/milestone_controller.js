@@ -1775,6 +1775,18 @@ const milestoneUpdateJainish = async (req, res) => {
 
           const milestone_amount = fetched_milestone_data.milestone[request_index].milestone_amount;
 
+          const fetch_user_data = req.user;
+          console.log("fetched user data-->", fetch_user_data);
+
+          if (fetch_user_data) {
+            // console.log(user_data);
+            const {
+              email,
+              phone,
+              user_confidential_data: { bank_data },
+            } = fetch_user_data;
+          }
+
           const bank_data_details = bank_data.find(
             (bank) => bank.bank_unique_id === bank_id
           );
