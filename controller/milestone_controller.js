@@ -1803,7 +1803,7 @@ const milestoneUpdateJainish = async (req, res) => {
                         bank_data_details.bank_account_number,
                       bankIFSC: bank_data_details.bank_ifsc_number,
                       pan: ADMIN_PAN_ID,
-                      purpose: `Payment from trustopay ${project_name} for milestone ${fetched_milestone_data.milestone[request_index].title}`,
+                      purpose: `Payment from trustopay for project: ${project_name}`,
                       amount: -new_amount_after_trustopay_commision,
                       metadata: {
                         contract_id: _id,
