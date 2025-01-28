@@ -1779,7 +1779,10 @@ const milestoneUpdateJainish = async (req, res) => {
           console.log("fetched user data-->", fetch_user_data);
 
           if (fetch_user_data) {
-            const { user_confidential_data: { bank_data } } = fetch_user_data;
+            const {
+              email,
+              phone,
+              user_confidential_data: { bank_data } } = fetch_user_data;
             const bank_data_details = bank_data.find(
               (bank) => bank.bank_unique_id === bank_id
             );
@@ -1866,16 +1869,6 @@ const milestoneUpdateJainish = async (req, res) => {
                       } else {
                         operation_success = false;
                       }
-                      // await Contract.findByIdAndUpdate(
-                      //   _id,
-                      //   {
-                      //     $set: {
-                      //       "project_milestone_timeline.payment_released":
-                      //         pay_status,
-                      //       project_completed_status: pay_status,
-                      //     },
-                      //   }
-                      // );
 
                       await Users.findByIdAndUpdate(
                         user_id_from_request,
@@ -1898,7 +1891,7 @@ const milestoneUpdateJainish = async (req, res) => {
                     }
 
                   }
-                catch (err) {
+                  catch (err) {
                     // Handle errors
                     res.status(400).json({
                       status: 400,
@@ -1908,11 +1901,11 @@ const milestoneUpdateJainish = async (req, res) => {
                       error: `${err.message}`,
                     });
                   }
+                }
               }
             }
           }
         }
-      }
     }
   }
   catch (err) {
