@@ -1812,7 +1812,7 @@ const milestoneUpdateJainish = async (req, res) => {
                     };
 
                     const get_auth_token_of_subspace = await getAuthToken();
-                    if(get_auth_token_of_subspace === null){
+                    if (get_auth_token_of_subspace === null) {
                       return res.status(404).json({
                         status: 404,
                         data: null,
@@ -1839,7 +1839,7 @@ const milestoneUpdateJainish = async (req, res) => {
                     );
 
 
-                    if(response === null){
+                    if (response === null) {
                       return res.status(404).json({
                         status: 404,
                         data: null,
@@ -1869,21 +1869,26 @@ const milestoneUpdateJainish = async (req, res) => {
                             bank_data_details.bank_account_number,
                           contract_id: _id,
                           milestone_id: milestone_id,
-                          project_milestone_title: current_milestone_data?.title,
+                          project_milestone_title: fetched_milestone_data?.title,
                         },
                       };
 
-                      const updated_milestone = await Milestone.updateOne(
-                        {
-                          _id: milestone_object_id,
-                          milestone: {
-                            $elemMatch: {
-                              milestone_index: Number(current_milestone_index)
-                            },
-                          },
-                        },
-                        { $set: { "milestone.$.payment_released": true, "milestone.$.payment_release_date": istTime } }
-                      );
+                        const updated_milestone = await Milestone.updateOne(
+                        { _id: milestone_object_id },
+                        { $set: { 
+                            [`milestone.${request_index}.payment_released`]: true,
+                            [`milestone.${request_index}.payment_released_date`]: istTime 
+                        } }
+                        );
+
+                        if (!updated_milestone) {
+                        return res.status(500).json({
+                          status: 500,
+                          success: false,
+                          message: "Failed to update milestone payment status.",
+                        });
+                        }
+
                       if (updated_milestone) {
                         operation_success = true
                       } else {
@@ -1891,7 +1896,7 @@ const milestoneUpdateJainish = async (req, res) => {
                       }
 
                       await Users.findByIdAndUpdate(
-                        user_id_from_request,
+                        user_id_from_token,
                         {
                           $push: {
                             "transactions_record.pay_out_transaction_record":
@@ -1900,6 +1905,7 @@ const milestoneUpdateJainish = async (req, res) => {
                         },
                         { new: true }
                       );
+                      res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data });
                       // Imtiaz code End Nortification Code Needed
                     }
                     else {
