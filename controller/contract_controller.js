@@ -2,14 +2,14 @@ const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
-const {AI_Subscription} = require('../model/ai_subscription.model')
+const { AI_Subscription } = require('../model/ai_subscription.model')
 const { validationResult, body } = require("express-validator");
 const crypto = require("crypto");
 // Set the encryption key and initialization vector (IV)
 const key = crypto.randomBytes(32); // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
-const {generateContractId} = require('../helpers/generate_random_id');
+const { generateContractId } = require('../helpers/generate_random_id');
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const { OpenAI } = require('openai');  // Updated import for v4.x.x
@@ -41,7 +41,7 @@ const createContract = async (req, res) => {
       project_deadline,
       sender,
       receiver,
-      contract_unique_id:random_contract_id
+      contract_unique_id: random_contract_id
     });
     await contract.save();
     res.status(201).json({
@@ -103,109 +103,59 @@ const deleteContract = async (req, res) => {
 
 //this API's is used for project creation contract
 
-const generateContractWithOpenSeaAi = async(req,res)=>{
+const generateContractWithOpenSeaAi = async (req, res) => {
   const { role, description } = req.body;
-   // Check if req.user is available
-   if (!req.user || !req.user._id) {
+  // Check if req.user is available
+  if (!req.user || !req.user._id) {
     return res.status(401).json({
-      status:401,
+      status: 401,
       success: false,
       message: 'User authentication required. Please log in.',
     });
   }
   const userId = req.user._id; // Assuming user ID is available in req.user
   // console.log("in contract controller-->",req.user);
-  
-    // Input validation and sanitization
-    if (!role?.trim() || !description?.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: 'Both "role" and "description" fields are required and cannot be empty.'
-      });
-    };
 
-        // Check description length for free tier
-    if (description.length > 300) {
-          return res.status(400).json({
-            status:400,
-            success: false,
-            error: 'For free tier, you have only 300 character limits.'
-          });
-        };
-    Connection(URL);
-    // Fetch user subscription details
-    const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
-    if (!subscription) {
-      return res.status(404).json({
-        success: false,
-        error: 'User subscription not found.'
-      });
-    };
+  // Input validation and sanitization
+  if (!role?.trim() || !description?.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Both "role" and "description" fields are required and cannot be empty.'
+    });
+  };
 
-      //  // Check subscription type and usage limits
-      //  const is_free_tier = subscription.type === 'free';
-      //  const is_paid_tier = subscription.type === 'paid'; // Check if the user has a paid subscription
-      //  const free_usage = subscription.free_tier_usage;
-      //  const paid_usage = subscription.paid_tier_usage;
-      //  const active_status = 'active'
-   
-      //  // Check if free tier usage is active
-      //  const is_free_usage_active = subscription.free_tier_usage.status === active_status ; // Assuming there's an 'active' field in free_usage
-      //  const is_paid_usage_active = subscription.paid_tier_usage.status === active_status; // Assuming there's an 'active' field in paid_usage
-    
-      //  console.log(`${is_free_usage_active} " " ${is_paid_usage_active} " " ${is_paid_tier} " " ${is_paid_usage_active}` );
-       
-      //  // Ensure only one usage type is active at a time
-      //  if (is_free_usage_active && is_paid_usage_active) {
-      //    return res.status(400).json({
-      //      status: 400,
-      //      success: false,
-      //      error: 'Both free tier and paid tier usage cannot be active at the same time. Please resolve this issue.'
-      //    });
-      //  }
-   
-      //  // Handle free tier usage
-      //  if (is_free_tier && is_free_usage_active) {
-      //    // Check if the user has exhausted their free tier limits
-      //   //  console.log(`${free_usage.requests_made}`);
-         
-      //    if (free_usage.requests_made >= free_usage.request_limit) {
-      //      return res.status(403).json({
-      //        status: 403,
-      //        success: false,
-      //        error: 'Free tier limits exceeded. Please upgrade your subscription.'
-      //      });
-      //    }
-      //  }
-   
-      //  // Handle paid tier usage
-      //  if (is_paid_tier && is_paid_usage_active) {
-      //    // Check if the user has exhausted their paid tier limits
-      //    console.log(`Paid usage: ${paid_usage.requests_made}`);
-         
-      //    if (paid_usage.requests_made >= paid_usage.request_limit) {
-      //      return res.status(403).json({
-      //        status: 403,
-      //        success: false,
-      //        error: 'Paid tier limits exceeded. Please contact support for assistance.'
-      //      });
-      //    }
-      //  }
+  // Check description length for free tier
+  if (description.length > 300) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: 'For free tier, you have only 300 character limits.'
+    });
+  };
+  Connection(URL);
+  // Fetch user subscription details
+  const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
+  if (!subscription) {
+    return res.status(404).json({
+      success: false,
+      error: 'User subscription not found.'
+    });
+  };
 
-      const { type, free_tier_usage, paid_tier_usage } = subscription;
-      const is_free_tier = type === 'free';
-      const is_paid_tier = type === 'paid';
-      const active_status = 'active';
-  
-      // Check usage limits
-      if ((is_free_tier && free_tier_usage.status === active_status && free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
-          (is_paid_tier && paid_tier_usage.status === active_status && paid_tier_usage.requests_made >= paid_tier_usage.request_limit)) {
-        return res.status(403).json({
-          status: 403,
-          success: false,
-          error: `${is_free_tier ? 'Free' : 'Paid'} tier limits exceeded. Please upgrade your subscription.`,
-        });
-      }
+  const { type, free_tier_usage, paid_tier_usage } = subscription;
+  const is_free_tier = type === 'free';
+  const is_paid_tier = type === 'paid';
+  const active_status = 'active';
+
+  // Check usage limits
+  if ((is_free_tier && free_tier_usage.status === active_status && free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
+    (is_paid_tier && paid_tier_usage.status === active_status && paid_tier_usage.requests_made >= paid_tier_usage.request_limit)) {
+    return res.status(403).json({
+      status: 403,
+      success: false,
+      error: `${is_free_tier ? 'Free' : 'Paid'} tier limits exceeded. Please upgrade your subscription.`,
+    });
+  }
 
   // OpenAI prompt
   const prompt = `
@@ -273,29 +223,29 @@ const generateContractWithOpenSeaAi = async(req,res)=>{
 
     console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
     const aiResponse = response.choices[0].message.content.trim();
-       
+
     // Validate AI response structure
-      //  if (!aiResponse?.Response?.length) {
-      //   throw new Error('Invalid AI response structure');
-      // }
+    //  if (!aiResponse?.Response?.length) {
+    //   throw new Error('Invalid AI response structure');
+    // }
 
     // Send the response back to the client
-      // Update usage statistics
-      if (is_free_tier) {
-        subscription.free_tier_usage.requests_made += 1;
-        // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
-     
-      } else {
+    // Update usage statistics
+    if (is_free_tier) {
+      subscription.free_tier_usage.requests_made += 1;
+      // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
 
-        // For paid tier, we can log the usage if needed, but no limits
-        // Example: Log the usage or perform any other action if required
-        console.log(`Paid user ${userId} generated a contract without limits.`);
-        subscription.paid_tier_usage.requests_made += 1;
-       
-      }
-      await subscription.save();
+    } else {
+
+      // For paid tier, we can log the usage if needed, but no limits
+      // Example: Log the usage or perform any other action if required
+      console.log(`Paid user ${userId} generated a contract without limits.`);
+      subscription.paid_tier_usage.requests_made += 1;
+
+    }
+    await subscription.save();
     res.status(200).json({
-      status:200,
+      status: 200,
       success: true,
       generatedResponse: JSON.parse(aiResponse),
     });
@@ -330,8 +280,8 @@ const projectContractCreate = async (req, res) => {
     send_notify_to_buyer = true;
   };
   if (!errors.isEmpty()) {
-    console.log(`missing field `,errors);
-    
+    console.log(`missing field `, errors);
+
     res.status(400).json({
       status: 400,
       message: "Something went wrong!",
@@ -341,8 +291,8 @@ const projectContractCreate = async (req, res) => {
     try {
       Connection(URL);
       const random_contract_id = generateContractId();
-       // Create IST timestamp
-       const istTime = new Date().toLocaleString('en-US', {
+      // Create IST timestamp
+      const istTime = new Date().toLocaleString('en-US', {
         timeZone: 'Asia/Kolkata',
         hour12: false
       });
@@ -358,23 +308,23 @@ const projectContractCreate = async (req, res) => {
         buyer,
         seller,
         map_data,
-        contract_unique_id:random_contract_id,
-        contract_created:new Date(istTime)
+        contract_unique_id: random_contract_id,
+        contract_created: new Date(istTime)
       };
-     const receiver_data = await Users.findById({_id:receiver});
-     const sender_data = await Users.findById({_id:sender});
+      const receiver_data = await Users.findById({ _id: receiver });
+      const sender_data = await Users.findById({ _id: sender });
       // console.log("fcm-token-->",sender_data);
       // console.log(contract_create_query);
-      
-     
+
+
 
       const contract_create = new Contract(contract_create_query);
       const user_contract_create = await contract_create.save();
       console.log(user_contract_create);
-      
+
       if (user_contract_create) {
         const { _id } = user_contract_create;
-        
+
         //on sender side
         let user_contract_obj = {
           contract_id: _id,
@@ -387,7 +337,7 @@ const projectContractCreate = async (req, res) => {
           { new: true }
         );
         // console.log(sender_update);
-        
+
         //on receiver side
         let receiver_contract_obj = {
           contract_id: _id,
@@ -398,37 +348,37 @@ const projectContractCreate = async (req, res) => {
           { _id: receiver },
           { $push: { user_contracts: receiver_contract_obj } }
         );
-       
+
         // console.log(receiver_update);
-        
+
         // Execute both updates in parallel
         const [insert_contract_id, insert_on_receiver] = await Promise.all([
           sender_update,
           receiver_update,
         ]);
-    
-      if( receiver_data || sender_data){
-          const {fcm_token: receiver_token,username:reciever_username} = receiver_data
-          const {fcm_token: sender_token,username:sender_username} = sender_data
-     
-           if(sender_token || receiver_token){
-          // console.log("pres pres");
-             let firebase_data = {
-                screenId:_id.toString(),
-                screen:"ContractScreen"
-             };
-             // Notification messages
+
+        if (receiver_data || sender_data) {
+          const { fcm_token: receiver_token, username: reciever_username } = receiver_data
+          const { fcm_token: sender_token, username: sender_username } = sender_data
+
+          if (sender_token || receiver_token) {
+            // console.log("pres pres");
+            let firebase_data = {
+              screenId: _id.toString(),
+              screen: "ContractScreen"
+            };
+            // Notification messages
             // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
             const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
 
-             // Send notifications
-             //     const response_from_firebase = await Promise.all([
-              // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
-              //     ]);
-              const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
-           console.log("in return from firebase -->",response_from_firebase);
-             }
+            // Send notifications
+            //     const response_from_firebase = await Promise.all([
+            // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
+            //     ]);
+            const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name, receiverMessage, firebase_data);
+            console.log("in return from firebase -->", response_from_firebase);
           }
+        }
         res.status(201).json({
           status: 201,
           success: true,
@@ -477,7 +427,7 @@ const getAllProjectContractWithRespectToUser = async (req, res) => {
   const sender = req.params.id;
   const receiver = req.query.receiver;
   let query = {}; // Initialize an empty query object
- 
+
   if (sender) {
     query.sender = sender;
   }
@@ -621,9 +571,9 @@ const updateContractAcceptanceStatus = async (req, res) => {
       // Perform update
 
       let contract_acceptance_status = [];
-   
+
       if (action_type === "ACCEPTED") {
- 
+
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -641,7 +591,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
       }
 
       if (action_type === "DECLINED") {
-        
+
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -669,52 +619,52 @@ const updateContractAcceptanceStatus = async (req, res) => {
         { new: true }
       );
 
-      console.log("update-contract",updatedContract);
-      const {sender,receiver,seller,buyer,project_name,_id} = updatedContract;     
-      
-     const sender_data = await Users.findById({_id:sender});
-     const receiver_data  = await Users.findById({_id:receiver});
-    //  const seller_data  = await Users.findById({_id:seller});
-    //  const buyer_data  = await Users.findById({_id:buyer});
-     
-     if(sender_data || receiver_data){
-      const {fcm_token: sender_token,username:sender_username} = sender_data
-      const {fcm_token: receiver_token,username:receiver_username} = receiver_data
-      // const {fcm_token: seller_token,username:seller_username} = seller_data
-      // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
-      if(sender_token || receiver_token){
-        // let buyerMessage 
-        // let sellerMessage;
-        // let receiverMessage;
-        let senderMessage;
-        let firebase_data = {
-          screenId:_id.toString(),
-          screen:"ContractScreen"
-        };
-        if (action_type === "ACCEPTED"){
-          
-      // Notification messages
-      // buyerMessage= `Contract verified and accepted, proceed to make payment`;
-      // sellerMessage= `Contract verified and accepted`;
-      // const response_from_firebase = await Promise.all([
-        //   sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
-        //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
-        // ]);
+      console.log("update-contract", updatedContract);
+      const { sender, receiver, seller, buyer, project_name, _id } = updatedContract;
 
-        senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
-        const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
-        console.log("in return from firebase -->",response_from_firebase);
-          
+      const sender_data = await Users.findById({ _id: sender });
+      const receiver_data = await Users.findById({ _id: receiver });
+      //  const seller_data  = await Users.findById({_id:seller});
+      //  const buyer_data  = await Users.findById({_id:buyer});
+
+      if (sender_data || receiver_data) {
+        const { fcm_token: sender_token, username: sender_username } = sender_data
+        const { fcm_token: receiver_token, username: receiver_username } = receiver_data
+        // const {fcm_token: seller_token,username:seller_username} = seller_data
+        // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
+        if (sender_token || receiver_token) {
+          // let buyerMessage 
+          // let sellerMessage;
+          // let receiverMessage;
+          let senderMessage;
+          let firebase_data = {
+            screenId: _id.toString(),
+            screen: "ContractScreen"
+          };
+          if (action_type === "ACCEPTED") {
+
+            // Notification messages
+            // buyerMessage= `Contract verified and accepted, proceed to make payment`;
+            // sellerMessage= `Contract verified and accepted`;
+            // const response_from_firebase = await Promise.all([
+            //   sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
+            //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+            // ]);
+
+            senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
+            const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name, senderMessage, firebase_data);
+            console.log("in return from firebase -->", response_from_firebase);
+
+          }
+          if (action_type === "DECLINED") {
+            senderMessage = `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
+            const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name, senderMessage, firebase_data);
+            console.log("in return from firebase -->", response_from_firebase);
+          }
+
         }
-        if (action_type === "DECLINED"){
-          senderMessage= `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
-          const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data);
-          console.log("in return from firebase -->",response_from_firebase);
-        }
-      
       }
-     }
-      
+
       if (!updatedContract) {
         return res.status(404).json({ message: "Contract not found" });
       }
@@ -738,7 +688,7 @@ const updateSellerDeliveredProject = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
   const action_type = req.body.action_type;
-   
+
   if (!errors.isEmpty()) {
     res.status(400).json({
       status: 400,
@@ -746,42 +696,42 @@ const updateSellerDeliveredProject = async (req, res) => {
       error: errors,
     });
   } else {
-    if(action_type === "SUCCESS"){
+    if (action_type === "SUCCESS") {
       try {
         Connection(URL);
         const updated_contract = await Contract.findByIdAndUpdate(
           { _id: contract_id },
-          {$set:{"project_milestone_timeline.seller_delivered_project":true}},
+          { $set: { "project_milestone_timeline.seller_delivered_project": true } },
           { new: true }
         );
         if (updated_contract) {
-          const {buyer,seller,project_name} = updated_contract;
-          const seller_data  = await Users.findById({_id:seller});
-          const buyer_data  = await Users.findById({_id:buyer});
-     
-        
-          if(seller_data || buyer_data){
+          const { buyer, seller, project_name } = updated_contract;
+          const seller_data = await Users.findById({ _id: seller });
+          const buyer_data = await Users.findById({ _id: buyer });
 
-            const {fcm_token: seller_token,username:seller_username} = seller_data;
-            const {fcm_token: buyer_token,username:buyer_username} = buyer_data;         
-        if( buyer_token){
-          //firebase notification
-          let buyerMessage;
-          let firebase_data = {
-            screenId:contract_id,
-            screen:"ContractScreen"
-            
-          };
-          // sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
-          buyerMessage= `${seller_username} has submitted the work for the project "${project_name}". Please review it and confirm if everything is good.`;
-          const response_from_firebase = await sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data);
-          console.log("in return from firebase -->",response_from_firebase);
-      // Send notifications
-      // const response_from_firebase = await Promise.all([
-      //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
-      // ]);
-        }
-      }
+
+          if (seller_data || buyer_data) {
+
+            const { fcm_token: seller_token, username: seller_username } = seller_data;
+            const { fcm_token: buyer_token, username: buyer_username } = buyer_data;
+            if (buyer_token) {
+              //firebase notification
+              let buyerMessage;
+              let firebase_data = {
+                screenId: contract_id,
+                screen: "ContractScreen"
+
+              };
+              // sellerMessage = `Congratulations! Your project has been successfully submitted to the ${buyer_username} .`
+              buyerMessage = `${seller_username} has submitted the work for the project "${project_name}". Please review it and confirm if everything is good.`;
+              const response_from_firebase = await sendNotificationFromFirebase(buyer_token, project_name, buyerMessage, firebase_data);
+              console.log("in return from firebase -->", response_from_firebase);
+              // Send notifications
+              // const response_from_firebase = await Promise.all([
+              //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
+              // ]);
+            }
+          }
           console.log("Seller delivered is successfully updated");
           res.status(200).json({
             status: 200,
@@ -796,15 +746,15 @@ const updateSellerDeliveredProject = async (req, res) => {
             message: `contract not updated:(`,
           });
         }
-    } catch (err) {
-      console.log("error in catch -->", err.message);
-      res.status(400).json({
-        status: 400,
-        success: false,
-        error: `${err}`,
-      });
-    }
-    }else{
+      } catch (err) {
+        console.log("error in catch -->", err.message);
+        res.status(400).json({
+          status: 400,
+          success: false,
+          error: `${err}`,
+        });
+      }
+    } else {
       console.log("contract delivered fail from seller");
       res.status(400).json({
         status: 400,
@@ -812,7 +762,7 @@ const updateSellerDeliveredProject = async (req, res) => {
         message: `contract delivered fail from seller`,
       });
     }
-  
+
   }
 };
 const updateBuyerConfirmDeliveredProject = async (req, res) => {
@@ -827,73 +777,73 @@ const updateBuyerConfirmDeliveredProject = async (req, res) => {
       error: errors,
     });
   } else {
-    if(action_type === "SUCCESS"){
-    try {
-      Connection(URL);
-      const updated_contract = await Contract.findByIdAndUpdate(
-        { _id: contract_id },
-        {$set:{"project_milestone_timeline.buyer_confirms_delivery":true}},
-        { new: true }
-      );
-      if (updated_contract) {
-        const {buyer,seller,project_name} = updated_contract;
-        const seller_data  = await Users.findById({_id:seller});
-        const buyer_data  = await Users.findById({_id:buyer});
+    if (action_type === "SUCCESS") {
+      try {
+        Connection(URL);
+        const updated_contract = await Contract.findByIdAndUpdate(
+          { _id: contract_id },
+          { $set: { "project_milestone_timeline.buyer_confirms_delivery": true } },
+          { new: true }
+        );
+        if (updated_contract) {
+          const { buyer, seller, project_name } = updated_contract;
+          const seller_data = await Users.findById({ _id: seller });
+          const buyer_data = await Users.findById({ _id: buyer });
 
-        if(seller_data || buyer_data){
-       
-          const {fcm_token: seller_token,username:seller_username} = seller_data
-          const {fcm_token: buyer_token,username:buyer_username} = buyer_data 
-          if(seller_token){
-            //firebase notification
-          console.log("from Buyer contract is successfully confirmed delivered");
-          let sellerMessage;
-          let firebase_data = {
-            screenId:contract_id,
-            screen:"ContractScreen"
-            
-          };
-          sellerMessage= `${buyer_username} has confirmed the delivery of "${project_name}". You can withdraw your payment.`;
-          const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data);
-          console.log("in return from firebase -->",response_from_firebase);
+          if (seller_data || buyer_data) {
 
+            const { fcm_token: seller_token, username: seller_username } = seller_data
+            const { fcm_token: buyer_token, username: buyer_username } = buyer_data
+            if (seller_token) {
+              //firebase notification
+              console.log("from Buyer contract is successfully confirmed delivered");
+              let sellerMessage;
+              let firebase_data = {
+                screenId: contract_id,
+                screen: "ContractScreen"
+
+              };
+              sellerMessage = `${buyer_username} has confirmed the delivery of "${project_name}". You can withdraw your payment.`;
+              const response_from_firebase = await sendNotificationFromFirebase(seller_token, project_name, sellerMessage, firebase_data);
+              console.log("in return from firebase -->", response_from_firebase);
+
+            }
           }
+          res.status(200).json({
+            status: 200,
+            success: true,
+            message: `from Buyer contract is successfully confirmed delivered:)`,
+          });
+        } else {
+          console.log("contract not updated");
+          res.status(409).json({
+            status: 409,
+            success: false,
+            message: `contract not updated:(`,
+          });
         }
-        res.status(200).json({
-          status: 200,
-          success: true,
-          message: `from Buyer contract is successfully confirmed delivered:)`,
-        });
-      } else {
-        console.log("contract not updated");
-        res.status(409).json({
-          status: 409,
+      } catch (err) {
+        console.log("error in catch -->", err.message);
+        res.status(400).json({
+          status: 400,
           success: false,
-          message: `contract not updated:(`,
+          error: `${err}`,
         });
       }
-  } catch (err) {
-    console.log("error in catch -->", err.message);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err}`,
-    });
-  }
-}else{
-  console.log("contract delivered confirmed fail from buyer");
-  res.status(400).json({
-    status: 400,
-    success: false,
-    message: `contract delivered confirms fail from buyer`,
-  });
-}
+    } else {
+      console.log("contract delivered confirmed fail from buyer");
+      res.status(400).json({
+        status: 400,
+        success: false,
+        message: `contract delivered confirms fail from buyer`,
+      });
+    }
   }
 };
-const testingContractWithOpenSeaAi = async(req,res) =>{
+const testingContractWithOpenSeaAi = async (req, res) => {
   const { role, description } = req.body;
- // OpenAI prompt
- const prompt = `
+  // OpenAI prompt
+  const prompt = `
  Based on the following inputs:
  1. Role: ${role.trim()}
  2. Work Description:  ${description.trim()}
@@ -946,27 +896,27 @@ const testingContractWithOpenSeaAi = async(req,res) =>{
    ]
  }`;
 
- try {
-   // Call OpenAI API
-   const response = await openai.chat.completions.create({
-     model: 'gpt-3.5-turbo',  // or use 'gpt-4' depending on availability
-     messages: [
-       { role: 'user', content: prompt },
-       { role: 'system', content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull` }
-     ],
-   });
+  try {
+    // Call OpenAI API
+    const response = await openai.chat.completions.create({
+      model: 'gpt-3.5-turbo',  // or use 'gpt-4' depending on availability
+      messages: [
+        { role: 'user', content: prompt },
+        { role: 'system', content: `You are a lawyer and if there is a lack of data like date and pricing use your calculation to add it and you are making for ${role} and giving it to another party so make description meaningfull` }
+      ],
+    });
 
-   console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
-   const aiResponse = response.choices[0].message.content.trim();
-  console.log(`AI RESPONSE--> ${JSON.parse(aiResponse)}`);
-  res.status(200).json({
-    status:200,
-    success: true,
-    generatedResponse: JSON.parse(aiResponse),
-  });
-  }catch(error){
+    console.log(`response in genrate with ai contrat ${JSON.stringify(response)}`);
+    const aiResponse = response.choices[0].message.content.trim();
+    console.log(`AI RESPONSE--> ${JSON.parse(aiResponse)}`);
+    res.status(200).json({
+      status: 200,
+      success: true,
+      generatedResponse: JSON.parse(aiResponse),
+    });
+  } catch (error) {
     console.log(`Error : ${error}`);
-    
+
   }
 }
 
