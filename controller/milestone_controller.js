@@ -1635,6 +1635,22 @@ const milestoneUpdateJainish = async (req, res) => {
       });
     }
 
+    // Check if invitation has been accepted by user
+    if(fetched_contract.project_milestone_timeline.invitation_accept_by_user === false){
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "Invitation has not been accepted by user yet."});
+    }
+
+    // Check if payment has been made to Trustopay
+    if(fetched_contract.project_milestone_timeline.payment_made_to_trustopay === false){
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "Payment has not been made to Trustopay yet."});
+    }
+
     switch (role) {
       case "BUYER":
         // Buyer can only update delivery_confirmed_by_buyer
@@ -1803,7 +1819,7 @@ const milestoneUpdateJainish = async (req, res) => {
                         bank_data_details.bank_account_number,
                       bankIFSC: bank_data_details.bank_ifsc_number,
                       pan: ADMIN_PAN_ID,
-                      purpose: `Payment from trustopay for project: ${project_name}`,
+                      purpose: `Payment from trustopay for milestone ${request_index + 1}`,
                       amount: -new_amount_after_trustopay_commision,
                       metadata: {
                         contract_id: _id,
@@ -1932,6 +1948,13 @@ const milestoneUpdateJainish = async (req, res) => {
               }
             }
           }
+        }
+        else{
+          return res.status(404).json({
+            status: 404,
+            data: null,
+            message: "Operation not found.",
+          });
         }
     }
   }
