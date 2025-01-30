@@ -256,6 +256,187 @@ const generateContractWithOpenSeaAi = async (req, res) => {
     });
   }
 };
+
+
+const milestoneContractWithAi = async (req, res) => {
+  const { role, description } = req.body;
+  // Check if req.user is available
+  if (!req.user || !req.user._id) {
+    return res.status(401).json({
+      status: 401,
+      success: false,
+      message: 'User authentication required. Please log in.',
+    });
+  }
+  const userId = req.user._id; // Assuming user ID is available in req.user
+  // console.log("in contract controller-->",req.user);
+
+  // Input validation and sanitization
+  if (!role?.trim() || !description?.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: 'Both "role" and "description" fields are required and cannot be empty.'
+    });
+  };
+
+  // Check description length for free tier
+  if (description.length > 300) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      error: 'For free tier, you have only 300 character limits.'
+    });
+  };
+  Connection(URL);
+  // Fetch user subscription details
+  const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
+  if (!subscription) {
+    return res.status(404).json({
+      success: false,
+      error: 'User subscription not found.'
+    });
+  };
+
+  const { type, free_tier_usage, paid_tier_usage } = subscription;
+  const is_free_tier = type === 'free';
+  const is_paid_tier = type === 'paid';
+  const active_status = 'active';
+
+  // Check usage limits
+  if ((is_free_tier && free_tier_usage.status === active_status && free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
+    (is_paid_tier && paid_tier_usage.status === active_status && paid_tier_usage.requests_made >= paid_tier_usage.request_limit)) {
+    return res.status(403).json({
+      status: 403,
+      success: false,
+      error: `${is_free_tier ? 'Free' : 'Paid'} tier limits exceeded. Please upgrade your subscription.`,
+    });
+  }
+
+  // OpenAI prompt
+  const prompt = `
+  Based on the following inputs:
+  1. Role: ${role.trim()}
+  2. Work Description: ${description.trim()}
+
+  Generate a detailed response in JSON format with the following structure:
+  {
+    "trade_type": "[Selling or Buying based on the role]",
+    "services": "[Service type based on the description]",
+    "project_name": "[Exact project name from the description]",
+    "project_deadline": "[Deadline in ISO 8601 format]",
+    "Description": "[Detailed description based on the input description]",
+    "milestones": [
+      // Automatically generate milestones based on the project description
+    ]
+  }
+
+  Instructions:
+  - Determine "trade_type" based on the role (either 'Selling' or 'Buying').
+  - Identify "services" based on the work description.
+  - Use the exact project name mentioned in the work description for "project_name".
+  - Set "project_deadline" in ISO 8601 format. Use a reasonable estimate if not provided.
+  - Provide a detailed "Description" based on the input description.
+  - Automatically generate milestones with the following details:
+    - Descriptive title
+    - Start and due dates in ISO 8601 format
+    - Amount in INR
+    - Detailed description
+    - Include at least 2-3 milestones
+    - Distribute the total project budget across milestones
+    - Ensure milestones cover the entire project timeline
+    - Use reasonable estimates for dates and amounts
+
+  Milestone Generation Guidelines:
+  - Break down the project into logical phases or tasks.
+  - Each phase or task should become a milestone.
+  - Assign a title, start date, due date, amount, and description for each milestone.
+  - Ensure milestones logically follow each other and cover the entire project timeline.
+  - Use reasonable estimates for start and due dates based on the project deadline.
+  - Distribute the total project budget across the milestones.
+  - Provide clear and concise descriptions for each milestone.
+  - The total amount of all milestones should match the project budget.
+  - Milestone due dates should not exceed the project deadline.
+  - Milestone start dates should be after the previous milestone's due date.
+  - Milestone amounts should be reasonable and reflect the work involved.
+  - Milestone descriptions should be meaningful and relevant to the project.
+  - Milestone titles should be descriptive and reflect the task or phase.
+  - Milestone start and due dates should be realistic and achievable.
+
+  Budget Constraints:
+  - If the project budget is specified in the description, use that amount for the total project budget.
+  - Recognize local keywords for the project budget such as "lakhs," "thousands," "INR,", "Rupees" and convert them to a numerical value in INR.
+  - If the project budget is not specified, ensure the total project amount is between 2 and 99,000 INR.
+  - Ensure the sum of all milestone amounts falls within the specified or calculated project budget.
+
+  Example Response Structure:
+  {
+    "trade_type": "Buying",
+    "services": "Web Development",
+    "project_name": "Suryoday Banking Website Development",
+    "project_deadline": "2025-12-31T23:59:59.000Z",
+    "Description": "The project involves developing a website named Suryoday Banking for online banking transactions. The website should have secure payment gateways, user-friendly interface, and integration with popular banking methods...",
+    "milestones": [
+      {
+        "title": "Initial Planning and Design",
+        "milestone_start_date": "2025-10-01T00:00:00.000Z",
+        "milestone_due_date": "2025-10-15T23:59:59.000Z",
+        "milestone_amount": 25000,
+        "description": "Plan the project scope, gather requirements, and create initial design mockups."
+      }
+      // Additional milestones will be generated by the AI
+    ]
+  }
+
+  Important: Ensure the generated JSON is valid and free from punctuation mistakes.
+`;
+
+
+
+  try {
+    // Call OpenAI API
+    const response = await openai.chat.completions.create({
+      model: 'gpt-3.5-turbo',  // or use 'gpt-3.5-turbo' depending on availability
+      messages: [
+        { role: 'user', content: prompt.trim() },
+        { role: 'system', content: `You are a lawyer. If there is a lack of data like date and pricing, use your calculations to add it. You are making this for ${role} and giving it to another party, so make the description meaningful.` }
+      ],
+    });
+    const aiResponse = response.choices[0].message.content.trim();
+
+    // Validate AI response structure
+    //  if (!aiResponse?.Response?.length) {
+    //   throw new Error('Invalid AI response structure');
+    // }
+
+    // Send the response back to the client
+    // Update usage statistics
+    if (is_free_tier) {
+      subscription.free_tier_usage.requests_made += 1;
+      // subscription.free_tier_usage.character_used += description.length; // commented for now; waiting for instruction
+
+    } else {
+
+      // For paid tier, we can log the usage if needed, but no limits
+      // Example: Log the usage or perform any other action if required
+      console.log(`Paid user ${userId} generated a contract without limits.`);
+      subscription.paid_tier_usage.requests_made += 1;
+
+    }
+    await subscription.save();
+    res.status(200).json({
+      status: 200,
+      success: true,
+      generatedResponse: JSON.parse(aiResponse),
+    });
+  } catch (error) {
+    console.error('Error calling OpenAI API:', error.message);
+    res.status(500).json({
+      error: 'Failed to generate contract details. Please try again later.',
+    });
+  }
+}
+
+
 const projectContractCreate = async (req, res) => {
   const errors = validationResult(req);
   const {
@@ -935,5 +1116,6 @@ module.exports = {
   updateContractAcceptanceStatus,
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
-  testingContractWithOpenSeaAi
+  testingContractWithOpenSeaAi,
+  milestoneContractWithAi
 };

@@ -17,6 +17,7 @@ const {
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
   generateContractWithOpenSeaAi,
+  milestoneContractWithAi,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -228,11 +229,20 @@ router.delete(
 
 // CONTRACT's API's
 
+// generate Contract with AI
 router.post(
   '/generate-contract-with-ai',
   verifyAccessToken,
   customRole("admin", "personal"),
   generateContractWithOpenSeaAi
+);
+
+// generate Milestone Contract with AI
+router.post(
+  '/generate-milestone-contract-with-ai',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  milestoneContractWithAi
 );
 
 router.post(
