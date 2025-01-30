@@ -1636,19 +1636,21 @@ const milestoneUpdateJainish = async (req, res) => {
     }
 
     // Check if invitation has been accepted by user
-    if(fetched_contract.project_milestone_timeline.invitation_accept_by_user === false){
+    if (fetched_contract.project_milestone_timeline.invitation_accept_by_user === false) {
       return res.status(404).json({
         status: 404,
         data: null,
-        message: "Invitation has not been accepted by user yet."});
+        message: "Invitation has not been accepted by user yet."
+      });
     }
 
     // Check if payment has been made to Trustopay
-    if(fetched_contract.project_milestone_timeline.payment_made_to_trustopay === false){
+    if (fetched_contract.project_milestone_timeline.payment_made_to_trustopay === false) {
       return res.status(404).json({
         status: 404,
         data: null,
-        message: "Payment has not been made to Trustopay yet."});
+        message: "Payment has not been made to Trustopay yet."
+      });
     }
 
     switch (role) {
@@ -1794,162 +1796,174 @@ const milestoneUpdateJainish = async (req, res) => {
           const fetch_user_data = req.user;
           console.log("fetched user data-->", fetch_user_data);
 
-          if (fetch_user_data) {
-            const {
-              email,
-              phone,
-              user_confidential_data: { bank_data } } = fetch_user_data;
-            const bank_data_details = bank_data.find(
-              (bank) => bank.bank_unique_id === bank_id
-            );
+          if (fetch_user_data == null) {
+            return res.status(404).json({
+              status: 404,
+              data: null,
+              message: "User not found.",
+            });
 
-            if (bank_data_details) {
-              switch (ADMIN_PAYMENT_APPROVAL) {
-                case "ACCEPTED": {
-                  const new_amount_after_trustopay_commision =
-                    payoutCommisionFromTrustopay(milestone_amount);
-                  const pay_status = true;
+          }
 
-                  try {
-                    const { _id, contract_unique_id, project_name } = fetched_contract;
-                    const payload = {
-                      phone,
-                      email,
-                      bankAccountNumber:
-                        bank_data_details.bank_account_number,
-                      bankIFSC: bank_data_details.bank_ifsc_number,
-                      pan: ADMIN_PAN_ID,
-                      purpose: `Payment from trustopay for milestone ${request_index + 1}`,
-                      amount: -new_amount_after_trustopay_commision,
-                      metadata: {
-                        contract_id: _id,
-                        contract_unique_id: contract_unique_id,
-                      },
-                    };
+          const { email, phone, user_confidential_data: { bank_data } } = fetch_user_data;
 
-                    const get_auth_token_of_subspace = await getAuthToken();
-                    if (get_auth_token_of_subspace === null) {
-                      return res.status(404).json({
-                        status: 404,
-                        data: null,
-                        message: "Token not found.",
-                      });
-                    }
+          const bank_data_details = bank_data.find((bank) => bank.bank_unique_id === bank_id);
 
-                    console.log(
-                      "payload for doing axios request->",
-                      payload
-                    );
+          if (bank_data_details == null) {
+            return res.status(404).json({
+              status: 404,
+              data: null,
+              message: "Bank data not found.",
+            });
+          }
 
-                    const headers = {
-                      Authorization: `Bearer ${get_auth_token_of_subspace}`,
-                      "Content-Type": "application/json",
-                    };
+          switch (ADMIN_PAYMENT_APPROVAL) {
+            case "ACCEPTED": {
+              const new_amount_after_trustopay_commision =payoutCommisionFromTrustopay(milestone_amount);
+              const pay_status = true;
 
-                    console.log("headers-->", headers);
+              try {
+                const { _id, contract_unique_id, project_name } = fetched_contract;
+                const payload = {
+                  phone,
+                  email,
+                  bankAccountNumber:
+                    bank_data_details.bank_account_number,
+                  bankIFSC: bank_data_details.bank_ifsc_number,
+                  pan: ADMIN_PAN_ID,
+                  purpose: `Payment from trustopay for milestone ${request_index + 1}`,
+                  amount: -new_amount_after_trustopay_commision,
+                  metadata: {
+                    contract_id: _id,
+                    contract_unique_id: contract_unique_id,
+                  },
+                };
 
-                    const response = await axios.post(
-                      API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE,
-                      payload,
-                      { headers }
-                    );
-
-
-                    if (response === null) {
-                      return res.status(404).json({
-                        status: 404,
-                        data: null,
-                        message: "Response not found.",
-                      });
-                    }
-
-                    console.log(
-                      "Payment request sent successfully:",
-                      response?.data
-                    );
-
-                    const istTime = new Date().toLocaleString('en-US', {
-                      timeZone: 'Asia/Kolkata',
-                      hour12: false
-                    });
-
-                    if (response?.status === 200) {
-                      let transaction_record_pay_out = {
-                        // payment_id:payment_object_update.payment_id,
-                        paid_status: pay_status,
-                        transaction_amount:
-                          new_amount_after_trustopay_commision,
-                        meta_data: {
-                          transaction_timing: istTime,
-                          transaction_bank_account:
-                            bank_data_details.bank_account_number,
-                          contract_id: _id,
-                          milestone_id: milestone_id,
-                          project_milestone_title: fetched_milestone_data?.title,
-                        },
-                      };
-
-                        const updated_milestone = await Milestone.updateOne(
-                        { _id: milestone_object_id },
-                        { $set: { 
-                            [`milestone.${request_index}.payment_released`]: true,
-                            [`milestone.${request_index}.payment_released_date`]: istTime 
-                        } }
-                        );
-
-                        if (!updated_milestone) {
-                        return res.status(500).json({
-                          status: 500,
-                          success: false,
-                          message: "Failed to update milestone payment status.",
-                        });
-                        }
-
-                      if (updated_milestone) {
-                        operation_success = true
-                      } else {
-                        operation_success = false;
-                      }
-
-                      await Users.findByIdAndUpdate(
-                        user_id_from_token,
-                        {
-                          $push: {
-                            "transactions_record.pay_out_transaction_record":
-                              transaction_record_pay_out,
-                          },
-                        },
-                        { new: true }
-                      );
-                      res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data });
-                      // Imtiaz code End Nortification Code Needed
-                    }
-                    else {
-                      return res.status(404).json({
-                        status: 404,
-                        data: null,
-                        message: "Operation not found.",
-                      });
-                    }
-
-                  }
-                  catch (err) {
-                    // Handle errors
-                    console.log(err)
-                    res.status(400).json({
-                      status: 400,
-                      success: false,
-                      contract_id: reqContractId,
-                      milestone_index: request_index,
-                      error: `${err.message}`,
-                    });
-                  }
+                const get_auth_token_of_subspace = await getAuthToken();
+                if (get_auth_token_of_subspace === null) {
+                  return res.status(404).json({
+                    status: 404,
+                    data: null,
+                    message: "Token not found.",
+                  });
                 }
+
+                console.log(
+                  "payload for doing axios request->",
+                  payload
+                );
+
+                const headers = {
+                  Authorization: `Bearer ${get_auth_token_of_subspace}`,
+                  "Content-Type": "application/json",
+                };
+
+                console.log("headers-->", headers);
+
+                const response = await axios.post(
+                  API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE,
+                  payload,
+                  { headers }
+                );
+
+
+                if (response === null) {
+                  return res.status(404).json({
+                    status: 404,
+                    data: null,
+                    message: "Response not found.",
+                  });
+                }
+
+                console.log(
+                  "Payment request sent successfully:",
+                  response?.data
+                );
+
+                const istTime = new Date().toLocaleString('en-US', {
+                  timeZone: 'Asia/Kolkata',
+                  hour12: false
+                });
+
+                if (response?.status === 200) {
+                  let transaction_record_pay_out = {
+                    // payment_id:payment_object_update.payment_id,
+                    paid_status: pay_status,
+                    transaction_amount:
+                      new_amount_after_trustopay_commision,
+                    meta_data: {
+                      transaction_timing: istTime,
+                      transaction_bank_account:
+                        bank_data_details.bank_account_number,
+                      contract_id: _id,
+                      milestone_id: milestone_id,
+                      project_milestone_title: fetched_milestone_data?.title,
+                    },
+                  };
+
+                  const updated_milestone = await Milestone.updateOne(
+                    { _id: milestone_object_id },
+                    {
+                      $set: {
+                        [`milestone.${request_index}.payment_released`]: true,
+                        [`milestone.${request_index}.payment_released_date`]: istTime
+                      }
+                    }
+                  );
+
+                  if (!updated_milestone) {
+                    return res.status(500).json({
+                      status: 500,
+                      success: false,
+                      message: "Failed to update milestone payment status.",
+                    });
+                  }
+
+                  if (updated_milestone) {
+                    operation_success = true
+                  } else {
+                    operation_success = false;
+                  }
+
+                  await Users.findByIdAndUpdate(
+                    user_id_from_token,
+                    {
+                      $push: {
+                        "transactions_record.pay_out_transaction_record":
+                          transaction_record_pay_out,
+                      },
+                    },
+                    { new: true }
+                  );
+                  res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data });
+                  // Imtiaz code End Nortification Code Needed
+                }
+                else {
+                  return res.status(404).json({
+                    status: 404,
+                    data: null,
+                    message: "Operation not found.",
+                  });
+                }
+
+              }
+              catch (err) {
+                // Handle errors
+                console.log(err)
+                res.status(400).json({
+                  status: 400,
+                  success: false,
+                  contract_id: reqContractId,
+                  milestone_index: request_index,
+                  error: `${err.message}`,
+                });
               }
             }
           }
+
+
         }
-        else{
+        else {
           return res.status(404).json({
             status: 404,
             data: null,
