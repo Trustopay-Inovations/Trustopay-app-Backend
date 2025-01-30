@@ -1559,15 +1559,13 @@ const milestoneUpdateJainish = async (req, res) => {
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
   const bank_id = req.body.bank_id;
-
-  console.log("Jainish------------------------------------------------------------------------->" + reqContractId);
-
   // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
   if (
     Operation != "DELIVERED" &&
     Operation != "CONFIRMED" &&
     Operation != "RELEASEPAYMENT"
   ) {
+    console.log(`Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`);
     return res.status(400).json({
       status: 400,
       success: false,
@@ -1602,6 +1600,7 @@ const milestoneUpdateJainish = async (req, res) => {
       !fetched_contract.buyer.equals(user_id_from_token) &&
       !fetched_contract.seller.equals(user_id_from_token)
     ) {
+      console.log("You are not authorized to update this milestone.");
       return res.status(404).json({
         status: 404,
         data: null,
@@ -1617,6 +1616,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
     // Check if milestone contract data exists
     if (!fetched_contract) {
+      console.log("No Milestone contract found.");
       return res.status(404).json({
         status: 404,
         data: null,
@@ -1628,6 +1628,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
     // Check if milestone data exists
     if (fetched_milestone_data.milestone.length <= request_index) {
+      console.log("Milestone index not found.");
       return res.status(404).json({
         status: 404,
         data: null,
@@ -1637,6 +1638,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
     // Check if invitation has been accepted by user
     if (fetched_contract.project_milestone_timeline.invitation_accept_by_user === false) {
+      console.log("Invitation has not been accepted by user yet.");
       return res.status(404).json({
         status: 404,
         data: null,
@@ -1646,6 +1648,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
     // Check if payment has been made to Trustopay
     if (fetched_contract.project_milestone_timeline.payment_made_to_trustopay === false) {
+      console.log("Payment has not been made to Trustopay yet.");
       return res.status(404).json({
         status: 404,
         data: null,
@@ -1658,6 +1661,7 @@ const milestoneUpdateJainish = async (req, res) => {
         // Buyer can only update delivery_confirmed_by_buyer
         if (Operation == "CONFIRMED") {
           if (fetched_milestone_data.milestone[request_index].delivered_by_seller == false) {
+            console.log("Milestone is not delivered by the seller yet.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1681,6 +1685,7 @@ const milestoneUpdateJainish = async (req, res) => {
           }
         }
         else {
+          console.log("Operation not found.");
           return res.status(404).json({
             status: 404,
             data: null,
@@ -1716,6 +1721,7 @@ const milestoneUpdateJainish = async (req, res) => {
           else if (request_index >= 1) {
             for (let i = 0; i < request_index; i++) {
               if (fetched_milestone_data.milestone[i].delivered_by_seller == false) {
+                console.log("Previous milestone is not delivered by the seller yet.");
                 return res.status(404).json({
                   status: 404,
                   data: null,
@@ -1754,6 +1760,7 @@ const milestoneUpdateJainish = async (req, res) => {
           //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
 
           if (bank_id === undefined) {
+            console.log("Bank id is required for payment release.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1762,6 +1769,7 @@ const milestoneUpdateJainish = async (req, res) => {
           }
 
           if (fetched_milestone_data.milestone[request_index].payment_released === true) {
+            console.log("Payment is already released for this milestone.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1770,6 +1778,7 @@ const milestoneUpdateJainish = async (req, res) => {
           }
 
           if (fetched_milestone_data.milestone[request_index].delivery_confirmed_by_buyer === false) {
+            console.log("Buyer has not confirmed the delivery yet.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1778,6 +1787,7 @@ const milestoneUpdateJainish = async (req, res) => {
           }
 
           if (fetched_contract.project_milestone_timeline.payment_made_to_trustopay === false) {
+            console.log("Payment has not been made to Trustopay yet.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1797,6 +1807,7 @@ const milestoneUpdateJainish = async (req, res) => {
           console.log("fetched user data-->", fetch_user_data);
 
           if (fetch_user_data == null) {
+            console.log("User not found.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1810,6 +1821,7 @@ const milestoneUpdateJainish = async (req, res) => {
           const bank_data_details = bank_data.find((bank) => bank.bank_unique_id === bank_id);
 
           if (bank_data_details == null) {
+            console.log("Bank data not found.");
             return res.status(404).json({
               status: 404,
               data: null,
@@ -1841,6 +1853,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
                 const get_auth_token_of_subspace = await getAuthToken();
                 if (get_auth_token_of_subspace === null) {
+                  console.log("Token not found.");
                   return res.status(404).json({
                     status: 404,
                     data: null,
@@ -1868,6 +1881,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
 
                 if (response === null) {
+                  console.log("Response not found.");
                   return res.status(404).json({
                     status: 404,
                     data: null,
@@ -1912,6 +1926,7 @@ const milestoneUpdateJainish = async (req, res) => {
                   );
 
                   if (!updated_milestone) {
+                    console.log("Failed to update milestone payment status.");
                     return res.status(500).json({
                       status: 500,
                       success: false,
@@ -1935,10 +1950,12 @@ const milestoneUpdateJainish = async (req, res) => {
                     },
                     { new: true }
                   );
+                  console.log("Payment released successfully :)");
                   res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data });
                   // Imtiaz code End Nortification Code Needed
                 }
                 else {
+                  console.log("Operation not found.");
                   return res.status(404).json({
                     status: 404,
                     data: null,
@@ -1960,10 +1977,9 @@ const milestoneUpdateJainish = async (req, res) => {
               }
             }
           }
-
-
         }
         else {
+          console.log("Operation not found.");
           return res.status(404).json({
             status: 404,
             data: null,
