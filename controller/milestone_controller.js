@@ -278,7 +278,7 @@ const milestoneContractCreate = async (req, res) => {
         }
 
         // Validate milestone amount
-        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "" || milestone.milestone_amount <= 100) {
+        if (!milestone.hasOwnProperty('milestone_amount') || milestone.milestone_amount === null || milestone.milestone_amount === "" || milestone.milestone_amount < 100) {
           validationErrors.push("Milestone amount is required and should be at least 100");
         }
 
