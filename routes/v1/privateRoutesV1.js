@@ -17,13 +17,10 @@ const {
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
   generateContractWithOpenSeaAi,
-  getContractBwtweebUsers,
-  createContractWitMilestones,
-  updateSellerDeliveredMilestone,
-  getContractById,
+  milestoneContractWithAi,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
-const { customRole } = require("../../middleware/authorization.middleware");
+const { customRole } = require("../../middleware/users");
 const { verifyOtpTwilio } = require("../../controller/auth_controller");
 const {
   fetchAllUsers,
@@ -36,7 +33,6 @@ const {
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
   addFcmToken,
-  fetchUserProfile,
 } = require("../../controller/user_controller");
 const {
   sendUPIPaymentRequestOfSubspace,
@@ -48,80 +44,9 @@ const {
   sendUPIPaymentRequestIntentOfSubspace,
 } = require("../../controller/payment_controller");
 
-const {
-  paymentFromAdminToUserForPayout,
-  fetchContractsFromAdmin,
-  createContractFromAdmin,
-  updateContractFromAdmin,
-  deleteContractFromAdmin,
-} = require("../../controller/admin_controller");
+const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
+const { createMilestone, getAllMilestone, milestoneUpdateJainish,updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones, updateMilestoneAchievement } = require("../../controller/milestone_controller");
 
-const createContractWithMilestoneValidation = [
-  body("trade_type")
-    .notEmpty()
-    .withMessage("trade_type is required")
-    .isIn(["buying", "selling"])
-    .withMessage("trade_type must be either 'buying' or 'selling'"),
-
-  body("services")
-    .notEmpty()
-    .withMessage("services is required")
-    .isLength({ min: 3, max: 100 })
-    .withMessage("services must be between 3 and 100 characters"),
-
-  body("project_name")
-    .notEmpty()
-    .withMessage("project_name is required")
-    .isLength({ min: 3, max: 100 })
-    .withMessage("project_name must be between 3 and 100 characters"),
-  body("project_description")
-    .notEmpty()
-    .withMessage("project_description is required")
-    .isLength({ min: 3, max: 1000 })
-    .withMessage("project_name must be between 3 and 100 characters"),
-  body("project_amount")
-    .notEmpty()
-    .withMessage("project_amount is required")
-    .isNumeric()
-    .withMessage("project_amount must be a valid number"),
-
-  body("project_deadline")
-    .notEmpty()
-    .withMessage("project_deadline is required")
-    .isISO8601()
-    .toDate()
-    .custom((value) => {
-      if (new Date(value) < Date.now()) {
-        throw new Error("Project deadline must be a future date.");
-      }
-      return true;
-    }),
-
-  body("contract_receiver")
-    .notEmpty()
-    .withMessage("contract_receiver is required")
-    .isMongoId()
-    .withMessage("contract_receiver must be a valid MongoDB ObjectId"),
-
-  body("milestones")
-    .isArray()
-    .withMessage("milestones must be an array")
-    .isArray({ min: 1, max: 10 })
-    .withMessage("milestones must be an array of milestone objects")
-    .custom((milestones) => {
-      if (milestones && milestones.length > 0) {
-        milestones.forEach((milestone) => {
-          if (
-            !milestone.milestone_start_date ||
-            !milestone.milestone_due_date
-          ) {
-            throw new Error("Each milestone must have start and due dates.");
-          }
-        });
-      }
-      return true;
-    }),
-];
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
   body("services").notEmpty().withMessage("services is required"),
@@ -132,6 +57,7 @@ const createProjectContractValidation = [
     .withMessage("project_deadline is required"),
   body("receiver").notEmpty().withMessage("receiver is required"),
 ];
+const getAllProjectContractValidation = [];
 const updateProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
   body("services").notEmpty().withMessage("services is required"),
@@ -163,7 +89,7 @@ const upiPaymentRequestIntentOfSubspaceValidation = [
   body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
 const bankPayoutRequestOfSubspaceValidation = [
-  param("contract_id")
+    param("contract_id")
     .notEmpty()
     .withMessage("contract-id is required")
     .isMongoId()
@@ -179,24 +105,27 @@ const bankPayoutRequestOfSubspaceValidation = [
   body("amount").notEmpty().withMessage("amount is required"),
   body("metadata").notEmpty().withMessage("meta-data should required"),
 ];
+const updatePaymentMadeToTrustopayValidation = [];
+const updateSellerStartedWorkingValidation = [];
 
 const updatedSellerDeliveredProjectValidation = [
   param("contract_id")
-    .notEmpty()
-    .withMessage("contract-id is required")
-    .isMongoId()
-    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  .notEmpty()
+  .withMessage("contract-id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("action_type").notEmpty().withMessage("action type is required"),
 ];
 const updateBuyerConfirmDeliveryValidation = [
   param("contract_id")
-    .notEmpty()
-    .withMessage("contract-id is required")
-    .isMongoId()
-    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  .notEmpty()
+  .withMessage("contract-id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("action_type").notEmpty().withMessage("action type is required"),
 ];
 
+const updatePaymentReleasedfromSellerValidation = [];
 const fetchOneUserValidation = [
   param("phone")
     .notEmpty()
@@ -225,42 +154,53 @@ const fetchBankAccountValidation = [
     .notEmpty()
     .withMessage("user-id is required")
     .isMongoId()
-    .withMessage("User ID must be a valid MongoDB ObjectId"),
+    .withMessage("User ID must be a valid MongoDB ObjectId")
+
 ];
 const addBankAccountValidation = [
   param("user_id")
-    .notEmpty()
-    .withMessage("user-id is required")
-    .isMongoId()
-    .withMessage("User ID must be a valid MongoDB ObjectId"),
-  body("bank_account_number")
-    .notEmpty()
-    .withMessage("Bank Account Number is required"),
+  .notEmpty()
+  .withMessage("user-id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
+  body("bank_account_number").notEmpty().withMessage("Bank Account Number is required"),
   body("bank_ifsc_number").notEmpty().withMessage("Bank IFSC is required"),
 ];
 const updatePayoutRequestValidation = [
   param("contract_id")
-    .notEmpty()
-    .withMessage("contract id is required")
-    .isMongoId()
-    .withMessage("Contract ID must be a valid MongoDB ObjectId"),
+  .notEmpty()
+  .withMessage("contract id is required")
+  .isMongoId()
+  .withMessage("Contract ID must be a valid MongoDB ObjectId"),
   body("bank_id").notEmpty().withMessage("Bank Account ID is required"),
   body("user_id").notEmpty().withMessage("User-ID is required"),
 ];
 const fetchTransactionRecordHistoryValidation = [
   param("user_id")
-    .notEmpty()
-    .withMessage("User id is required")
-    .isMongoId()
-    .withMessage("User ID must be a valid MongoDB ObjectId"),
+  .notEmpty()
+  .withMessage("User id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
 ];
 const addFcmTokenValidation = [
   param("user_id")
-    .notEmpty()
-    .withMessage("User id is required")
-    .isMongoId()
-    .withMessage("User ID must be a valid MongoDB ObjectId"),
-];
+  .notEmpty()
+  .withMessage("User id is required")
+  .isMongoId()
+  .withMessage("User ID must be a valid MongoDB ObjectId"),
+]
+
+//validation for milestone
+const updateMilestoneAchivementValidation = [
+  param('milestone_id')
+  .notEmpty()
+  .withMessage("milestone id is required in the params")
+  .isMongoId()
+  .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
+  body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASE_PAYMENT")
+  .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
+]
+
 //CRUD API's
 router.post(
   "/create-contract",
@@ -289,33 +229,20 @@ router.delete(
 
 // CONTRACT's API's
 
+// generate Contract with AI
 router.post(
-  "/generate-contract-with-ai",
+  '/generate-contract-with-ai',
   verifyAccessToken,
   customRole("admin", "personal"),
   generateContractWithOpenSeaAi
 );
 
+// generate Milestone Contract with AI
 router.post(
-  "/create-contract-with-milestone",
-  createContractWithMilestoneValidation,
+  '/generate-milestone-contract-with-ai',
   verifyAccessToken,
   customRole("admin", "personal"),
-  createContractWitMilestones
-);
-
-router.get(
-  "/get-contract-by-id/:contract_id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getContractById
-);
-
-router.patch(
-  "/seller-delevered-milestone/:contract_id/:milestone_id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updateSellerDeliveredMilestone
+  milestoneContractWithAi
 );
 
 router.post(
@@ -405,6 +332,82 @@ router.patch(
   updateStatusOfPayout
 );
 
+/* Milestone API's */
+
+router.post('/create-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  createMilestone
+);
+router.get('/get-all-milestone',
+  //verifyAccessToken,
+  // customRole("admin", "personal"),
+  getAllMilestone
+);
+router.patch('/update-milestone-jainish/:contract_id',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  milestoneUpdateJainish
+);
+router.get('/get-contract-with-milstone/:contract_id',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getContractWithMilestones
+);
+router.get(
+  "/get-all-milestone-user-receiver/:receiver_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getAllMilestoneContractWithRespectToReceiver
+);
+router.get(
+  "/fetch-milestone-details/:milestone_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  getMilestoneContractFromParams
+);
+router.patch('/update-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateMilestone
+);
+router.delete('/delete-milestone',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  deleteMilestone
+);
+router.post('/create-milestone-contract/:sender_id',
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  milestoneContractCreate
+);
+router.patch(
+  "/update-milestone-contract-user/:contract_id",
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateMilestoneContractWithRespectToUser
+);
+router.patch(
+  "/seller-delivered-of-milestone/:milestone_id/:milestone_index",
+  // updatedSellerDeliveredProjectValidation,
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateSellerDeliveredOfMilestone
+);
+router.patch(
+  "/buyer-confirm-delivery-of-milestone/:milestone_id/:milestone_index",
+  // updateBuyerConfirmDeliveryValidation,
+  // verifyAccessToken,
+  // customRole("admin", "personal"),
+  updateBuyerConfirmDeliveredMilestone
+);
+router.patch(
+  "/update-milestone-achievement/:milestone_id",
+  updateMilestoneAchivementValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateMilestoneAchievement
+)
 //USER's API's
 // router.get(
 //   "/fetch-all-users",
@@ -432,22 +435,22 @@ router.get(
   "/fetch-bank-account/:user_id",
   fetchBankAccountValidation,
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin","personal"),
   fetchBankAccount
-);
+)
 //API's to add the Bank Account
 router.patch(
   "/add-bank-account/:user_id",
   addBankAccountValidation,
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin","personal"),
   addBankAccount
 );
 router.patch(
   "/add-fcm-token/:user_id",
   addFcmTokenValidation,
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole("admin","personal"),
   addFcmToken
 );
 
@@ -484,23 +487,23 @@ router.patch(
 
 //API's for KYC of Aadhar and Pan-card
 router.get(
-  "/send-aadhar-otp/:user_id",
+  '/send-aadhar-otp/:user_id',
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole('admin','personal'),
   sendOtpAadharKyc
-);
+)
 router.get(
-  "/verify-aadhar-otp/:user_id",
+  '/verify-aadhar-otp/:user_id',
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole('admin','personal'),
   verifyOtpAadharKyc
-);
+)
 router.get(
-  "/fetch-pan-card-details/:user_id",
+  '/fetch-pan-card-details/:user_id',
   verifyAccessToken,
-  customRole("admin", "personal"),
+  customRole('admin','personal'),
   fetchPanDetailsKyc
-);
+)
 
 //API's to check the transaction-record of user
 router.get(
@@ -512,40 +515,30 @@ router.get(
 );
 
 //Admin CRUD's API's and Admin Payment related API
-
 router.get(
-  "/contract-fetch-from-admin-level",
+  '/contract-fetch-from-admin-level',
   verifyAccessToken,
   customRole("admin"),
   fetchContractsFromAdmin
 );
 router.post(
-  "/contract-create-from-admin-level",
+  '/contract-create-from-admin-level',
   verifyAccessToken,
   customRole("admin"),
   createContractFromAdmin
 );
 router.patch(
-  "/contract-update-from-admin-level",
+  '/contract-update-from-admin-level',
   verifyAccessToken,
   customRole("admin"),
   updateContractFromAdmin
 );
 router.delete(
-  "/contract-delete-from-admin-level",
+  '/contract-delete-from-admin-level',
   verifyAccessToken,
   customRole("admin"),
   deleteContractFromAdmin
-);
-
-router.get(
-  "/get-contracts-between-users/:id",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getContractBwtweebUsers
-);
-
-router.get("/get-profile-data", verifyAccessToken, fetchUserProfile);
+)
 
 //Firebase-notification system API's
 // router.post('/send-notification',
