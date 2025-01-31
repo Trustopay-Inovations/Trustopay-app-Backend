@@ -47,7 +47,7 @@ cron.schedule("0 */12 * * *", async () => {
   createAndFetchAuthTokenOfSubspace(); // Refresh token
 });
 
-let onlineUsers = {};
+let onlineUsers = new Set();
 Connection(URL);
 const server = createServer(app);
 const io = new Server(server, {
@@ -61,14 +61,22 @@ const io = new Server(server, {
 io.on('connection', (socket) => {
   console.log('New client connected:', socket.id);
 
-  socket.on('joinRoom', ({ roomID, userId }) => {
+  socket.on('joinRoom', ({ roomID, userId }) =>
+    {
     if (!roomID || !userId) {
       console.error('Room ID or User ID is missing');
       return;
     }
     socket.join(roomID);
-    onlineUsers[userId] = socket.id;
-    io.to(roomID).emit('user_online', userId);
+    // onlineUsers[userId] = socket.id;
+    // io.to(roomID).emit('user_online', userId);
+
+    /*
+    set user id to set
+    */
+    onlineUsers.add(socket.id);
+    //emit to room 
+    io.to(roomID).emit('total_clients', onlineUsers.size);
     console.log(`User ${userId} joined room: ${roomID}`);
   });
 
@@ -78,8 +86,13 @@ io.on('connection', (socket) => {
       return;
     }
     socket.leave(roomID);
-    delete onlineUsers[userId];
-    io.to(roomID).emit('user_offline', userId);
+    // delete onlineUsers[userId];
+    // io.to(roomID).emit('user_offline', userId);
+    /**
+     * remove user from set
+     */
+    onlineUsers.delete(socket.id);
+    io.to(roomID).emit('total_clients', onlineUsers.size);
     console.log(`User ${userId} left room: ${roomID}`);
   });
 
