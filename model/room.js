@@ -1,3 +1,4 @@
+// models/room.js
 const mongoose = require('mongoose');
 
 const roomSchema = new mongoose.Schema({
@@ -10,6 +11,14 @@ const roomSchema = new mongoose.Schema({
     type: String,
     required: true,
     unique: true,
+  },
+  last_updated: {
+    type: Date,
+    default: Date.now,
+  },
+  last_message: {
+    type: String,
+    default: '',
   },
 });
 
