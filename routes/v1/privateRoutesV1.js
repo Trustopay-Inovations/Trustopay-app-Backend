@@ -17,6 +17,7 @@ const {
   updateSellerDeliveredProject,
   updateBuyerConfirmDeliveredProject,
   generateContractWithOpenSeaAi,
+  milestoneContractWithAi,
 } = require("../../controller/contract_controller");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
@@ -44,7 +45,7 @@ const {
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
-const { createMilestone, getAllMilestone, updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone } = require("../../controller/milestone_controller");
+const { createMilestone, getAllMilestone, milestoneUpdateJainish,updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones, updateMilestoneAchievement } = require("../../controller/milestone_controller");
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -188,6 +189,18 @@ const addFcmTokenValidation = [
   .isMongoId()
   .withMessage("User ID must be a valid MongoDB ObjectId"),
 ]
+
+//validation for milestone
+const updateMilestoneAchivementValidation = [
+  param('milestone_id')
+  .notEmpty()
+  .withMessage("milestone id is required in the params")
+  .isMongoId()
+  .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
+  body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASE_PAYMENT")
+  .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
+]
+
 //CRUD API's
 router.post(
   "/create-contract",
@@ -216,11 +229,20 @@ router.delete(
 
 // CONTRACT's API's
 
+// generate Contract with AI
 router.post(
   '/generate-contract-with-ai',
   verifyAccessToken,
   customRole("admin", "personal"),
   generateContractWithOpenSeaAi
+);
+
+// generate Milestone Contract with AI
+router.post(
+  '/generate-milestone-contract-with-ai',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  milestoneContractWithAi
 );
 
 router.post(
@@ -318,9 +340,19 @@ router.post('/create-milestone',
   createMilestone
 );
 router.get('/get-all-milestone',
-  // verifyAccessToken,
+  //verifyAccessToken,
   // customRole("admin", "personal"),
   getAllMilestone
+);
+router.patch('/update-milestone-jainish/:contract_id',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  milestoneUpdateJainish
+);
+router.get('/get-contract-with-milstone/:contract_id',
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getContractWithMilestones
 );
 router.get(
   "/get-all-milestone-user-receiver/:receiver_id",
@@ -369,7 +401,13 @@ router.patch(
   // customRole("admin", "personal"),
   updateBuyerConfirmDeliveredMilestone
 );
-
+router.patch(
+  "/update-milestone-achievement/:milestone_id",
+  updateMilestoneAchivementValidation,
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  updateMilestoneAchievement
+)
 //USER's API's
 // router.get(
 //   "/fetch-all-users",
