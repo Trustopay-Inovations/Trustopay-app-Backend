@@ -3,7 +3,7 @@ const router = express.Router();
 
 const { body } = require("express-validator");
 const  {userSignup,loginWithEmail,loginWithOtpLessAuth,signupWithOtpLessAuth,sendOtpTwilio, verifyOtpTwilio, userSignupFromTwilio, loginWithTwilio, userSignupFromTextLocalSms, loginWithTextLocalSms, verifyOtpTextLocalSms,userSignupFromFastTwoSms, loginWithFastTwoSms, verifyOtpWithFastTwoSms}  = require("../../controller/auth_controller");
-const { getContractForm } = require("../../controller/contract_controller");
+const { getContractForm, testingContractWithOpenSeaAi } = require("../../controller/contract_controller");
 const { createForm, getForm } = require("../../controller/forms_controller");
 const { webCallBackHook } = require("../../controller/payment_controller");
 
@@ -143,6 +143,7 @@ router.get('/fetch-form/:service_name',getForm);
 
 // router.post('/forgot-password',forgotPasswordValidation, newForgotPassword)
 // router.post('/reset-password',resetPasswordValidation, newResetPassword)
-router.post('/web-callback-hook',webCallBackHook)
+router.post('/web-callback-hook',webCallBackHook);
+router.post('/test-opensea-ai',testingContractWithOpenSeaAi)
 
 module.exports = router;

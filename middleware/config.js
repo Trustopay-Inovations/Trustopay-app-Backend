@@ -334,7 +334,7 @@ module.exports = {
    signToken,
    encryptWithCrypto, 
    decryptWithCrypto, 
-   verifyToken, 
+   verifyToken,
    comparePassword, 
    encryptPassword, 
    generateOTP, 
