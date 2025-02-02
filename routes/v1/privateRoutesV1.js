@@ -46,6 +46,7 @@ const {
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
 const { createMilestone, getAllMilestone, milestoneUpdateJainish,updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones, updateMilestoneAchievement } = require("../../controller/milestone_controller");
+const { getChatList } = require('../../controller/chatlist_controller'); 
 
 const createProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
@@ -376,6 +377,14 @@ router.delete('/delete-milestone',
   // customRole("admin", "personal"),
   deleteMilestone
 );
+
+
+router.get('/chat-list',
+  verifyAccessToken,
+  customRole("admin", "personal",),
+  getChatList
+);
+
 router.post('/create-milestone-contract/:sender_id',
   // verifyAccessToken,
   // customRole("admin", "personal"),
