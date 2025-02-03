@@ -18,6 +18,7 @@ const getChatList = async (req, res) => {
 
         const roomsWithOtherUsers = []; // Create a new array
 
+        // Iterate over userRooms and populate otherPerson for each room with the other user's details (email, phone, username)
         for (const room of userRooms) {  // Use for...of for cleaner iteration
             const otherUser = room.users.find(id => id.toString() !== userId.toString());
 
