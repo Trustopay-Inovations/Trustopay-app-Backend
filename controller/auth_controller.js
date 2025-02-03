@@ -1235,8 +1235,10 @@ const userSignupFromFastTwoSms = async(req,res) =>{
   // const email = req.body.email;
   const test_users = [
     { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
-    { email: "Jainish@trustopay.com", phone: "+918000071238", otp: "989898" },
+    { email: "jainishgupta84@trustopay.com", phone: "+918000071238", otp: "989898" },
     { email: "sumitjr3@gmail.com", phone: "+919767023077", otp: "989898" },
+    { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
+    { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },
     // Add more test users as needed
   ];
   const test_user_phone = test_users.find(user => user.phone === req.body.phone);
@@ -1390,8 +1392,32 @@ error: error,
 }
 };
 const verifyOtpWithFastTwoSms = async(req,res) =>{
+
   const errors = validationResult(req);
   const { otp,phone } = req.body;
+
+  console.log("verifying Otp for ->",phone);
+
+  // Check if the OTP is valid
+  if(otp.length !== 6){
+    console.log("OTP is invalid");
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: `OTP must be 6 digits long!`,
+    });
+  }
+  
+
+  // Check if the phone number is valid
+  if(phone.length < 10){
+    console.log("Phone number is invalid");
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: `Phone number is invalid!`,
+    });
+  }
 
   let phone_no_for_fast_two_sms = phone;
 
