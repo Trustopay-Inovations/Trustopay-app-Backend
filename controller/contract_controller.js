@@ -259,7 +259,7 @@ const generateContractWithOpenSeaAi = async (req, res) => {
 
 
 const milestoneContractWithAi = async (req, res) => {
-  const { role, description } = req.body;
+  const { role, description ,currentDate} = req.body;
   // Check if req.user is available
   if (!req.user || !req.user._id) {
     return res.status(401).json({
@@ -317,6 +317,7 @@ const milestoneContractWithAi = async (req, res) => {
     Based on the following inputs:
     1. Role: ${role.trim()}
     2. Work Description: ${description.trim()}
+    3. Current Date: ${currentDate}
 
     Generate a detailed response in JSON format:
     {
@@ -333,10 +334,12 @@ const milestoneContractWithAi = async (req, res) => {
 
     Instructions:
 
-    // ... (Same instructions for trade_type, services, project_name, Description, project_deadline as before)
-
+    - **Trade Type:** Determine whether the project involves "Selling" or "Buying" based on the role and work description.
+    - **Services:** Identify the type of service being offered or requested.
+    - **Project Name:** Generate a suitable name for the project based on the work description.
+    - **Project Deadline:** Specify the deadline for the project in ISO 8601 format.
+    - **Description:** Provide a detailed description of the project.
     - **Project Budget:** Determine the "project_budget" in Rupees. If the user provides a budget, convert it to Rupees (if necessary) and **clamp it between 2 and 99000 (inclusive).**  If the user-provided budget is outside this range, adjust it to the nearest limit (e.g., a budget of 1 would become 2, and a budget of 100000 would become 99000). If no budget is provided, estimate a *reasonable* budget within this range based on the project scope and complexity.  Be realistic and avoid extreme values. Express the budget in whole Rupees (no decimals).
-
     - **Milestone Generation:**
       - Generate between 1 and 10 milestones.
       - Each milestone must have:
@@ -354,6 +357,7 @@ const milestoneContractWithAi = async (req, res) => {
       - Milestones must cover the entire project timeline.
       - Milestone due dates must not exceed the project deadline.
       - Milestone start dates should be after the previous milestone's due date.
+      - The first milestone's start date should be the current date provided in the input.
 
     **Example (General Guidance - Adapt to the specific project):**
 
@@ -364,7 +368,9 @@ const milestoneContractWithAi = async (req, res) => {
     * **Research-Oriented Projects:** Might have a larger proportion allocated to "Initiation/Planning" and "Monitoring/Control."
 
     **Provide similar general guidance in your responses, adapting the proportions to the specific project described by the user.**  Use whole Rupees (no decimals) in your examples.
-  `;
+`;
+
+
 
   try {
     const response = await openai.chat.completions.create({
