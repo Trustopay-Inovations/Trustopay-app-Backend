@@ -341,35 +341,8 @@ const milestone_generate_with_openai = async (role, description, currentDate) =>
           "milestone_due_date": "2023-10-15",
           "milestone_amount": 60000,
           "description": "Gather and document all project requirements."
-        },
-        {
-          "title": "Design Phase",
-          "milestone_start_date": "2023-10-16",
-          "milestone_due_date": "2023-11-01",
-          "milestone_amount": 120000,
-          "description": "Create wireframes and design mockups."
-        },
-        {
-          "title": "Development Phase",
-          "milestone_start_date": "2023-11-02",
-          "milestone_due_date": "2023-11-30",
-          "milestone_amount": 300000,
-          "description": "Develop the website functionality."
-        },
-        {
-          "title": "Testing Phase",
-          "milestone_start_date": "2023-12-01",
-          "milestone_due_date": "2023-12-15",
-          "milestone_amount": 60000,
-          "description": "Conduct thorough testing of the website."
-        },
-        {
-          "title": "Deployment Phase",
-          "milestone_start_date": "2023-12-16",
-          "milestone_due_date": "2023-12-31",
-          "milestone_amount": 60000,
-          "description": "Deploy the website to the production environment."
         }
+        // Generate more milestones here
       ]
     }
 `;
