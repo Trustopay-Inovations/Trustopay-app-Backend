@@ -1072,14 +1072,14 @@ const userSignupFromFastTwoSms = async (req, res) => {
   }
 
   // Check if the phone number is valid
-  if (phone_no.length !== 10) {
-    console.log("phone_no is invalid");
-    return res.status(400).json({
-      status: 400,
-      success: false,
-      message: 'Please enter a valid 10-digit mobile number.',
-    });
-  }
+  // if (phone_no.length !== 10) {
+  //   console.log("phone_no is invalid");
+  //   return res.status(400).json({
+  //     status: 400,
+  //     success: false,
+  //     message: 'Please enter a valid 10-digit mobile number.',
+  //   });
+  // }
 
   let phone_no_for_fast_two_sms = phone_no;
 
