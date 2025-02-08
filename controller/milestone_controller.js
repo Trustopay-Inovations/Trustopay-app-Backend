@@ -1494,7 +1494,7 @@ const getContractWithMilestones = async (req, res) => {
     }
 
     // Extract user ID from token
-    const userid = extractUserIdAfterToken(req);
+    const userid = req.user._id;
 
     // Check if the user is authorized to view the contract
     if (
@@ -1535,7 +1535,6 @@ const getContractWithMilestones = async (req, res) => {
       Buyer: buyer,
       Seller: seller,
       ...milestone_contract_data.toObject(), // Convert to plain object
-      milestone_data: milestone_data || [], // Provide empty array if no milestones
     };
 
     // Return merged data
