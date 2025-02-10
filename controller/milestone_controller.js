@@ -1480,7 +1480,7 @@ const getContractWithMilestones = async (req, res) => {
     Connection(URL);
 
     // Fetch milestone contract data and populate milestone_id field
-    const milestone_contract_data = await MilestoneContract.findById(
+    let milestone_contract_data = await MilestoneContract.findById(
       contractId
     ).populate("milestone_id");
 
@@ -1530,11 +1530,8 @@ const getContractWithMilestones = async (req, res) => {
       });
     }
 
+    if (milestone_contract_data.payments_to_trustopay.length > 0 && milestone_contract_data.project_milestone_timeline.payment_made_to_trustopay === false) {
 
-
-    console.log("cheaking for payment status");
-
-    if (milestone_contract_data.payments_to_trustopay.length > 0) {
       await Promise.all(milestone_contract_data.payments_to_trustopay.map(async (paymentReq) => {
         console.log("payment Id_____", paymentReq.payment_id);
       if (paymentReq.payment_done_status === false && paymentReq.payment_id != null) {
@@ -1556,7 +1553,7 @@ const getContractWithMilestones = async (req, res) => {
         { headers }
         );
 
-        if(checkingPayment.status === 200 && checkingPayment.data.status === "success") {
+        if(checkingPayment.status === 200 && checkingPayment.data.status === "SUCCESS") {
         
         const updated_payment_status = await MilestoneContract.findOneAndUpdate(
           { _id: contractId, "payments_to_trustopay.payment_id": paymentReq.payment_id },
@@ -1570,16 +1567,18 @@ const getContractWithMilestones = async (req, res) => {
 
         if (updated_payment_status) {
           console.log("Payment status updated:", updated_payment_status);
+
+          milestone_contract_data = await MilestoneContract.findById(
+            contractId
+          ).populate("milestone_id");
         } else {
           console.log("Payment status not updated");
         }
 
         }
         else{
-          console.log("Payment status not updated");
+          console.log("Cheaking Payment status not updated");
         }
-        
-
       }
       }));
     }
@@ -1608,6 +1607,8 @@ const getContractWithMilestones = async (req, res) => {
 };
 
 const milestoneUpdateJainish = async (req, res) => {
+
+  console.log("Milestone Index Hitted by", req.user._id);
   const reqContractId = req.params.contract_id;
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
@@ -1632,6 +1633,10 @@ const milestoneUpdateJainish = async (req, res) => {
     // Establish database connection
     Connection(URL);
 
+    console.log("Milestone update request received.", reqContractId, request_index, Operation,bank_id);
+
+
+    // Extract contract ID from request parameters
     const contractId = mongoose.Types.ObjectId.createFromHexString(reqContractId);
 
     // Fetch milestone contract data and populate milestone_id field
@@ -1812,6 +1817,9 @@ const milestoneUpdateJainish = async (req, res) => {
         else if (Operation == "RELEASEPAYMENT") {
           //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
 
+
+          console.log("User For Relesing payment-->", req.user.id);
+
           if (bank_id === undefined) {
             console.log("Bank id is required for payment release.");
             return res.status(404).json({
@@ -1821,14 +1829,7 @@ const milestoneUpdateJainish = async (req, res) => {
             });
           }
 
-          if (fetched_milestone_data.milestone[request_index].payment_released === true) {
-            console.log("Payment is already released for this milestone.");
-            return res.status(404).json({
-              status: 404,
-              data: null,
-              message: "Payment is already released for this milestone.",
-            });
-          }
+          
 
           if (fetched_milestone_data.milestone[request_index].delivery_confirmed_by_buyer === false) {
             console.log("Buyer has not confirmed the delivery yet.");
@@ -1845,6 +1846,20 @@ const milestoneUpdateJainish = async (req, res) => {
               status: 404,
               data: null,
               message: "Payment has not been made to Trustopay yet.",
+            });
+          }
+
+          console.log("--------------------------------------------------->",fetched_milestone_data.milestone[request_index].payment_released);
+          console.log("--------------------------------------------------->",fetched_milestone_data.milestone);
+          
+
+
+          if (fetched_milestone_data.milestone[request_index].payment_released === true) {
+            console.log("Payment is already released for this milestone.");
+            return res.status(404).json({
+              status: 404,
+              data: null,
+              message: "Payment is already released for this milestone.",
             });
           }
 
