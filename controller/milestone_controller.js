@@ -1530,6 +1530,60 @@ const getContractWithMilestones = async (req, res) => {
       });
     }
 
+
+
+    console.log("cheaking for payment status");
+
+    if (milestone_contract_data.payments_to_trustopay.length > 0) {
+      await Promise.all(milestone_contract_data.payments_to_trustopay.map(async (paymentReq) => {
+        console.log("payment Id_____", paymentReq.payment_id);
+      if (paymentReq.payment_done_status === false && paymentReq.payment_id != null) {
+
+        const payload = {
+        paymentId: paymentReq.payment_id,
+        };
+
+        const get_auth_token_of_subspace = await getAuthToken();
+
+        const headers = {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+        "Content-Type": "application/json",
+        };
+
+        const checkingPayment = await axios.post(
+        API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+        payload,
+        { headers }
+        );
+
+        if(checkingPayment.status === 200 && checkingPayment.data.status === "success") {
+        
+        const updated_payment_status = await MilestoneContract.findOneAndUpdate(
+          { _id: contractId, "payments_to_trustopay.payment_id": paymentReq.payment_id },
+          { 
+          $set: { 
+            "payments_to_trustopay.$.payment_done_status": true,
+            "project_milestone_timeline.payment_made_to_trustopay": true 
+          }
+          }
+        );
+
+        if (updated_payment_status) {
+          console.log("Payment status updated:", updated_payment_status);
+        } else {
+          console.log("Payment status not updated");
+        }
+
+        }
+        else{
+          console.log("Payment status not updated");
+        }
+        
+
+      }
+      }));
+    }
+
     // Merge contract data with milestone data
     const mergedData = {
       Buyer: buyer,
@@ -1830,7 +1884,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
           switch (ADMIN_PAYMENT_APPROVAL) {
             case "ACCEPTED": {
-              const new_amount_after_trustopay_commision =payoutCommisionFromTrustopay(milestone_amount);
+              const new_amount_after_trustopay_commision = payoutCommisionFromTrustopay(milestone_amount);
               const pay_status = true;
 
               try {

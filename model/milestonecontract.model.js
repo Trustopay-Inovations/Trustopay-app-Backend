@@ -29,7 +29,10 @@ const contractSchema = new mongoose.Schema({
     },
     contract_created: { type: Date },
     new_project_notify: { type: Boolean },
-    payments_to_trustopay: [{ type: mongoose.Schema.Types.ObjectId, ref:'Payment'}], // Array of ObjectIds (potentially a reference to a Payment model)
+    payments_to_trustopay: [{
+        payment_id: { type: String }, // Add payment_id field
+        payment_done_status: { type: Boolean } // Add payment_done_status field
+    }],
     payout_request: { type: Boolean },
     milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone' } // Reference to Milestone model
 }, { timestamps: true }); // Adds createdAt and updatedAt fields
