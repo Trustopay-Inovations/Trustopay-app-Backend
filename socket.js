@@ -1,9 +1,9 @@
-// socket.js
 const { Server } = require('socket.io');
 const { Message } = require('./model/message.js');
-const Room = require('./model/room.js'); // Import the Room model
+const Room = require('./model/room.js');
 
-let onlineUsers = new Set();
+// Use a Map for efficient user management
+let onlineUsers = new Map();
 
 const initializeSocket = (server) => {
   const io = new Server(server, {
@@ -24,32 +24,17 @@ const initializeSocket = (server) => {
       }
 
       try {
-        // Extract user IDs from roomID
         const [user1Id, user2Id] = roomID.split('-');
 
-        // Check if the room exists in the database
-        let room = await Room.findOne({ roomID });
-
-        if (!room) {
-          // If the room does not exist, create it with both user IDs
-          room = new Room({
-            users: [user1Id, user2Id],
-            roomID: roomID,
-            last_updated: new Date(),
-          });
-          await room.save();
-          console.log(`Room ${roomID} created`);
-        } else {
-          // If the room exists, add the user to the room if not already present
-          if (!room.users.includes(userId)) {
-            room.users.push(userId);
-            await room.save();
-            console.log(`User ${userId} added to room: ${roomID}`);
-          }
-        }
+        // Use findOneAndUpdate with upsert to simplify room creation/update logic
+        const room = await Room.findOneAndUpdate(
+          { roomID },
+          { $addToSet: { users: userId }, last_updated: new Date() },
+          { upsert: true, new: true }
+        );
 
         socket.join(roomID);
-        onlineUsers.add(socket.id);
+        onlineUsers.set(userId, socket.id);
         io.to(roomID).emit('total_clients', onlineUsers.size);
         console.log(`User ${userId} joined room: ${roomID}`);
       } catch (err) {
@@ -64,7 +49,7 @@ const initializeSocket = (server) => {
         return;
       }
       socket.leave(roomID);
-      onlineUsers.delete(socket.id);
+      onlineUsers.delete(userId);
       io.to(roomID).emit('total_clients', onlineUsers.size);
       console.log(`User ${userId} left room: ${roomID}`);
     });
@@ -99,10 +84,9 @@ const initializeSocket = (server) => {
         await message.save();
 
         // Update the room's last_updated and last_message fields
-        const room = await Room.findOneAndUpdate(
+        await Room.findOneAndUpdate(
           { roomID },
-          { last_updated: new Date(), last_message: content },
-          { new: true }
+          { last_updated: new Date(), last_message: content }
         );
 
         io.to(roomID).emit('message', { ...data, timestamp: istTime });
@@ -129,9 +113,9 @@ const initializeSocket = (server) => {
     });
 
     socket.on('disconnect', () => {
-      const userId = Object.keys(onlineUsers).find(key => onlineUsers[key] === socket.id);
+      const userId = Array.from(onlineUsers.keys()).find(key => onlineUsers.get(key) === socket.id);
       if (userId) {
-        delete onlineUsers[userId];
+        onlineUsers.delete(userId);
         io.emit('user_offline', userId);
       }
       console.log('Client disconnected:', socket.id);
