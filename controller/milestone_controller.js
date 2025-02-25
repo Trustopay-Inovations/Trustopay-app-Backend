@@ -1083,7 +1083,7 @@ const updateMilestoneAchievement = async (req, res) => {
                                     timeZone: 'Asia/Kolkata',
                                     hour12: false
                                   });
-                                  if (response?.status === 200) {
+                                  if (response && response.status === 200) {
                                     let transaction_record_pay_out = {
                                       // payment_id:payment_object_update.payment_id,
                                       paid_status: pay_status,
@@ -1963,23 +1963,24 @@ const milestoneUpdateJainish = async (req, res) => {
                 const istTime = new Date().toLocaleString('en-US', {
                   timeZone: 'Asia/Kolkata',
                   hour12: false
-                }).replace(',', '').replace(/:/g, '-').replace(' ', 'T') + 'Z';
+                });
 
                 if (response?.status === 200) {
-                  let transaction_record_pay_out = {
+                    const transaction_record_pay_out = {
                     // payment_id:payment_object_update.payment_id,
                     paid_status: pay_status,
                     transaction_amount:
-                      new_amount_after_trustopay_commision,
+                    new_amount_after_trustopay_commision,
                     meta_data: {
-                      transaction_timing: istTime,
-                      transaction_bank_account:
-                        bank_data_details.bank_account_number,
-                      contract_id: _id,
-                      milestone_id: milestone_id,
-                      project_milestone_title: fetched_milestone_data?.milestone[request_index].title,
+                    transaction_timing: istTime,
+                    transaction_bank_account:
+                    bank_data_details?.bank_account_number || '',
+                    contract_id: _id,
+                    milestone_id: milestone_id,
+                    project_milestone_title: fetched_milestone_data?.milestone[request_index]?.title || '',
+                    project_name: fetched_contract?.project_name || '',
                     },
-                  };
+                    };
 
                   const updated_milestone = await Milestone.updateOne(
                     { _id: milestone_object_id },
@@ -2016,6 +2017,25 @@ const milestoneUpdateJainish = async (req, res) => {
                     },
                     { new: true }
                   );
+
+
+                    // Check if this is the last milestone
+                    if (request_index === fetched_milestone_data.milestone.length - 1) {
+                    // If it is, update the contract to mark it as completed
+                    await MilestoneContract.findByIdAndUpdate(
+                      _id,
+                      {
+                      $set: {
+                        "project_milestone_timeline.payment_released":
+                        pay_status,
+                        project_completed_status: pay_status,
+                      },
+                      }
+                    );
+                    }
+
+
+
                   console.log("Payment released successfully :)");
                   res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data });
                   // Imtiaz code End Nortification Code Needed
