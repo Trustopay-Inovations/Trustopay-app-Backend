@@ -1816,8 +1816,6 @@ const milestoneUpdateJainish = async (req, res) => {
         }
         else if (Operation == "RELEASEPAYMENT") {
           //milestone according payment , also check trustopay got the paymnet or not, check also buyer confirm delivery
-
-
           console.log("User For Relesing payment-->", req.user.id);
 
           if (bank_id === undefined) {
@@ -1965,7 +1963,7 @@ const milestoneUpdateJainish = async (req, res) => {
                 const istTime = new Date().toLocaleString('en-US', {
                   timeZone: 'Asia/Kolkata',
                   hour12: false
-                });
+                }).replace(',', '').replace(/:/g, '-').replace(' ', 'T') + 'Z';
 
                 if (response?.status === 200) {
                   let transaction_record_pay_out = {
