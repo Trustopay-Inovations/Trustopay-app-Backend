@@ -1977,7 +1977,7 @@ const milestoneUpdateJainish = async (req, res) => {
                         bank_data_details.bank_account_number,
                       contract_id: _id,
                       milestone_id: milestone_id,
-                      project_milestone_title: fetched_milestone_data?.title,
+                      project_milestone_title: fetched_milestone_data?.milestone[request_index].title,
                     },
                   };
 
