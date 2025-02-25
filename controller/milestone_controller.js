@@ -1961,9 +1961,11 @@ const milestoneUpdateJainish = async (req, res) => {
                 );
 
                 const istTime = new Date().toLocaleString('en-US', {
-                  timeZone: 'Asia/Kolkata',
-                  hour12: false
-                });
+                    timeZone: 'Asia/Kolkata',
+                    hour12: false,
+                    iso: 'extended',
+                  });
+                  const istTimeFormatted = new Date(istTime).toISOString();
 
                 if (response?.status === 200) {
                     const transaction_record_pay_out = {
@@ -1972,7 +1974,7 @@ const milestoneUpdateJainish = async (req, res) => {
                     transaction_amount:
                     new_amount_after_trustopay_commision,
                     meta_data: {
-                    transaction_timing: istTime,
+                    transaction_timing: istTimeFormatted,
                     transaction_bank_account:
                     bank_data_details?.bank_account_number || '',
                     contract_id: _id,
@@ -1987,7 +1989,7 @@ const milestoneUpdateJainish = async (req, res) => {
                     {
                       $set: {
                         [`milestone.${request_index}.payment_released`]: true,
-                        [`milestone.${request_index}.payment_released_date`]: istTime
+                        [`milestone.${request_index}.payment_released_date`]: istTimeFormatted
                       }
                     }
                   );
