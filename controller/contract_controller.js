@@ -4,13 +4,7 @@ const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AI_Subscription } = require('../model/ai_subscription.model')
 const { validationResult, body } = require("express-validator");
-const crypto = require("crypto");
-// Set the encryption key and initialization vector (IV)
-const key = crypto.randomBytes(32); // 256-bit key
-const iv = crypto.randomBytes(16); // 128-bit IV
-const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
 const { generateContractId } = require('../helpers/generate_random_id');
-const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const { OpenAI } = require('openai');  // Updated import for v4.x.x
 const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;

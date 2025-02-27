@@ -1,4 +1,3 @@
-const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
@@ -8,7 +7,6 @@ const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
 const mongoose = require("mongoose");
-const { RoleContextImpl } = require("twilio/lib/rest/conversations/v1/role");
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
 const ADMIN_PAN_ID = process.env.ADMIN_PAN_ID;
@@ -19,6 +17,8 @@ const {
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
 
+const sendNotificationFromFirebase = require("../controller/notification_controller");
+
 const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
@@ -27,6 +27,8 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
 const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
+
+const connectDB = require("../database/db");
 
 const createMilestone = async (req, res) => {
   const {
@@ -48,7 +50,7 @@ const createMilestone = async (req, res) => {
   }
   try {
     if (mongoose.connection.readyState === 0) {
-      Connection(URL);
+      await connectDB();
     }
     const random_contract_id = generateContractId();
     const project_deadline_in_date_format = new Date(project_deadline);
@@ -83,11 +85,11 @@ const createMilestone = async (req, res) => {
       message: "Milestone created successfully",
     });
   } catch (error) {
-    console.log(`Error in catch :${error}`);
+    console.error("Error creating milestone:", error); // More detailed logging
     res.status(400).json({
       status: 400,
       success: false,
-      error: `${error.message}`,
+      error: error.message,
     });
   }
 };
@@ -104,7 +106,9 @@ const getAllMilestone = async (req, res) => {
   //   query.contract_id = contract_id;
   // }
   try {
-    Connection(URL);
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     const milestone_data = await Milestone.find(query);
     console.log("milestone_data-->", milestone_data);
     if (!milestone_data.length && !milestone_id) {
@@ -136,7 +140,9 @@ const getAllMilestone = async (req, res) => {
 const updateMilestone = async (req, res) => {
   const milestone_id = req.query.milestone_id;
   try {
-    Connection(URL);
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     const updated_milestone = await Milestone.findByIdAndUpdate(
       milestone_id,
       req.body,
@@ -161,7 +167,9 @@ const updateMilestone = async (req, res) => {
 const deleteMilestone = async (req, res) => {
   const milestone_id = req.query.milestone_id;
   try {
-    Connection(URL);
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     const deleted_milestone = await Milestone.findByIdAndDelete(milestone_id);
     // await Disconnection(URL);
     if (deleted_milestone !== null) {
@@ -233,7 +241,9 @@ const milestoneContractCreate = async (req, res) => {
   else {
 
     try {
-      Connection(URL);
+      if (mongoose.connection.readyState === 0) {
+        await connectDB();
+      }
       const random_contract_id = generateContractId();
       // Create IST timestamp
       const istTime = new Date().toLocaleString('en-US', {
@@ -320,8 +330,6 @@ const milestoneContractCreate = async (req, res) => {
         contract_unique_id: random_contract_id,
         contract_created: new Date()
       };
-      const receiver_data = await Users.findById({ _id: receiver });
-      const sender_data = await Users.findById({ _id: sender });
       // console.log("fcm-token-->",sender_data);
       // console.log(contract_create_query);
 
@@ -375,30 +383,33 @@ const milestoneContractCreate = async (req, res) => {
         const [insert_contract_id, insert_on_receiver] = await Promise.all([
           sender_update,
           receiver_update,
-        ]);
+        ]).catch(err => {
+          console.error("Error in Promise.all:", err);
+          throw err; // Re-throw to be caught by the outer catch
+        });
 
-        // if( receiver_data || sender_data){
-        //     const {fcm_token: receiver_token,username:reciever_username} = receiver_data
-        //     const {fcm_token: sender_token,username:sender_username} = sender_data
+        if( receiver_data || sender_data){
+            const {fcm_token: receiver_token,username:reciever_username} = receiver_data
+            const {fcm_token: sender_token,username:sender_username} = sender_data
 
-        //      if(sender_token || receiver_token){
-        //     // console.log("pres pres");
-        //        let firebase_data = {
-        //           screenId:_id.toString(),
-        //           screen:"ContractScreen"
-        //        };
-        //        // Notification messages
-        //       // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
-        //       const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
+             if(sender_token || receiver_token){
+            // console.log("pres pres");
+               let firebase_data = {
+                  screenId:_id.toString(),
+                  screen:"ContractScreen"
+               };
+               // Notification messages
+              // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
+              const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
 
-        //        // Send notifications
-        //        //     const response_from_firebase = await Promise.all([
-        //         // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
-        //         //     ]);
-        //         const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
-        //      console.log("in return from firebase -->",response_from_firebase);
-        //        }
-        //     }
+               // Send notifications
+               //     const response_from_firebase = await Promise.all([
+                // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
+                //     ]);
+                const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
+             console.log("in return from firebase -->",response_from_firebase);
+               }
+            }
         const { user_contracts } = insert_contract_id
         res.status(201).json({
           status: 201,
@@ -415,11 +426,11 @@ const milestoneContractCreate = async (req, res) => {
         });
       }
     } catch (err) {
-      console.log(err);
+      console.error("Error in milestoneContractCreate:", err);
       res.status(400).json({
         status: 400,
         success: false,
-        error: `${err.message}`,
+        error: err.message,
       });
     }
   }
@@ -427,7 +438,9 @@ const milestoneContractCreate = async (req, res) => {
 const getMilestoneContractFromParams = async (req, res) => {
   const milestone_id = req.params.milestone_id;
   try {
-    Connection(URL);
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     const milestone_contract_details = await Milestone.findById({
       _id: milestone_id,
     });
@@ -459,7 +472,9 @@ const getAllMilestoneContractWithRespectToReceiver = async (req, res) => {
   }
 
   try {
-    Connection(URL);
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     const user_contract_data = await Contract.find(query).populate({
       path: "milestone_id",
     });
@@ -513,7 +528,9 @@ const updateMilestoneContractWithRespectToUser = async (req, res) => {
     });
   } else {
     try {
-      Connection(URL);
+      if (mongoose.connection.readyState === 0) {
+        await connectDB();
+      }
       const exist_contract = await Contract.findById(contract_id).populate({
         path: "milestone_id",
       });
@@ -583,7 +600,9 @@ const updateSellerDeliveredOfMilestone = async (req, res) => {
   } else {
     if (action_type === "SUCCESS") {
       try {
-        Connection(URL);
+        if (mongoose.connection.readyState === 0) {
+          await connectDB();
+        }
         // const updated_contract = await Contract.findByIdAndUpdate(
         //   { _id: contract_id },
         //   {$set:{"project_milestone_timeline.seller_delivered_project":true}},
@@ -682,7 +701,9 @@ const updateBuyerConfirmDeliveredMilestone = async (req, res) => {
   } else {
     if (action_type === "SUCCESS") {
       try {
-        Connection(URL);
+        if (mongoose.connection.readyState === 0) {
+          await connectDB();
+        }
         // const updated_contract = await Contract.findByIdAndUpdate(
         //   { _id: contract_id },
         //   {$set:{"project_milestone_timeline.buyer_confirms_delivery":true}},
@@ -783,9 +804,10 @@ const updateMilestoneAchievement = async (req, res) => {
     });
   } else {
     try {
+      if (mongoose.connection.readyState === 0) {
+        await connectDB();
+      }
       // Establish database connection
-      Connection(URL);
-      // Check if milestone contract data exists
       const fetched_milestone_data = await Milestone.findById(
         milestone_id
       ).populate({ path: "contract_id" });
@@ -950,6 +972,14 @@ const updateMilestoneAchievement = async (req, res) => {
               const previous_milestone =
                 fetched_milestone_data.milestone[current_milestone_index - 2];
               // console.log(previous_milestone);
+              if (!previous_milestone) {
+                return res.status(400).json({
+                  status: 400,
+                  success: false,
+                  message:
+                    "Previous milestone not found.",
+                });
+              }
 
               if (!previous_milestone.delivery_confirmed_by_buyer) {
                 return res.status(400).json({
@@ -982,6 +1012,14 @@ const updateMilestoneAchievement = async (req, res) => {
             const current_milestone_index = seller_milestone_index - 2; // Assuming this is the index of the current milestone
             const current_milestone_data =
               fetched_milestone_data.milestone[current_milestone_index];
+            if (!current_milestone_data) {
+              return res.status(400).json({
+                status: 400,
+                success: false,
+                message:
+                  "current milestone data not found.",
+              });
+            }
             const checking_buyer_confirm_delivery_of_current_milestone =
               fetched_milestone_data.milestone[current_milestone_index]
                 .delivery_confirmed_by_buyer;
@@ -1476,9 +1514,10 @@ const getContractWithMilestones = async (req, res) => {
     req.params.contract_id
   );
   try {
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     // Establish database connection
-    Connection(URL);
-
     // Fetch milestone contract data and populate milestone_id field
     let milestone_contract_data = await MilestoneContract.findById(
       contractId
@@ -1534,52 +1573,52 @@ const getContractWithMilestones = async (req, res) => {
 
       await Promise.all(milestone_contract_data.payments_to_trustopay.map(async (paymentReq) => {
         console.log("payment Id_____", paymentReq.payment_id);
-      if (paymentReq.payment_done_status === false && paymentReq.payment_id != null) {
+        if (paymentReq.payment_done_status === false && paymentReq.payment_id != null) {
 
-        const payload = {
-        paymentId: paymentReq.payment_id,
-        };
+          const payload = {
+            paymentId: paymentReq.payment_id,
+          };
 
-        const get_auth_token_of_subspace = await getAuthToken();
+          const get_auth_token_of_subspace = await getAuthToken();
 
-        const headers = {
-        Authorization: `Bearer ${get_auth_token_of_subspace}`,
-        "Content-Type": "application/json",
-        };
+          const headers = {
+            Authorization: `Bearer ${get_auth_token_of_subspace}`,
+            "Content-Type": "application/json",
+          };
 
-        const checkingPayment = await axios.post(
-        API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
-        payload,
-        { headers }
-        );
+          const checkingPayment = await axios.post(
+            API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+            payload,
+            { headers }
+          );
 
-        if(checkingPayment.status === 200 && checkingPayment.data.status === "SUCCESS") {
-        
-        const updated_payment_status = await MilestoneContract.findOneAndUpdate(
-          { _id: contractId, "payments_to_trustopay.payment_id": paymentReq.payment_id },
-          { 
-          $set: { 
-            "payments_to_trustopay.$.payment_done_status": true,
-            "project_milestone_timeline.payment_made_to_trustopay": true 
+          if (checkingPayment.status === 200 && checkingPayment.data.status === "SUCCESS") {
+
+            const updated_payment_status = await MilestoneContract.findOneAndUpdate(
+              { _id: contractId, "payments_to_trustopay.payment_id": paymentReq.payment_id },
+              {
+                $set: {
+                  "payments_to_trustopay.$.payment_done_status": true,
+                  "project_milestone_timeline.payment_made_to_trustopay": true
+                }
+              }
+            );
+
+            if (updated_payment_status) {
+              console.log("Payment status updated:", updated_payment_status);
+
+              milestone_contract_data = await MilestoneContract.findById(
+                contractId
+              ).populate("milestone_id");
+            } else {
+              console.log("Payment status not updated");
+            }
+
           }
+          else {
+            console.log("Cheaking Payment status not updated");
           }
-        );
-
-        if (updated_payment_status) {
-          console.log("Payment status updated:", updated_payment_status);
-
-          milestone_contract_data = await MilestoneContract.findById(
-            contractId
-          ).populate("milestone_id");
-        } else {
-          console.log("Payment status not updated");
         }
-
-        }
-        else{
-          console.log("Cheaking Payment status not updated");
-        }
-      }
       }));
     }
 
@@ -1606,73 +1645,144 @@ const getContractWithMilestones = async (req, res) => {
   }
 };
 
-const milestoneUpdateJainish = async (req, res) => {
+/**
+ * @async
+ * @function milestoneUpdate
+ * @description Updates a milestone based on the provided operation (DELIVERED, CONFIRMED, RELEASEPAYMENT).
+ *              This function handles different operations based on the user's role (BUYER or SELLER).
+ *              It validates the request parameters, checks user authorization, and updates the milestone data accordingly.
+ * @param {Object} req - Express request object.
+ * @param {Object} res - Express response object.
+ * @returns {Promise<void>} - A promise that resolves when the milestone is successfully updated or rejects with an error.
+ *
+ * @throws {Error} - If there is an error during the process, such as invalid input, unauthorized access, or database errors.
+ *
+ * @property {string} req.params.contract_id - The ID of the contract associated with the milestone.
+ * @property {string} req.body.milestone_index - The index of the milestone to update.
+ * @property {string} req.body.operation - The operation to perform on the milestone (DELIVERED, CONFIRMED, RELEASEPAYMENT).
+ * @property {string} [req.body.bank_id] - The ID of the bank account to use for payment release (required for RELEASEPAYMENT operation).
+ * @property {Object} req.user - The user object obtained from the authentication middleware.
+ * @property {string} req.user._id - The ID of the user making the request.
+ *
+ * @requires mongoose
+ * @requires MilestoneContract - Mongoose model for milestone contracts.
+ * @requires Milestone - Mongoose model for milestones.
+ * @requires Users - Mongoose model for users.
+ * @requires connectDB - Function to connect to the database.
+ * @requires payoutCommisionFromTrustopay - Function to calculate the amount after commission.
+ * @requires getAuthToken - Function to get the authentication token.
+ * @requires axios - Library for making HTTP requests.
+ *
+ * @example
+ * // Example request body for confirming a milestone as a buyer:
+ * {
+ *   "milestone_index": 0,
+ *   "operation": "CONFIRMED"
+ * }
+ *
+ * @example
+ * // Example request body for marking a milestone as delivered as a seller:
+ * {
+ *   "milestone_index": 0,
+ *   "operation": "DELIVERED"
+ * }
+ *
+ * @example
+ * // Example request body for releasing payment for a milestone as a seller:
+ * {
+ *   "milestone_index": 0,
+ *   "operation": "RELEASEPAYMENT",
+ *   "bank_id": "64e4b94396b541314999337b"
+ * }
+ *
+ * @returns {Object} res.status(400).json({ status: 400, success: false, message: "Contract ID is required" }) - If contract ID is missing.
+ * @returns {Object} res.status(400).json({ status: 400, success: false, message: "Milestone index is required" }) - If milestone index is missing.
+ * @returns {Object} res.status(400).json({ status: 400, success: false, message: "Operation is required" }) - If operation is missing.
+ * @returns {Object} res.status(400).json({ status: 400, success: false, message: errorMessage }) - If operation is invalid.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "No Milestone contract found." }) - If milestone contract is not found.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "No Milestone data found." }) - If milestone data is not found.
+ * @returns {Object} res.status(403).json({ status: 403, data: null, message: "You are not authorized to update this milestone." }) - If user is not authorized.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Milestone index not found." }) - If milestone index is out of range.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Invitation has not been accepted by user yet." }) - If invitation is not accepted.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Payment has not been made to Trustopay yet." }) - If payment has not been made to Trustopay.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Milestone is not delivered by the seller yet." }) - If buyer tries to confirm before seller delivers.
+ * @returns {Object} res.status(200).json({ status: 200, success: true, Role: role, contract_id: reqContractId, milestone_index: request_index }) - If milestone is successfully updated (CONFIRMED or DELIVERED).
+ * @returns {Object} res.status(404).json({ status: 404, success: false, Role: role, contract_id: reqContractId, milestone_index: request_index }) - If milestone is not found during update.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Previous milestone is not delivered by the seller yet." }) - If seller tries to deliver a milestone before previous ones.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Bank id is required for payment release." }) - If bank ID is missing for RELEASEPAYMENT.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Buyer has not confirmed the delivery yet." }) - If seller tries to release payment before buyer confirms.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Payment is already released for this milestone." }) - If payment is already released.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "User not found." }) - If user data is not found.
+ * @returns {Object} res.status(404).json({ status: 404, data: null, message: "Bank data not found." }) - If bank data is not found.
+ * @returns {Object} res.status(200).json({ status: 200, success: true, message: `Payment released successfully :)`, data: response.data }) - If payment is successfully released.
+ * @returns {Object} res.status(400).json({ status: 400, success: false, contract_id: reqContractId, milestone_index: request_index, error: `${err.message}` }) - If any error occurs during the process.
+ */
+const milestoneUpdate = async (req, res) => {
 
   console.log("Milestone Index Hitted by", req.user._id);
   const reqContractId = req.params.contract_id;
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
-  const bank_id = req.body.bank_id;
-  // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
-  if (
-    Operation != "DELIVERED" &&
-    Operation != "CONFIRMED" &&
-    Operation != "RELEASEPAYMENT"
-  ) {
-    console.log(`Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`);
+  const bank_id = req.body.bank_id || null;
+
+  if (!reqContractId) {
     return res.status(400).json({
       status: 400,
       success: false,
-      contract_id: reqContractId,
-      milestone_index: request_index,
-      error: `Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`,
+      message: "Contract ID is required",
+    });
+  }
+
+  if (request_index === undefined || request_index === null) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Milestone index is required",
+    });
+  }
+
+  if (!Operation) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Operation is required",
+    });
+  }
+
+  // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
+  const validOperations = ["DELIVERED", "CONFIRMED", "RELEASEPAYMENT"];
+  if (!validOperations.includes(Operation)) {
+    const errorMessage = `Invalid operation. Must be one of: ${validOperations.join(", ")}`;
+    console.log(errorMessage);
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: errorMessage,
     });
   }
 
   try {
+    if (mongoose.connection.readyState === 0) {
+      await connectDB();
+    }
     // Establish database connection
-    Connection(URL);
-
-    console.log("Milestone update request received.", reqContractId, request_index, Operation,bank_id);
-
-
+    console.log("Milestone update request received.", reqContractId, request_index, Operation, bank_id);
     // Extract contract ID from request parameters
-    const contractId = mongoose.Types.ObjectId.createFromHexString(reqContractId);
+    let contractId;
+    try {
+      contractId = mongoose.Types.ObjectId.createFromHexString(reqContractId);
+    } catch (error) {
+      console.error("Invalid contract ID:", error);
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid contract ID format",
+      });
+    }
 
     // Fetch milestone contract data and populate milestone_id field
     const fetched_contract = await MilestoneContract.findById(contractId);
 
-    // Check if milestone contract data exists
-    const fetched_milestone_data = await Milestone.findById(
-      fetched_contract.milestone_id
-    );
-
-    const milestone_id = fetched_contract.milestone_id;
-
-    let role = "NONE";
-
-    const user_id_from_token = extractUserIdAfterToken(req, res);
-
-    // Check if user is authorized to update the milestone & Role decide
-    if (
-      !fetched_contract.buyer.equals(user_id_from_token) &&
-      !fetched_contract.seller.equals(user_id_from_token)
-    ) {
-      console.log("You are not authorized to update this milestone.");
-      return res.status(404).json({
-        status: 404,
-        data: null,
-        message: "You are not authorized to update this milestone.",
-      });
-    } else {
-      if (user_id_from_token == fetched_contract.buyer) {
-        role = "BUYER";
-      } else {
-        role = "SELLER";
-      }
-    }
-
-    // Check if milestone contract data exists
     if (!fetched_contract) {
       console.log("No Milestone contract found.");
       return res.status(404).json({
@@ -1682,8 +1792,34 @@ const milestoneUpdateJainish = async (req, res) => {
       });
     }
 
-    // Now i have both contract and milestone data
+    const milestone_id = fetched_contract.milestone_id;
 
+    // Check if milestone contract data exists
+    const fetched_milestone_data = await Milestone.findById(milestone_id);
+
+    if (!fetched_milestone_data) {
+      console.log("No Milestone data found.");
+      return res.status(404).json({
+        status: 404,
+        data: null,
+        message: "No Milestone data found.",
+      });
+    }
+
+    const user_id_from_token = req.user._id;
+
+    if (!fetched_contract.buyer.equals(user_id_from_token) && !fetched_contract.seller.equals(user_id_from_token)) {
+      console.log("You are not authorized to update this milestone.");
+      return res.status(403).json({
+      status: 403,
+      data: null,
+      message: "You are not authorized to update this milestone.",
+      });
+    }
+
+    const role = fetched_contract.buyer.equals(user_id_from_token) ? "BUYER" : "SELLER";
+
+    // Now i have both contract and milestone data
     // Check if milestone data exists
     if (fetched_milestone_data.milestone.length <= request_index) {
       console.log("Milestone index not found.");
@@ -1716,7 +1852,7 @@ const milestoneUpdateJainish = async (req, res) => {
 
     switch (role) {
       case "BUYER":
-        // Buyer can only update delivery_confirmed_by_buyer
+        // Buyer can only update delivery_confirmed_by_buyer constant
         if (Operation == "CONFIRMED") {
           if (fetched_milestone_data.milestone[request_index].delivered_by_seller == false) {
             console.log("Milestone is not delivered by the seller yet.");
@@ -1827,7 +1963,7 @@ const milestoneUpdateJainish = async (req, res) => {
             });
           }
 
-          
+
 
           if (fetched_milestone_data.milestone[request_index].delivery_confirmed_by_buyer === false) {
             console.log("Buyer has not confirmed the delivery yet.");
@@ -1847,9 +1983,9 @@ const milestoneUpdateJainish = async (req, res) => {
             });
           }
 
-          console.log("--------------------------------------------------->",fetched_milestone_data.milestone[request_index].payment_released);
-          console.log("--------------------------------------------------->",fetched_milestone_data.milestone);
-          
+          console.log("--------------------------------------------------->", fetched_milestone_data.milestone[request_index].payment_released);
+          console.log("--------------------------------------------------->", fetched_milestone_data.milestone);
+
 
 
           if (fetched_milestone_data.milestone[request_index].payment_released === true) {
@@ -1961,28 +2097,28 @@ const milestoneUpdateJainish = async (req, res) => {
                 );
 
                 const istTime = new Date().toLocaleString('en-US', {
-                    timeZone: 'Asia/Kolkata',
-                    hour12: false,
-                    iso: 'extended',
-                  });
-                  const istTimeFormatted = new Date(istTime).toISOString();
+                  timeZone: 'Asia/Kolkata',
+                  hour12: false,
+                  iso: 'extended',
+                });
+                const istTimeFormatted = new Date(istTime).toISOString();
 
                 if (response?.status === 200) {
-                    const transaction_record_pay_out = {
+                  const transaction_record_pay_out = {
                     // payment_id:payment_object_update.payment_id,
                     paid_status: pay_status,
                     transaction_amount:
-                    new_amount_after_trustopay_commision,
+                      new_amount_after_trustopay_commision,
                     meta_data: {
-                    transaction_timing: istTimeFormatted,
-                    transaction_bank_account:
-                    bank_data_details?.bank_account_number || '',
-                    contract_id: _id,
-                    milestone_id: milestone_id,
-                    project_milestone_title: fetched_milestone_data?.milestone[request_index]?.title || '',
-                    project_name: fetched_contract?.project_name || '',
+                      transaction_timing: istTimeFormatted,
+                      transaction_bank_account:
+                        bank_data_details?.bank_account_number || '',
+                      contract_id: _id,
+                      milestone_id: milestone_id,
+                      project_milestone_title: fetched_milestone_data?.milestone[request_index]?.title || '',
+                      project_name: fetched_contract?.project_name || '',
                     },
-                    };
+                  };
 
                   const updated_milestone = await Milestone.updateOne(
                     { _id: milestone_object_id },
@@ -2021,20 +2157,20 @@ const milestoneUpdateJainish = async (req, res) => {
                   );
 
 
-                    // Check if this is the last milestone
-                    if (request_index === fetched_milestone_data.milestone.length - 1) {
+                  // Check if this is the last milestone
+                  if (request_index === fetched_milestone_data.milestone.length - 1) {
                     // If it is, update the contract to mark it as completed
                     await MilestoneContract.findByIdAndUpdate(
                       _id,
                       {
-                      $set: {
-                        "project_milestone_timeline.payment_released":
-                        pay_status,
-                        project_completed_status: pay_status,
-                      },
+                        $set: {
+                          "project_milestone_timeline.payment_released":
+                            pay_status,
+                          project_completed_status: pay_status,
+                        },
                       }
                     );
-                    }
+                  }
 
 
 
@@ -2102,5 +2238,5 @@ module.exports = {
   updateSellerDeliveredOfMilestone,
   updateMilestoneAchievement,
   getContractWithMilestones,
-  milestoneUpdateJainish,
+  milestoneUpdate,
 };
