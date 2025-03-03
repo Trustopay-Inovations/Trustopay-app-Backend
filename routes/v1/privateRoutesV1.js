@@ -386,8 +386,8 @@ router.get('/chat-list',
 );
 
 router.post('/create-milestone-contract/:sender_id',
-  // verifyAccessToken,
-  // customRole("admin", "personal"),
+  verifyAccessToken,
+  customRole("admin", "personal"),
   milestoneContractCreate
 );
 router.patch(
