@@ -307,6 +307,12 @@ const milestoneContractCreate = async (req, res) => {
       // Find the farthest milestone_due_date
       let project_deadline_in_date_format = new Date(Math.max(...milestones.map(milestone => new Date(milestone.milestone_due_date))));
 
+      const istTime = new Date().toLocaleString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false,
+        iso: 'extended',
+      });
+      const istTimeFormatted = new Date(istTime).toISOString();
       const contract_create_query = {
         trade_type,
         services,
@@ -320,7 +326,7 @@ const milestoneContractCreate = async (req, res) => {
         seller,
         map_data,
         contract_unique_id: random_contract_id,
-        contract_created: new Date()
+        contract_created: istTimeFormatted
       };
       const receiver_data = await Users.findById({ _id: receiver });
       const sender_data = await Users.findById({ _id: sender });

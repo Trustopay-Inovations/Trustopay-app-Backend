@@ -26,10 +26,17 @@ const initializeSocket = (server) => {
       try {
         const [user1Id, user2Id] = roomID.split('-');
 
+        const istTime = new Date().toLocaleString('en-US', {
+          timeZone: 'Asia/Kolkata',
+          hour12: false,
+          iso: 'extended',
+        });
+        const istTimeFormatted = new Date(istTime).toISOString();
+
         // Use findOneAndUpdate with upsert to simplify room creation/update logic
         const room = await Room.findOneAndUpdate(
           { roomID },
-          { $addToSet: { users: userId }, last_updated: new Date() },
+          { $addToSet: { users: userId }, last_updated: istTimeFormatted},
           { upsert: true, new: true }
         );
 
@@ -70,23 +77,29 @@ const initializeSocket = (server) => {
         return;
       }
       try {
+        
         const istTime = new Date().toLocaleString('en-US', {
           timeZone: 'Asia/Kolkata',
           hour12: false,
+          iso: 'extended',
         });
+
+        const istTimeFormatted = new Date(istTime).toISOString();
+        
         const message = new Message({
           sender,
           receiver,
           content,
           roomID,
-          createdAt: new Date(istTime),
+          createdAt: new Date(istTimeFormatted),
         });
         await message.save();
 
         // Update the room's last_updated and last_message fields
+
         await Room.findOneAndUpdate(
           { roomID },
-          { last_updated: new Date(), last_message: content }
+          { last_updated: istTimeFormatted, last_message: content }
         );
 
         io.to(roomID).emit('message', { ...data, timestamp: istTime });
