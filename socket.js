@@ -36,7 +36,7 @@ const initializeSocket = (server) => {
         // Use findOneAndUpdate with upsert to simplify room creation/update logic
         const room = await Room.findOneAndUpdate(
           { roomID },
-          { $addToSet: { users: userId }, last_updated: istTimeFormatted},
+          { $addToSet: { users: [user1Id, user2Id] }, last_updated: istTimeFormatted},
           { upsert: true, new: true }
         );
 
