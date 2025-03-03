@@ -191,23 +191,31 @@ const deleteMilestone = async (req, res) => {
 
 const milestoneContractCreate = async (req, res) => {
   const errors = validationResult(req);
+  const { trade_type, services, project_name, project_description, receiver, milestones } = req.body;
 
-  const {
-    trade_type,
-    services,
-    project_name,
-    project_deadline,
-    project_description,
-    receiver,
-    map_data,
-    milestones
-  } = req.body;
+  if (!trade_type) {
+    return res.status(400).json({ status: 400, success: false, message: "Trade type is required" });
+  }
+
+  if (!services) {
+    return res.status(400).json({ status: 400, success: false, message: "Services are required" });
+  }
+
+  if (!project_name) {
+    return res.status(400).json({ status: 400, success: false, message: "Project name is required" });
+  }
+
+  if (!project_description) {
+    return res.status(400).json({ status: 400, success: false, message: "Project description is required" });
+  }
+
+  if (!receiver) {
+    return res.status(400).json({ status: 400, success: false, message: "Receiver is required" });
+  }
 
   const sender = req.user._id;
   let buyer, seller;
   let send_notify_to_buyer = false;
-  buyer = sender;
-  seller = receiver;
 
 
   if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
@@ -222,7 +230,38 @@ const milestoneContractCreate = async (req, res) => {
     buyer = receiver;
     seller = sender;
     send_notify_to_buyer = true;
-  };
+  }
+  else if(trade_type.toLowerCase() === "buying"){
+    buyer = sender;
+    seller = receiver;
+  }
+  else{
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Invalid trade type",
+    });
+  }
+
+    const receiver_exist = await Users.findById(receiver);
+    const sender_exist = await Users.findById(sender);
+    
+    if (!receiver_exist) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Receiver not found",
+      });
+    }
+    if (!sender_exist) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Sender not found",
+      });
+    }
+
+
 
   if (!errors.isEmpty()) {
     console.log(`missing field `, errors);
@@ -324,12 +363,13 @@ const milestoneContractCreate = async (req, res) => {
         receiver,
         buyer,
         seller,
-        map_data,
         contract_unique_id: random_contract_id,
         contract_created: istTimeFormatted
       };
-      const receiver_data = await Users.findById({ _id: receiver });
-      const sender_data = await Users.findById({ _id: sender });
+
+
+      // const receiver_data = await Users.findById({ _id: receiver });
+      // const sender_data = await Users.findById({ _id: sender });
       // console.log("fcm-token-->",sender_data);
       // console.log(contract_create_query);
 
