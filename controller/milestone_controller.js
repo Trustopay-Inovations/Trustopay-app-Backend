@@ -330,7 +330,7 @@ const milestoneContractCreate = async (req, res) => {
 
       const project_amount = total;
 
-      if (project_amount <= 200 || project_amount >= 9900000) {
+      if (project_amount < 200 || project_amount > 9900000) {
         validationErrors.push("Project amount should be between 200 and 9900000");
       }
 
