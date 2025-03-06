@@ -196,6 +196,7 @@ const milestoneContractCreate = async (req, res) => {
     services,
     project_name,
     project_description,
+    map_data,
     receiver,
     milestones,
   } = req.body;
@@ -409,6 +410,7 @@ const milestoneContractCreate = async (req, res) => {
         project_amount,
         project_deadline: project_deadline_in_date_format,
         project_description,
+        map_data,
         sender,
         receiver,
         buyer,
