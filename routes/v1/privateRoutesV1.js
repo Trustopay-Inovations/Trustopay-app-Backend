@@ -45,7 +45,7 @@ const {
 } = require("../../controller/payment_controller");
 
 const { paymentFromAdminToUserForPayout, fetchContractsFromAdmin, createContractFromAdmin, updateContractFromAdmin, deleteContractFromAdmin} = require('../../controller/admin_controller');
-const { createMilestone, getAllMilestone, milestoneUpdateJainish,updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones, updateMilestoneAchievement } = require("../../controller/milestone_controller");
+const { createMilestone, getAllMilestone, milestoneUpdateJainish,updateMilestone, deleteMilestone, milestoneContractCreate, getMilestoneContractFromParams, getAllMilestoneContractWithRespectToReceiver, updateMilestoneContractWithRespectToUser, updateSellerDeliveredOfMilestone, updateBuyerConfirmDeliveredMilestone, getContractWithMilestones, updateMilestoneAchievement,get_milestone_contracts} = require("../../controller/milestone_controller");
 const { getChatList } = require('../../controller/chatlist_controller'); 
 
 const createProjectContractValidation = [
@@ -355,6 +355,15 @@ router.get('/get-contract-with-milstone/:contract_id',
   customRole("admin", "personal"),
   getContractWithMilestones
 );
+
+router.get(
+  "/get-milestone-contracts",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  get_milestone_contracts
+);
+
+
 router.get(
   "/get-all-milestone-user-receiver/:receiver_id",
   // verifyAccessToken,

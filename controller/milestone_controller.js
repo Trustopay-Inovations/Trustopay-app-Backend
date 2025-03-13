@@ -1603,19 +1603,33 @@ const updateMilestoneAchievement = async (req, res) => {
 };
 
 const getContractWithMilestones = async (req, res) => {
-  // Extract contract ID from request parameters
-
-  const contractId = mongoose.Types.ObjectId.createFromHexString(
-    req.params.contract_id
-  );
   try {
-    // Establish database connection
-    Connection(URL);
+    // Convert string ID to ObjectId (using a try/catch to validate ID format)
+    let contractId;
+    try {
+      contractId = mongoose.Types.ObjectId.createFromHexString(
+        req.params.contract_id
+      );
+    } catch (error) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid contract ID format",
+      });
+    }
 
-    // Fetch milestone contract data and populate milestone_id field
-    let milestone_contract_data = await MilestoneContract.findById(
-      contractId
-    ).populate("milestone_id");
+    // Extract user ID from token
+    const userid = req.user._id;
+
+    // Fetch milestone contract data with a single populate operation
+    let milestone_contract_data = await MilestoneContract.findById(contractId)
+      .populate([
+        { path: 'sender', model: Users, select: 'email phone username' },
+        { path: 'receiver', model: Users, select: 'email phone username' },
+        { path: 'buyer', model: Users, select: 'email phone username' },
+        { path: 'seller', model: Users, select: 'email phone username' },
+        { path: 'milestone_id' }
+      ]);
 
     // Check if milestone contract data exists
     if (!milestone_contract_data) {
@@ -1626,66 +1640,38 @@ const getContractWithMilestones = async (req, res) => {
       });
     }
 
-    // Extract user ID from token
-    const userid = req.user._id;
-
     // Check if the user is authorized to view the contract
     if (
       !milestone_contract_data.buyer.equals(userid) &&
       !milestone_contract_data.seller.equals(userid)
     ) {
-      return res.status(400).json({
-        status: 400,
+      return res.status(403).json({
+        status: 403,
         message: "You are not authorized to view this contract",
       });
     }
 
-    const buyer = await Users.findById(milestone_contract_data.buyer).select(
-      "email phone username"
-    );
+    const buyer = milestone_contract_data.buyer;
+    const seller = milestone_contract_data.seller;
 
-    const seller = await Users.findById(milestone_contract_data.seller).select(
-      "email phone username"
-    );
-
-    // Fetch milestone data associated with the contract
-    const milestone_data = await Milestone.find({
-      contract_id: milestone_contract_data._id,
-    });
-
-    // Check if milestone data exists
-    if (!milestone_data) {
-      return res.status(200).json({
-        status: 200,
-        data: milestone_contract_data, // Still return contract data even if no milestones
-        message:
-          "Milestone contract fetched successfully but no milestones found for this contract.",
-      });
-    }
-
-    if (
-      milestone_contract_data.payments_to_trustopay.length > 0 &&
-      milestone_contract_data.project_milestone_timeline
-        .payment_made_to_trustopay === false
-    ) {
-      await Promise.all(
-        milestone_contract_data.payments_to_trustopay.map(
-          async (paymentReq) => {
-            console.log("payment Id_____", paymentReq.payment_id);
-            if (
-              paymentReq.payment_done_status === false &&
-              paymentReq.payment_id != null
-            ) {
-              const payload = {
-                paymentId: paymentReq.payment_id,
-              };
-
-              const get_auth_token_of_subspace = await getAuthToken();
-
-              const headers = {
-                Authorization: `Bearer ${get_auth_token_of_subspace}`,
-                "Content-Type": "application/json",
-              };
+    // Verify payment status if needed
+    
+    if (milestone_contract_data.project_milestone_timeline.payment_made_to_trustopay === false) {
+      if (milestone_contract_data.payments_to_trustopay.length > 0) {
+        const authToken = await getAuthToken(); // Get auth token once for all payment requests
+        const headers = {
+          Authorization: `Bearer ${authToken}`,
+          "Content-Type": "application/json",
+        };
+        // Filter only payments that need verification
+        const paymentsToVerify = milestone_contract_data.payments_to_trustopay.filter(
+          payment => !payment.payment_done_status && payment.payment_id
+        );
+        // Process payments in parallel
+        if (paymentsToVerify.length > 0) {
+          const paymentVerifications = paymentsToVerify.map(async (paymentReq) => {
+            try {
+              const payload = { paymentId: paymentReq.payment_id };
 
               const checkingPayment = await axios.post(
                 API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
@@ -1697,60 +1683,88 @@ const getContractWithMilestones = async (req, res) => {
                 checkingPayment.status === 200 &&
                 checkingPayment.data.status === "SUCCESS"
               ) {
-                const updated_payment_status =
-                  await MilestoneContract.findOneAndUpdate(
-                    {
-                      _id: contractId,
-                      "payments_to_trustopay.payment_id": paymentReq.payment_id,
-                    },
-                    {
-                      $set: {
-                        "payments_to_trustopay.$.payment_done_status": true,
-                        "project_milestone_timeline.payment_made_to_trustopay": true,
-                      },
-                    }
-                  );
-
-                if (updated_payment_status) {
-                  console.log(
-                    "Payment status updated:",
-                    updated_payment_status
-                  );
-
-                  milestone_contract_data = await MilestoneContract.findById(
-                    contractId
-                  ).populate("milestone_id");
-                } else {
-                  console.log("Payment status not updated");
-                }
-              } else {
-                console.log("Cheaking Payment status not updated");
+                return {
+                  paymentId: paymentReq.payment_id,
+                  verified: true
+                };
               }
+              return { paymentId: paymentReq.payment_id, verified: false };
+            } catch (error) {
+              console.error(`Payment verification error for ${paymentReq.payment_id}:`, error.message);
+              return { paymentId: paymentReq.payment_id, verified: false };
             }
+          });
+
+          const verificationResults = await Promise.all(paymentVerifications);
+          const verifiedPayments = verificationResults.filter(result => result.verified);
+
+          // If any payments were verified, update the database in one operation
+          if (verifiedPayments.length > 0) {
+            const updateOperations = verifiedPayments.map(payment => ({
+              updateOne: {
+                filter: {
+                  _id: contractId,
+                  "payments_to_trustopay.payment_id": payment.paymentId,
+                },
+                update: {
+                  $set: {
+                    "payments_to_trustopay.$.payment_done_status": true,
+                    "project_milestone_timeline.payment_made_to_trustopay": true,
+                  },
+                },
+              }
+            }));
+
+            await MilestoneContract.bulkWrite(updateOperations);
+
+            // Re-fetch the contract data if we updated payments
+            milestone_contract_data = await MilestoneContract.findById(contractId)
+              .populate([
+                { path: 'sender', model: Users, select: 'email phone username' },
+                { path: 'receiver', model: Users, select: 'email phone username' },
+                { path: 'buyer', model: Users, select: 'email phone username' },
+                { path: 'seller', model: Users, select: 'email phone username' },
+                { path: 'milestone_id' }
+              ]);
           }
-        )
-      );
+        }
+      }
     }
 
-    // Merge contract data with milestone data
+    // Extract milestone data
+    const milestone_data = milestone_contract_data.milestone_id?.milestone;
+
+    // Convert to plain object and add buyer/seller for response
     const mergedData = {
       Buyer: buyer,
       Seller: seller,
-      ...milestone_contract_data.toObject(), // Convert to plain object
+      ...milestone_contract_data.toObject(),
     };
 
-    // Return merged data
+    // Return success response
     return res.status(200).json({
       status: 200,
       data: mergedData,
-      message: "Milestone contract fetched successfully",
+      message: milestone_data
+        ? "Milestone contract fetched successfully"
+        : "Milestone contract fetched successfully but no milestones found for this contract",
     });
   } catch (err) {
-    // Handle errors
-    res.status(404).json({
-      status: 404,
+    console.error("Error in getContractWithMilestones:", err);
+
+    // Return appropriate error based on type
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid contract ID format",
+      });
+    }
+    return res.status(500).json({
+      status: 500,
       success: false,
-      error: `${err.message}`,
+      message: "Server error while retrieving contract",
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
   }
 };
@@ -2124,9 +2138,8 @@ const milestoneUpdateJainish = async (req, res) => {
                   bankAccountNumber: bank_data_details.bank_account_number,
                   bankIFSC: bank_data_details.bank_ifsc_number,
                   pan: ADMIN_PAN_ID,
-                  purpose: `Payment from trustopay for milestone ${
-                    request_index + 1
-                  }`,
+                  purpose: `Payment from trustopay for milestone ${request_index + 1
+                    }`,
                   amount: -new_amount_after_trustopay_commision,
                   metadata: {
                     contract_id: _id,
@@ -2280,6 +2293,39 @@ const milestoneUpdateJainish = async (req, res) => {
                 });
               }
             }
+            case "DECLINED": {
+              {
+                // Create a record in admin_payout_approvals collection
+                const istTime = new Date().toLocaleString('en-US', {
+                  timeZone: 'Asia/Kolkata',
+                  hour12: false,
+                });
+                const istTimeFormatted = new Date(istTime).toISOString();
+
+                const adminPayoutRequest = {
+                  milestone_id: milestone_id,
+                  milestone_index: request_index,
+                  created_at: istTimeFormatted,
+                  contract_id: reqContractId,
+                  seller_id: req.user._id,
+                  bank_id: bank_id,
+                  amount: milestone_amount,
+                  status: 'PENDING',
+                };
+
+                // Create new collection if it doesn't exist and insert the document
+                const db = mongoose.connection.db;
+                const collection = db.collection('admin_payout_approvals');
+                await collection.insertOne(adminPayoutRequest);
+
+                return res.status(200).json({
+                  status: 200,
+                  success: true,
+                  message: "You will recive payment within 24 hrs",
+                  data: adminPayoutRequest
+                });
+              }
+            }
           }
         } else {
           console.log("Operation not found.");
@@ -2303,6 +2349,123 @@ const milestoneUpdateJainish = async (req, res) => {
   }
 };
 
+// this codeblock will give the milestone contracts respect to9 query like paginationwise for a single user which is in the token user 
+const get_milestone_contracts = async (req, res) => {
+  try {
+    // Input validation
+    
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(5, Math.max(1, parseInt(req.query.limit) || 5)); // Min 1, max 5
+    const skip = (page - 1) * limit;
+
+    // Validate user exists
+    if (!req.user?._id) {
+      return res.status(401).json({
+        status: 401,
+        success: false,
+        message: "User authentication required"
+      });
+    }
+
+    Connection(URL);
+
+    const user_id = req.user._id;
+    console.log("User ID:", user_id);
+
+    // Get total count for pagination
+    const total_count = await MilestoneContract.countDocuments({
+      $or: [{ buyer: user_id }, { seller: user_id }]
+    });
+
+    const milestone_contracts = await MilestoneContract.find({
+      $or: [{ buyer: user_id}, { seller: user_id }]
+    })
+      .populate([
+      { path: 'buyer', model: Users, select: 'username email phone' }, 
+      { path: 'seller', model: Users, select: 'username email phone' },
+      { path: 'milestone_id' }
+      ])
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(); // Convert to plain JavaScript objects
+
+      console.log(milestone_contracts);
+
+    // If no records exist, return early
+    if (total_count === 0) {
+      return res.status(200).json({
+        status: 200,
+        success: true,
+        data: [],
+        pagination: {
+          total: 0,
+          page,
+          pages: 0,
+          has_more: false
+        },
+        message: "No milestone contracts found"
+      });
+    }
+
+    // Calculate pagination metadata
+    const total_pages = Math.ceil(total_count / limit);
+    const has_more = page < total_pages;
+
+    // Handle case where page number is out of bounds
+    if (page > total_pages) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+      });
+    }
+
+    // Success response
+    return res.status(200).json({
+      status: 200,
+      success: true,
+      data: milestone_contracts,
+      pagination: {
+        total: total_count,
+        page: page,
+        pages: total_pages,
+        has_more
+      },
+      message: "Milestone contracts retrieved successfully"
+    });
+
+  } catch (err) {
+    console.error("Error in get_milestone_contracts:", err);
+
+    // Handle specific database errors
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid ID format in query"
+      });
+    }
+
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Validation error",
+        errors: Object.values(err.errors).map(e => e.message)
+      });
+    }
+
+    // Generic error response
+    return res.status(500).json({
+      status: 500,
+      success: false,
+      message: "Server error while retrieving milestone contracts",
+      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+    });
+  }
+};
+
 module.exports = {
   createMilestone,
   getAllMilestone,
@@ -2317,4 +2480,5 @@ module.exports = {
   updateMilestoneAchievement,
   getContractWithMilestones,
   milestoneUpdateJainish,
+  get_milestone_contracts,
 };

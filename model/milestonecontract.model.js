@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { Users } = require('./user.model');
 
 const contractSchema = new mongoose.Schema({
     contract_unique_id: { type: String, required: true },
@@ -8,10 +9,10 @@ const contractSchema = new mongoose.Schema({
     project_amount: { type: Number },
     project_description: { type: String },
     project_deadline: { type: Date },
-    sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Reference to User model (if applicable)
-    receiver: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Reference to User model (if applicable)
-    buyer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Reference to User model (if applicable)
-    seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // Reference to User model (if applicable)
+    sender: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' }, // Reference to User model (if applicable)
+    receiver: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' }, // Reference to User model (if applicable)
+    buyer: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' }, // Reference to User model (if applicable)
+    seller: { type: mongoose.Schema.Types.ObjectId, ref: 'Users' }, // Reference to User model (if applicable)
     contract_acceptance_status: [
         {
             contract_enum_name: { type: String, enum: ['PENDING', 'ACCEPTED', 'DECLINED'] }, // Use enum for validation
