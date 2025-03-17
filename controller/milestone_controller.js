@@ -8,12 +8,10 @@ const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
 const mongoose = require("mongoose");
-const { RoleContextImpl } = require("twilio/lib/rest/conversations/v1/role");
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
 const ADMIN_PAN_ID = process.env.ADMIN_PAN_ID;
 const {
-  payingCommisionToTrustopay,
   payoutCommisionFromTrustopay,
 } = require("../helpers/commission");
 const { getAuthToken } = require("../controller/auth_controller");
@@ -237,39 +235,9 @@ const milestoneContractCreate = async (req, res) => {
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Receiver is required" });
-  }
+    }
 
   const sender = req.user._id;
-  let buyer, seller;
-  let send_notify_to_buyer = false;
-
-  if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
-    return res.status(400).json({
-      status: 400,
-      success: false,
-      message: "At least one milestone should be provided.",
-    });
-  }
-
-  switch (trade_type.toLowerCase()) {
-    case "selling":
-      buyer = receiver;
-      seller = sender;
-      send_notify_to_buyer = true;
-      break;
-    case "buying":
-      buyer = sender;
-      seller = receiver;
-      send_notify_to_buyer = false;
-      break;
-    default:
-      return res.status(400).json({
-        status: 400,
-        success: false,
-        message: "Invalid trade type",
-      });
-  }
-
   const receiver_exist = await Users.findById(receiver);
   const sender_exist = await Users.findById(sender);
 
@@ -288,6 +256,36 @@ const milestoneContractCreate = async (req, res) => {
     });
   }
 
+  let buyer, seller;
+  let send_notify_to_buyer = false;
+
+  if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
+    return res.status(400).json({
+      status: 400, 
+      success: false,
+      message: "At least one milestone should be provided.",
+    });
+  }
+
+  switch (trade_type.toLowerCase()) {
+    case "selling":
+      buyer = new mongoose.Types.ObjectId(receiver);
+      seller = new mongoose.Types.ObjectId(sender); 
+      send_notify_to_buyer = true;
+      break;
+    case "buying":
+      buyer = new mongoose.Types.ObjectId(sender);
+      seller = new mongoose.Types.ObjectId(receiver);
+      send_notify_to_buyer = false;
+      break;
+    default:
+      return res.status(400).json({
+        status: 400,
+        success: false, 
+        message: "Invalid trade type",
+      });
+  }
+
   if (!errors.isEmpty()) {
     console.log(`missing field `, errors);
     res.status(400).json({
@@ -298,7 +296,7 @@ const milestoneContractCreate = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      const random_contract_id = generateContractId();
+      
 
       let total = 0;
 
@@ -402,6 +400,8 @@ const milestoneContractCreate = async (req, res) => {
         hour12: false,
         iso: "extended",
       });
+
+      const random_contract_id = generateContractId();
       const istTimeFormatted = new Date(istTime).toISOString();
       const contract_create_query = {
         trade_type,
@@ -411,10 +411,10 @@ const milestoneContractCreate = async (req, res) => {
         project_deadline: project_deadline_in_date_format,
         project_description,
         map_data,
-        sender,
-        receiver,
+        sender: new mongoose.Types.ObjectId(sender),
+        receiver: new mongoose.Types.ObjectId(receiver),
         buyer,
-        seller,
+        seller, 
         contract_unique_id: random_contract_id,
         contract_created: istTimeFormatted,
       };
@@ -2349,7 +2349,40 @@ const milestoneUpdateJainish = async (req, res) => {
   }
 };
 
-// this codeblock will give the milestone contracts respect to9 query like paginationwise for a single user which is in the token user 
+
+/**
+ * Retrieves paginated milestone contracts for a authenticated user.
+ * 
+ * @async
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user._id - User ID from authentication token
+ * @param {Object} req.query - Query parameters
+ * @param {number} [req.query.page=1] - Page number for pagination (minimum: 1)
+ * @param {number} [req.query.limit=5] - Number of records per page (minimum: 1, maximum: 5)
+ * @param {Object} res - Express response object
+ * 
+ * @returns {Promise<Object>} Response object containing:
+ *   - status: HTTP status code
+ *   - success: Boolean indicating operation success
+ *   - data: Array of milestone contracts
+ *   - pagination: Object containing pagination metadata
+ *     - total: Total number of records
+ *     - page: Current page number
+ *     - pages: Total number of pages
+ *     - has_more: Boolean indicating if more pages exist
+ *   - message: Status message
+ * 
+ * @throws {401} If user is not authenticated
+ * @throws {400} If page number is invalid or out of bounds
+ * @throws {500} If server encounters an error
+ * 
+ * @description
+ * This endpoint retrieves milestone contracts where the authenticated user is either
+ * the buyer or seller. Results are paginated and include populated user details
+ * for buyers, sellers, senders, and receivers. Contracts are sorted by creation
+ * date in descending order.
+ */
 const get_milestone_contracts = async (req, res) => {
   try {
     // Input validation
@@ -2367,30 +2400,18 @@ const get_milestone_contracts = async (req, res) => {
       });
     }
 
-    Connection(URL);
-
+    
+    // Extract user ID from token
     const user_id = req.user._id;
-    console.log("User ID:", user_id);
-
+    console.log("Getting contracts for User ID:", user_id.toString());
+  
+    // Establish database connection
+    Connection(URL);
+    
     // Get total count for pagination
     const total_count = await MilestoneContract.countDocuments({
       $or: [{ buyer: user_id }, { seller: user_id }]
     });
-
-    const milestone_contracts = await MilestoneContract.find({
-      $or: [{ buyer: user_id}, { seller: user_id }]
-    })
-      .populate([
-      { path: 'buyer', model: Users, select: 'username email phone' }, 
-      { path: 'seller', model: Users, select: 'username email phone' },
-      { path: 'milestone_id' }
-      ])
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(); // Convert to plain JavaScript objects
-
-      console.log(milestone_contracts);
 
     // If no records exist, return early
     if (total_count === 0) {
@@ -2407,6 +2428,24 @@ const get_milestone_contracts = async (req, res) => {
         message: "No milestone contracts found"
       });
     }
+
+    // Fetch milestone contracts with pagination
+    const milestone_contracts = await MilestoneContract.find({
+      $or: [{ buyer: user_id}, { seller: user_id }]
+    })
+      .populate([
+      { path: 'buyer', model: Users, select: 'username email phone' }, 
+      { path: 'seller', model: Users, select: 'username email phone' },
+      { path: 'sender', model: Users, select: 'username email phone' },
+      { path: 'receiver', model: Users, select: 'username email phone' },
+      { path: 'milestone_id' }
+      ])
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(); // Convert to plain JavaScript objects
+
+    
 
     // Calculate pagination metadata
     const total_pages = Math.ceil(total_count / limit);

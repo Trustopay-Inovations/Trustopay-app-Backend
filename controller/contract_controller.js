@@ -499,16 +499,6 @@ const milestoneContractWithAi = async (req, res) => {
   });
 };
 
-
-
-
-// ----------------------------------------------------------------------------------------------------------------------
-
-
-
-
-
-
 // Create a new contract
 const projectContractCreate = async (req, res) => {
   const errors = validationResult(req);

@@ -36,23 +36,23 @@ const contract_schema = new mongoose.Schema(
     },
 
     sender: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "Users",
       default: "",
     },
     receiver: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "Users",
       default: "",
     },
 
     buyer: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "Users",
       default: "",
     },
     seller: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "Users",
       default: "",
     },
