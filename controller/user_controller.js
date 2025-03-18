@@ -171,6 +171,8 @@ const fetchUserData = async (req, res) => {
     });
   }
 };
+
+
 const addBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;

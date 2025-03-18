@@ -4,10 +4,6 @@ const router = express.Router();
 const { body, param } = require("express-validator");
 
 const {
-  createContract,
-  getAllContract,
-  updateContract,
-  deleteContract,
   projectContractCreate,
   getProjectContractFromParams,
   getAllProjectContractWithRespectToUser,
@@ -23,7 +19,6 @@ const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
 const { verifyOtpTwilio } = require("../../controller/auth_controller");
 const {
-  fetchAllUsers,
   fetchUserData,
   fetchOneUser,
   addBankAccount,
@@ -37,7 +32,6 @@ const {
 const {
   sendUPIPaymentRequestOfSubspace,
   sendBankPayoutRequest,
-  webCallBackHook,
   checkUPIPaymentStatus,
   updatePayoutRequestFromUser,
   updateStatusOfPayout,
@@ -58,7 +52,6 @@ const createProjectContractValidation = [
     .withMessage("project_deadline is required"),
   body("receiver").notEmpty().withMessage("receiver is required"),
 ];
-const getAllProjectContractValidation = [];
 const updateProjectContractValidation = [
   body("trade_type").notEmpty().withMessage("trade_type is required"),
   body("services").notEmpty().withMessage("services is required"),
@@ -202,56 +195,12 @@ const updateMilestoneAchivementValidation = [
   .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
 ]
 
-//CRUD API's
-router.post(
-  "/create-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  createContract
-);
-router.get(
-  "/get-all-contracts",
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  getAllContract
-);
-router.patch(
-  "/update-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  updateContract
-);
-router.delete(
-  "/delete-contract",
-  verifyAccessToken,
-  customRole("admin"),
-  deleteContract
-);
-
-// CONTRACT's API's
-
-// generate Contract with AI
-router.post(
-  '/generate-contract-with-ai',
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  generateContractWithOpenSeaAi
-);
-
 // generate Milestone Contract with AI
 router.post(
   '/generate-milestone-contract-with-ai',
   verifyAccessToken,
   customRole("admin", "personal"),
   milestoneContractWithAi
-);
-
-router.post(
-  "/create-project-contract/:id",
-  createProjectContractValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  projectContractCreate
 );
 router.get(
   "/get-all-contract-user/:id",
@@ -272,65 +221,13 @@ router.get(
   customRole("admin", "personal"),
   getProjectContractFromParams
 );
-router.patch(
-  "/update-contract-user/:id",
-  updateProjectContractValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updateProjectContractWithRespectToUser
-);
+
 router.patch(
   "/action-update-contract/:id",
   updateAcceptanceStatusValidation,
   verifyAccessToken,
   customRole("admin", "personal"),
   updateContractAcceptanceStatus
-);
-// router.patch(
-//   "/payment-made-to-trustopay-of-contract/:contract_id",
-//   updatePaymentMadeToTrustopayValidation,
-//   verifyAccessToken,
-//   customRole("admin", "personal")
-// );
-// router.patch(
-//   "/seller-started-working/:contract_id",
-//   updateSellerStartedWorkingValidation,
-//   verifyAccessToken,
-//   customRole("admin", "personal")
-// );
-router.patch(
-  "/seller-delivered-project/:contract_id",
-  updatedSellerDeliveredProjectValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updateSellerDeliveredProject
-);
-router.patch(
-  "/buyer-confirm-delivery/:contract_id",
-  updateBuyerConfirmDeliveryValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updateBuyerConfirmDeliveredProject
-);
-router.patch(
-  "/payout-request-from-user/:contract_id",
-  updatePayoutRequestValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updatePayoutRequestFromUser
-);
-// router.patch(
-//   "/payment-released-from-seller/:contract_id",
-//   updatePaymentReleasedfromSellerValidation,
-//   verifyAccessToken,
-//   customRole("admin", "personal")
-// );
-router.patch(
-  "/update-status-of-payout/:contract_id",
-  updateBuyerConfirmDeliveryValidation,
-  verifyAccessToken,
-  customRole("admin", "personal"),
-  updateStatusOfPayout
 );
 
 /* Milestone API's */
@@ -402,7 +299,8 @@ router.post('/create-milestone-contract/:sender_id',
 router.patch(
   "/update-milestone-contract-user/:contract_id",
   // verifyAccessToken,
-  // customRole("admin", "personal"),
+  // customRole("admin", "personal"),0.  
+   
   updateMilestoneContractWithRespectToUser
 );
 router.patch(
