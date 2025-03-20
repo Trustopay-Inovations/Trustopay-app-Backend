@@ -22,6 +22,15 @@ const validations = {
       body("project_amount").notEmpty().withMessage("project_amount is required"),
       body("project_deadline").notEmpty().withMessage("project_deadline is required"),
       body("receiver").notEmpty().withMessage("receiver is required"),
+    ],
+    accept: [
+      param('id')
+        .notEmpty()
+        .withMessage("id is required in the params")
+        .isMongoId()
+        .withMessage("ID must be a valid MongoDB ObjectId"),
+      body("action_type").notEmpty().withMessage("contract_id is required")
+      .isIn(["DECLINED", "ACCEPTED"]).withMessage("action_type must be one of: DECLINED, ACCEPTED"),
     ]
   },
   milestone: {
@@ -96,14 +105,14 @@ const validations = {
 };
 
 // Contract Routes
-router.post('/generate-milestone-contract-with-ai', verifyAccessToken, customRole("admin", "personal"), contractController.milestoneContractWithAi);
+router.post('/generate-milestone-contract-with-ai', customRole("admin", "personal"),verifyAccessToken, contractController.milestoneContractWithAi);
 router.get("/get-all-contract-user/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToUser);
 router.get("/get-all-contract-user-receiver/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToReceiver);
 router.get("/get-contract-details/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getProjectContractFromParams);
-router.patch("/action-update-contract/:id", validations.contract.update, verifyAccessToken, customRole("admin", "personal"), contractController.updateContractAcceptanceStatus);
+router.patch("/action-update-contract/:id", validations.contract.accept, verifyAccessToken, customRole("admin", "personal"), contractController.updateContractAcceptanceStatus);
 
 // Milestone Routes
-router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts);
+router.get("/get-milestone-contracts", customRole("admin", "personal"),verifyAccessToken, milestoneController.get_milestone_contracts);
 router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneContractCreate);
 router.patch('/update-milestone-jainish/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneUpdateJainish);
 router.get('/get-contract-with-milstone/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.getContractWithMilestones);
