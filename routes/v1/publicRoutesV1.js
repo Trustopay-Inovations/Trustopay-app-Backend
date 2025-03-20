@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { body } = require("express-validator");
 const authController = require("../../controller/auth_controller");
-const formsController = require("../../controller/forms_controller");
+const formsController = require("../../controller/form_controller");
 
 // Validation Schemas
 const validations = {
