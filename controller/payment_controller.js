@@ -9,8 +9,8 @@ const { validationResult, body } = require("express-validator");
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AdminContractPayoutApproval } = require("../model/admin.model");
-const { Connection, Disconnection } = require("../database/connect");
-const { Connect } = require("twilio/lib/twiml/VoiceResponse");
+const { Connection } = require("../database/connect");
+const mongoose = require('mongoose');
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
@@ -24,8 +24,11 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
 const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE=
  process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;  
 
+
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
+
+
 // Function to send UPI payment request
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
   const errors = validationResult(req);
@@ -123,7 +126,7 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
           project_name: project_name,
         },
       };
-      
+
       const [payment_id_store, update_user_transaction] = await Promise.all([
         Contract.findByIdAndUpdate(
           contract_id,
