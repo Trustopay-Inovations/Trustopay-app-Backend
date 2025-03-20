@@ -1,11 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const { body } = require("express-validator");
-const { userSignupFromFastTwoSms, loginWithFastTwoSms, verifyOtpWithFastTwoSms } = require("../../controller/auth_controller");
+const authController = require("../../controller/auth_controller");
+const formsController = require("../../controller/forms_controller");
 
-/**
- * Validation Schemas
- */
+// Validation Schemas
 const validations = {
   signup: [
     body('phone').notEmpty().withMessage('mobile no is required'),
@@ -21,11 +20,13 @@ const validations = {
   ]
 };
 
-/**
- * Auth Routes - Fast Two SMS
- */
-router.post('/signup-with-twilio', validations.signup, userSignupFromFastTwoSms);
-router.post('/login-with-twilio', validations.login, loginWithFastTwoSms);
-router.post('/verify-otp-twilio', validations.verifyOTP, verifyOtpWithFastTwoSms);
+// Auth Routes - Fast Two SMS
+router.post('/signup-with-twilio', validations.signup, authController.userSignupFromFastTwoSms);
+router.post('/login-with-twilio', validations.login, authController.loginWithFastTwoSms);
+router.post('/verify-otp-twilio', validations.verifyOTP, authController.verifyOtpWithFastTwoSms);
+
+// Form Routes
+router.post('/create-form', formsController.createForm);
+router.get('/fetch-form/:service_name', formsController.getForm);
 
 module.exports = router;

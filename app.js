@@ -1,19 +1,14 @@
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
 const helmet = require("helmet");
-const body_parser = require("body-parser");
-const fs = require("fs");
 const cron = require("node-cron");
 const { createServer } = require("http");
 const chatRoutes = require('./routes/chat.js');
 const { Connection } = require("./database/connect");
-const google_application_credential = process.env.GOOGLE_APPLICATION_CREDENTIALS
 const URL = process.env.MONGO_CONN;
 const PORT = process.env.PORT || 8081;
 const {
   createAndFetchAuthTokenOfSubspace,
-  getAuthToken,
 } = require("./controller/auth_controller");
 const initializeSocket = require('./socket');
 

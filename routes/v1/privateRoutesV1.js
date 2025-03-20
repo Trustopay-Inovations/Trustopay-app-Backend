@@ -4,52 +4,15 @@ const { body, param } = require("express-validator");
 const { verifyAccessToken } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
 
-// Import only used controllers
-const {
-  getProjectContractFromParams,
-  getAllProjectContractWithRespectToUser,
-  getAllProjectContractWithRespectToReceiver,
-  updateContractAcceptanceStatus,
-  milestoneContractWithAi,
-} = require("../../controller/contract_controller");
+// Import controllers
+const contractController = require("../../controller/contract_controller");
+const userController = require("../../controller/user_controller");
+const paymentController = require("../../controller/payment_controller");
+const adminController = require('../../controller/admin_controller');
+const milestoneController = require("../../controller/milestone_controller");
+const chatlistController = require('../../controller/chatlist_controller');
 
-const {
-  fetchUserData,
-  fetchOneUser,
-  addBankAccount,
-  fetchBankAccount,
-  sendOtpAadharKyc,
-  verifyOtpAadharKyc,
-  fetchPanDetailsKyc,
-  addFcmToken,
-} = require("../../controller/user_controller");
-
-const {
-  sendUPIPaymentRequestOfSubspace,
-  checkUPIPaymentStatus,
-  sendUPIPaymentRequestIntentOfSubspace,
-} = require("../../controller/payment_controller");
-
-const { 
-  fetchContractsFromAdmin, 
-  createContractFromAdmin, 
-  updateContractFromAdmin, 
-  deleteContractFromAdmin
-} = require('../../controller/admin_controller');
-
-const { 
-  milestoneUpdateJainish,
-  milestoneContractCreate, 
-  getContractWithMilestones, 
-  updateMilestoneAchievement,
-  get_milestone_contracts
-} = require("../../controller/milestone_controller");
-
-const { getChatList } = require('../../controller/chatlist_controller');
-
-/**
- * Validation Schemas
- */
+// Validation Schemas
 const validations = {
   contract: {
     update: [
@@ -64,12 +27,12 @@ const validations = {
   milestone: {
     achievement: [
       param('milestone_id')
-      .notEmpty()
-      .withMessage("milestone id is required in the params")
-      .isMongoId()
-      .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
+        .notEmpty()
+        .withMessage("milestone id is required in the params")
+        .isMongoId()
+        .withMessage("Milestone ID must be a valid MongoDB ObjectId"),
       body("operation").notEmpty().withMessage("Operation should be DELIVERED or CONFIRMED or RELEASE_PAYMENT")
-      .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
+        .isIn(["DELIVERED", "CONFIRMED", "RELEASE_PAYMENT"]).withMessage("Operation must be one of: DELIVERED, CONFIRMED, RELEASE_PAYMENT"),
     ]
   },
   user: {
@@ -79,11 +42,9 @@ const validations = {
         .withMessage("ID is required")
         .isInt()
         .withMessage("ID must be an integer"),
-      param("phone") // Validate the 'phone Number' parameter from the URL
+      param("phone")
         .matches(/^\+\d{10,15}$/)
-        .withMessage(
-          "Phone number must be in international format, e.g., +919123456789"
-        )
+        .withMessage("Phone number must be in international format, e.g., +919123456789")
         .notEmpty()
         .withMessage("Phone number is required"),
     ]
@@ -98,10 +59,10 @@ const validations = {
     ],
     add: [
       param("user_id")
-      .notEmpty()
-      .withMessage("user-id is required")
-      .isMongoId()
-      .withMessage("User ID must be a valid MongoDB ObjectId"),
+        .notEmpty()
+        .withMessage("user-id is required")
+        .isMongoId()
+        .withMessage("User ID must be a valid MongoDB ObjectId"),
       body("bank_account_number").notEmpty().withMessage("Bank Account Number is required"),
       body("bank_ifsc_number").notEmpty().withMessage("Bank IFSC is required"),
     ]
@@ -109,10 +70,10 @@ const validations = {
   token: {
     add: [
       param("user_id")
-      .notEmpty()
-      .withMessage("User id is required")
-      .isMongoId()
-      .withMessage("User ID must be a valid MongoDB ObjectId"),
+        .notEmpty()
+        .withMessage("User id is required")
+        .isMongoId()
+        .withMessage("User ID must be a valid MongoDB ObjectId"),
     ]
   },
   payment: {
@@ -125,60 +86,54 @@ const validations = {
       body("payment_id").notEmpty().withMessage("payment_id is required"),
     ]
   },
+  transactionHistory: [
+    param("user_id")
+      .notEmpty()
+      .withMessage("User id is required")
+      .isMongoId()
+      .withMessage("User ID must be a valid MongoDB ObjectId"),
+  ]
 };
 
-/**
- * Contract Routes
- */
-router.post('/generate-milestone-contract-with-ai', verifyAccessToken, customRole("admin", "personal"), milestoneContractWithAi);
-router.get("/get-all-contract-user/:id", verifyAccessToken, customRole("admin", "personal"), getAllProjectContractWithRespectToUser);
-router.get("/get-all-contract-user-receiver/:id", verifyAccessToken, customRole("admin", "personal"), getAllProjectContractWithRespectToReceiver);
-router.get("/get-contract-details/:id", verifyAccessToken, customRole("admin", "personal"), getProjectContractFromParams);
-router.patch("/action-update-contract/:id", validations.contract.update, verifyAccessToken, customRole("admin", "personal"), updateContractAcceptanceStatus);
+// Contract Routes
+router.post('/generate-milestone-contract-with-ai', verifyAccessToken, customRole("admin", "personal"), contractController.milestoneContractWithAi);
+router.get("/get-all-contract-user/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToUser);
+router.get("/get-all-contract-user-receiver/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToReceiver);
+router.get("/get-contract-details/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getProjectContractFromParams);
+router.patch("/action-update-contract/:id", validations.contract.update, verifyAccessToken, customRole("admin", "personal"), contractController.updateContractAcceptanceStatus);
 
-/**
- * Milestone Routes
- */
-router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), get_milestone_contracts);
-router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneContractCreate);
-router.patch('/update-milestone-jainish/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneUpdateJainish);
-router.get('/get-contract-with-milstone/:contract_id', verifyAccessToken, customRole("admin", "personal"), getContractWithMilestones);
-router.patch("/update-milestone-achievement/:milestone_id", validations.milestone.achievement, verifyAccessToken, customRole("admin", "personal"), updateMilestoneAchievement);
+// Milestone Routes
+router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts);
+router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneContractCreate);
+router.patch('/update-milestone-jainish/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneUpdateJainish);
+router.get('/get-contract-with-milstone/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.getContractWithMilestones);
+router.patch("/update-milestone-achievement/:milestone_id", validations.milestone.achievement, verifyAccessToken, customRole("admin", "personal"), milestoneController.updateMilestoneAchievement);
 
-/**
- * User Routes
- */
-router.get("/fetch-one-user/:phone", validations.user.fetch, verifyAccessToken, customRole("admin", "personal"), fetchOneUser);
-router.get("/get-user-data/:id", verifyAccessToken, customRole("admin", "personal"), fetchUserData);
-router.get("/fetch-bank-account/:user_id", validations.bank.fetch, verifyAccessToken, customRole("admin", "personal"), fetchBankAccount);
-router.patch("/add-bank-account/:user_id", validations.bank.add, verifyAccessToken, customRole("admin", "personal"), addBankAccount);
-router.patch("/add-fcm-token/:user_id", validations.token.add, verifyAccessToken, customRole("admin", "personal"), addFcmToken);
+// User Routes
+router.get("/fetch-one-user/:phone", validations.user.fetch, verifyAccessToken, customRole("admin", "personal"), userController.fetchOneUser);
+router.get("/get-user-data/:id", verifyAccessToken, customRole("admin", "personal"), userController.fetchUserData);
+router.get("/fetch-bank-account/:user_id", validations.bank.fetch, verifyAccessToken, customRole("admin", "personal"), userController.fetchBankAccount);
+router.patch("/add-bank-account/:user_id", validations.bank.add, verifyAccessToken, customRole("admin", "personal"), userController.addBankAccount);
+router.patch("/add-fcm-token/:user_id", validations.token.add, verifyAccessToken, customRole("admin", "personal"), userController.addFcmToken);
 
-/**
- * Payment Routes
- */
-router.post("/upi-payment-request/:contract_id", verifyAccessToken, customRole("admin", "personal"), sendUPIPaymentRequestOfSubspace);
-router.post("/upi-payment-request-intent/:contract_id", verifyAccessToken, customRole("admin", "personal"), sendUPIPaymentRequestIntentOfSubspace);
-router.patch("/check-payment-status/:contract_id", validations.payment.status, verifyAccessToken, customRole("admin", "personal"), checkUPIPaymentStatus);
+// Payment Routes
+router.post("/upi-payment-request/:contract_id", verifyAccessToken, customRole("admin", "personal"), paymentController.sendUPIPaymentRequestOfSubspace);
+router.post("/upi-payment-request-intent/:contract_id", verifyAccessToken, customRole("admin", "personal"), paymentController.sendUPIPaymentRequestIntentOfSubspace);
+router.patch("/check-payment-status/:contract_id", validations.payment.status, verifyAccessToken, customRole("admin", "personal"), paymentController.checkUPIPaymentStatus);
 
-/**
- * KYC Routes
- */
-router.get('/send-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), sendOtpAadharKyc);
-router.get('/verify-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), verifyOtpAadharKyc);
-router.get('/fetch-pan-card-details/:user_id', verifyAccessToken, customRole('admin', 'personal'), fetchPanDetailsKyc);
+// KYC Routes
+router.get('/send-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.sendOtpAadharKyc);
+router.get('/verify-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.verifyOtpAadharKyc);
+router.get('/fetch-pan-card-details/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.fetchPanDetailsKyc);
 
-/**
- * Admin Routes
- */
-router.get('/contract-fetch-from-admin-level', verifyAccessToken, customRole("admin"), fetchContractsFromAdmin);
-router.post('/contract-create-from-admin-level', verifyAccessToken, customRole("admin"), createContractFromAdmin);
-router.patch('/contract-update-from-admin-level', verifyAccessToken, customRole("admin"), updateContractFromAdmin);
-router.delete('/contract-delete-from-admin-level', verifyAccessToken, customRole("admin"), deleteContractFromAdmin);
+// Admin Routes
+router.get('/contract-fetch-from-admin-level', verifyAccessToken, customRole("admin"), adminController.fetchContractsFromAdmin);
+router.post('/contract-create-from-admin-level', verifyAccessToken, customRole("admin"), adminController.createContractFromAdmin);
+router.patch('/contract-update-from-admin-level', verifyAccessToken, customRole("admin"), adminController.updateContractFromAdmin);
+router.delete('/contract-delete-from-admin-level', verifyAccessToken, customRole("admin"), adminController.deleteContractFromAdmin);
+router.get("/get-transaction-history-data/:user_id", validations.transactionHistory, verifyAccessToken, customRole("admin", "personal"), userController.fetchUserTransactionRecordHistory);
 
-/**
- * Chat Routes
- */
-router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), getChatList);
+// Chat Routes
+router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), chatlistController.getChatList);
 
 module.exports = router;
