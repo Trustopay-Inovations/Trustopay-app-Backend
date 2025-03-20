@@ -28,27 +28,56 @@ const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 // Function to send UPI payment request
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
-const errors = validationResult(req);
-const contract_id = req.params.contract_id;
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
 
+  // Validate contract_id
+  if (!contract_id || !mongoose.Types.ObjectId.isValid(contract_id)) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Invalid contract ID format",
+    });
+  }
 
-const { phone, email, pan, purpose, metadata } = req.body;
+  const { phone, email, pan, purpose, metadata } = req.body;
+  metadata.contract_id = contract_id;
 
-metadata.contract_id = contract_id;
-if (!errors.isEmpty()) {
-  res.status(400).json({
-    status: 400,
-    message: "Something went wrong!",
-    error: errors,
-  });
-} else {
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  }
+
   let payment_object_update = {};
 
   try {
     Connection(URL);
-    const { project_amount, buyer, project_name } = await Contract.findById({
-      _id: contract_id,
-    });
+    
+    // Use lean() for better performance when you only need the data
+    const contract = await Contract.findById(contract_id).lean();
+    
+    if (!contract) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Contract not found",
+      });
+    }
+
+    const { project_amount, buyer, project_name } = contract;
+
+    // Validate buyer exists
+    if (!buyer || !mongoose.Types.ObjectId.isValid(buyer)) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid buyer ID in contract",
+      });
+    }
+
     const new_amount_after_trustopay_commision =
       payingCommisionToTrustopay(project_amount);
     console.log("amt after commision", new_amount_after_trustopay_commision);
@@ -73,14 +102,9 @@ if (!errors.isEmpty()) {
       payload,
       { headers }
     );
-    // if(response.response.status === 400){
-    //     return res.status(400).json({
-    //         status:400,
-    //         message:response.data.message
-    //     })
-    // }
-    console.log(response?.data);
+
     console.log("Payment request sent successfully:", response?.data);
+
     const istTime = new Date().toLocaleString('en-US', {
       timeZone: 'Asia/Kolkata',
       hour12: false
@@ -99,29 +123,36 @@ if (!errors.isEmpty()) {
           project_name: project_name,
         },
       };
-      // console.log(transaction_record_pay_in);
-
-      const payment_id_store = await Contract.findByIdAndUpdate(
-        { _id: contract_id },
-        { $push: { payments_to_trustopay: payment_object_update } },
-        { new: true }
-      );
-
-      const update_user_transaction = await Users.findByIdAndUpdate(
-        { _id: buyer },
-        {
-          $push: {
-            "transactions_record.pay_in_transaction_record":
-              transaction_record_pay_in,
+      
+      const [payment_id_store, update_user_transaction] = await Promise.all([
+        Contract.findByIdAndUpdate(
+          contract_id,
+          { $push: { payments_to_trustopay: payment_object_update } },
+          { new: true }
+        ),
+        Users.findByIdAndUpdate(
+          buyer,
+          {
+            $push: {
+              "transactions_record.pay_in_transaction_record": transaction_record_pay_in,
+            },
           },
-        },
-        { new: true }
-      );
-      // console.log("",payment_id_store);
+          { new: true }
+        )
+      ]);
+
+      if (!update_user_transaction) {
+        return res.status(404).json({
+          status: 404,
+          success: false,
+          message: "Buyer not found",
+        });
+      }
+
       return res.status(200).json({
         status: 200,
         success: true,
-        message: `UPI-Payment request Intently send successfully`,
+        message: `UPI-Payment request Intently sent successfully`,
         data: response.data,
       });
     }
@@ -199,7 +230,6 @@ if (!errors.isEmpty()) {
       });
     }
   }
-}
 };
 const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
