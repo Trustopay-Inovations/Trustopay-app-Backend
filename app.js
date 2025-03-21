@@ -19,13 +19,9 @@ app.use(helmet());
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
-const publicRoutesV2 = require("./routes/v2/publicRoutesV2");
-const privateRoutesV2 = require("./routes/v2/privateRoutesV2");
 
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
-app.use("/api/public/v2", publicRoutesV2);
-app.use("/api/private/v2", privateRoutesV2);
 app.use('/chat', chatRoutes);
 
 createAndFetchAuthTokenOfSubspace();
