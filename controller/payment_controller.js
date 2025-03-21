@@ -21,27 +21,28 @@ const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
-const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE=
- process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;  
+const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
+  process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 // Function to send UPI payment request
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
-const errors = validationResult(req);
-const contract_id = req.params.contract_id;
+  const errors = validationResult(req);
+  const contract_id = req.params.contract_id;
 
 
-const { phone, email, pan, purpose, metadata } = req.body;
+  const { phone, email, pan, purpose, metadata } = req.body;
 
-metadata.contract_id = contract_id;
-if (!errors.isEmpty()) {
-  res.status(400).json({
-    status: 400,
-    message: "Something went wrong!",
-    error: errors,
-  });
-} else {
+  metadata.contract_id = contract_id;
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Something went wrong!",
+      error: errors,
+    });
+  }
+
   let payment_object_update = {};
 
   try {
@@ -61,25 +62,20 @@ if (!errors.isEmpty()) {
       amount: new_amount_after_trustopay_commision,
       metadata,
     };
+    
     const get_auth_token_of_subspace = await getAuthToken();
     // console.log(payload);
     const headers = {
       Authorization: `Bearer ${get_auth_token_of_subspace}`,
       "Content-Type": "application/json",
-    };
+    };  
 
     const response = await axios.post(
       API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE,
       payload,
       { headers }
     );
-    // if(response.response.status === 400){
-    //     return res.status(400).json({
-    //         status:400,
-    //         message:response.data.message
-    //     })
-    // }
-    console.log(response?.data);
+
     console.log("Payment request sent successfully:", response?.data);
     const istTime = new Date().toLocaleString('en-US', {
       timeZone: 'Asia/Kolkata',
@@ -99,7 +95,6 @@ if (!errors.isEmpty()) {
           project_name: project_name,
         },
       };
-      // console.log(transaction_record_pay_in);
 
       const payment_id_store = await Contract.findByIdAndUpdate(
         { _id: contract_id },
@@ -199,7 +194,7 @@ if (!errors.isEmpty()) {
       });
     }
   }
-}
+
 };
 const sendUPIPaymentRequestOfSubspace = async (req, res) => {
   const errors = validationResult(req);
