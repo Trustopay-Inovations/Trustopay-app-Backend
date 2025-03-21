@@ -1,15 +1,14 @@
-const { Connection, Disconnection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
+const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
+const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
+const Connection = require("../database/connect");
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto');
 const CryptoJS = require('crypto-js');
 const bcrypt = require("bcrypt")
-const saltRounds = 10
 const Mongoose = require('mongoose');
-const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
-const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
-const { Users } = require("../model/user.model");
-// const {Users} = require('../model/utility.model');
+const Users = require("../model/user.model");
+const saltRounds = 10
 
 // Replace these with your own secret key and initialization vector (IV)
 const key = crypto.randomBytes(32);  // 256-bit key
@@ -102,43 +101,6 @@ const verifyAccessToken = async (req, res, next) => {
 
 };
 
-const signEmailToken = (email, secret) => {
-  return new Promise((resolve, reject) => {
-    try {
-      let payload = {
-        email
-      }
-      jwt.sign(payload, secret, (err, token) => {
-        if (!err) {
-          resolve(token)
-        }
-        else {
-          console.log(err.message)
-          resolve()
-        }
-      })
-    }
-    catch (error) {
-      console.log(error.message)
-      resolve()
-    }
-  })
-};
-
-const verifyEmailToken = (token, secret) => {
-  return new Promise(async (resolve, reject) => {
-    try {
-      console.log('hereeeeeeeeeeeeeeee');
-      const verify_bool = await jwt.verify(token, secret);
-      console.log('verify_bool->', verify_bool);
-      resolve(true)
-
-    } catch (err) {
-      resolve(false)
-    }
-  });
-};
-
 function getSubstringAccessTokenBefore(searchStr, delimiter) {
   // Find the index of the delimiter
   const index = searchStr.indexOf(delimiter);
@@ -172,8 +134,6 @@ function decryptWithCryptoJs(ciphertext, passphrase) {
   // console.log("decrypt in cryptjs-->",bytes_extracted);
   return bytes.toString(CryptoJS.enc.Utf8);
 };
-
-
 
 const verifyUser = async (...roles) => {
   return (req, res, next) => {

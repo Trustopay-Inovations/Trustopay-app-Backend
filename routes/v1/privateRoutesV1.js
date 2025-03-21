@@ -11,6 +11,7 @@ const paymentController = require("../../controller/payment_controller");
 const adminController = require('../../controller/admin_controller');
 const milestoneController = require("../../controller/milestone_controller");
 const chatlistController = require('../../controller/chatlist_controller');
+const callback = require('../../controller/callback_controller');
 
 // Validation Schemas
 const validations = {
@@ -143,5 +144,12 @@ router.get("/get-transaction-history-data/:user_id", validations.transactionHist
 
 // Chat Routes
 router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), chatlistController.getChatList);
+
+// Callbacks
+
+router.post('/callback-notify', verifyAccessToken, callback.notifyCallback);
+router.post('/callback-validate', verifyAccessToken, callback.validateCallback);
+
+
 
 module.exports = router;
