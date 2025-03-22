@@ -1268,10 +1268,9 @@ const get_milestone_contracts = async (req, res) => {
 };
 
 const getContractsBetweenUsers = async (req, res) => {
-
   if (!req.user?._id) {
     return res.status(401).json({
-      status: 401,
+      status: 401, 
       success: false,
       message: "User authentication required"
     });
@@ -1282,50 +1281,91 @@ const getContractsBetweenUsers = async (req, res) => {
   if (!other_user_id) {
     return res.status(400).json({
       status: 400,
-      success: false,
+      success: false, 
       message: "Other user ID is required"
     });
   }
+
+  // Extract pagination params with defaults
+  const page = Math.max(1, parseInt(req.query.page) || 1);
+  const limit = 10; // Fixed limit of 10 contracts per page
+  const skip = (page - 1) * limit;
 
   // Extract user ID from token
   const user_id = req.user._id;
   console.log("Fetching contracts between User ID:", user_id.toString(), "and Other User ID:", other_user_id);
 
   try {
-    // Establish database connection
+    // Establish database connection  
     Connection(URL);
 
-    // Fetch all contracts between the two users
+    // Get total count for pagination
+    const total_count = await MilestoneContract.countDocuments({
+      $or: [
+        { buyer: user_id, seller: other_user_id },
+        { buyer: other_user_id, seller: user_id }
+      ]
+    });
+
+    // Calculate pagination metadata
+    const total_pages = Math.ceil(total_count / limit);
+    const has_more = page < total_pages;
+
+    // Handle case where page number is out of bounds
+    if (total_count > 0 && page > total_pages) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+      });
+    }
+
+    // Fetch paginated contracts between the two users
     const contracts = await MilestoneContract.find({
       $or: [
         { buyer: user_id, seller: other_user_id },
         { buyer: other_user_id, seller: user_id }
       ]
     })
-      .populate([
-        { path: 'buyer', model: Users, select: 'username email phone' },
-        { path: 'seller', model: Users, select: 'username email phone' },
-        { path: 'sender', model: Users, select: 'username email phone' },
-        { path: 'receiver', model: Users, select: 'username email phone' },
-        { path: 'milestone_id' }
-      ])
-      .sort('-createdAt')
-      .lean(); // Convert to plain JavaScript objects
+    .populate([
+      { path: 'buyer', model: Users, select: 'username email phone' },
+      { path: 'seller', model: Users, select: 'username email phone' },
+      { path: 'sender', model: Users, select: 'username email phone' },
+      { path: 'receiver', model: Users, select: 'username email phone' },
+      { path: 'milestone_id' }
+    ])
+    .sort('-createdAt')
+    .skip(skip)
+    .limit(limit)
+    .lean();
 
     // Check if contracts exist
     if (!contracts || contracts.length === 0) {
-      return res.status(404).json({
-        status: 404,
-        success: false,
+      return res.status(200).json({
+        status: 200,
+        success: true,
+        data: [],
+        pagination: {
+          total: 0,
+          page,
+          pages: 0,
+          has_more: false
+        },
         message: "No contracts found between the users"
       });
     }
 
-    // Success response
+    // Success response with pagination
     return res.status(200).json({
       status: 200,
       success: true,
       data: contracts,
+      pagination: {
+        total: total_count,
+        page: page,
+        pages: total_pages,
+        has_more
+      },
       message: "Contracts fetched successfully"
     });
 
