@@ -117,6 +117,7 @@ router.get("/get-milestone-contracts", customRole("admin", "personal"),verifyAcc
 router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneContractCreate);
 router.patch('/update-milestone-jainish/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneUpdate);
 router.get('/get-contract-with-milstone/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.getContractWithMilestones);
+router.post("/get-contract-between-two-users",verifyAccessToken,customRole("admin", "personal"),milestoneController.getContractsBetweenUsers);
 
 // User Routes
 router.get("/fetch-one-user/:phone", validations.user.fetch, verifyAccessToken, customRole("admin", "personal"), userController.fetchOneUser);

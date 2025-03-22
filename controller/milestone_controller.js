@@ -74,7 +74,7 @@ const milestoneContractCreate = async (req, res) => {
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Receiver is required" });
-    }
+  }
 
   const sender = req.user._id;
   const receiver_exist = await Users.findById(receiver);
@@ -100,7 +100,7 @@ const milestoneContractCreate = async (req, res) => {
 
   if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
     return res.status(400).json({
-      status: 400, 
+      status: 400,
       success: false,
       message: "At least one milestone should be provided.",
     });
@@ -109,7 +109,7 @@ const milestoneContractCreate = async (req, res) => {
   switch (trade_type.toLowerCase()) {
     case "selling":
       buyer = new mongoose.Types.ObjectId(receiver);
-      seller = new mongoose.Types.ObjectId(sender); 
+      seller = new mongoose.Types.ObjectId(sender);
       send_notify_to_buyer = true;
       break;
     case "buying":
@@ -120,7 +120,7 @@ const milestoneContractCreate = async (req, res) => {
     default:
       return res.status(400).json({
         status: 400,
-        success: false, 
+        success: false,
         message: "Invalid trade type",
       });
   }
@@ -135,7 +135,7 @@ const milestoneContractCreate = async (req, res) => {
   } else {
     try {
       Connection(URL);
-      
+
 
       let total = 0;
 
@@ -253,7 +253,7 @@ const milestoneContractCreate = async (req, res) => {
         sender: new mongoose.Types.ObjectId(sender),
         receiver: new mongoose.Types.ObjectId(receiver),
         buyer,
-        seller, 
+        seller,
         contract_unique_id: random_contract_id,
         contract_created: istTimeFormatted,
       };
@@ -418,7 +418,7 @@ const getContractWithMilestones = async (req, res) => {
     const seller = milestone_contract_data.seller;
 
     // Verify payment status if needed
-    
+
     if (milestone_contract_data.project_milestone_timeline.payment_made_to_trustopay === false) {
       if (milestone_contract_data.payments_to_trustopay.length > 0) {
         const authToken = await getAuthToken(); // Get auth token once for all payment requests
@@ -1148,7 +1148,7 @@ const milestoneUpdate = async (req, res) => {
 const get_milestone_contracts = async (req, res) => {
   try {
     // Input validation
-    
+
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(5, Math.max(1, parseInt(req.query.limit) || 5)); // Min 1, max 5
     const skip = (page - 1) * limit;
@@ -1162,14 +1162,14 @@ const get_milestone_contracts = async (req, res) => {
       });
     }
 
-    
+
     // Extract user ID from token
     const user_id = req.user._id;
     console.log("Getting contracts for User ID:", user_id.toString());
-  
+
     // Establish database connection
     Connection(URL);
-    
+
     // Get total count for pagination
     const total_count = await MilestoneContract.countDocuments({
       $or: [{ buyer: user_id }, { seller: user_id }]
@@ -1193,21 +1193,21 @@ const get_milestone_contracts = async (req, res) => {
 
     // Fetch milestone contracts with pagination
     const milestone_contracts = await MilestoneContract.find({
-      $or: [{ buyer: user_id}, { seller: user_id }]
+      $or: [{ buyer: user_id }, { seller: user_id }]
     })
       .populate([
-      { path: 'buyer', model: Users, select: 'username email phone' }, 
-      { path: 'seller', model: Users, select: 'username email phone' },
-      { path: 'sender', model: Users, select: 'username email phone' },
-      { path: 'receiver', model: Users, select: 'username email phone' },
-      { path: 'milestone_id' }
+        { path: 'buyer', model: Users, select: 'username email phone' },
+        { path: 'seller', model: Users, select: 'username email phone' },
+        { path: 'sender', model: Users, select: 'username email phone' },
+        { path: 'receiver', model: Users, select: 'username email phone' },
+        { path: 'milestone_id' }
       ])
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(); // Convert to plain JavaScript objects
 
-    
+
 
     // Calculate pagination metadata
     const total_pages = Math.ceil(total_count / limit);
@@ -1267,9 +1267,94 @@ const get_milestone_contracts = async (req, res) => {
   }
 };
 
+const getContractsBetweenUsers = async (req, res) => {
+
+  if (!req.user?._id) {
+    return res.status(401).json({
+      status: 401,
+      success: false,
+      message: "User authentication required"
+    });
+  }
+
+  // Validate other user ID
+  const other_user_id = req.body.other_user_id;
+  if (!other_user_id) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Other user ID is required"
+    });
+  }
+
+  // Extract user ID from token
+  const user_id = req.user._id;
+  console.log("Fetching contracts between User ID:", user_id.toString(), "and Other User ID:", other_user_id);
+
+  try {
+    // Establish database connection
+    Connection(URL);
+
+    // Fetch all contracts between the two users
+    const contracts = await MilestoneContract.find({
+      $or: [
+        { buyer: user_id, seller: other_user_id },
+        { buyer: other_user_id, seller: user_id }
+      ]
+    })
+      .populate([
+        { path: 'buyer', model: Users, select: 'username email phone' },
+        { path: 'seller', model: Users, select: 'username email phone' },
+        { path: 'sender', model: Users, select: 'username email phone' },
+        { path: 'receiver', model: Users, select: 'username email phone' },
+        { path: 'milestone_id' }
+      ])
+      .sort('-createdAt')
+      .lean(); // Convert to plain JavaScript objects
+
+    // Check if contracts exist
+    if (!contracts || contracts.length === 0) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "No contracts found between the users"
+      });
+    }
+
+    // Success response
+    return res.status(200).json({
+      status: 200,
+      success: true,
+      data: contracts,
+      message: "Contracts fetched successfully"
+    });
+
+  } catch (err) {
+    console.error("Error in getContractsBetweenUsers:", err);
+
+    // Handle specific database errors
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid ID format"
+      });
+    }
+
+    // Generic error response
+    return res.status(500).json({
+      status: 500,
+      success: false,
+      message: "Server error while retrieving contracts",
+      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+    });
+  }
+};
+
 module.exports = {
   milestoneContractCreate,
   getContractWithMilestones,
   milestoneUpdate,
   get_milestone_contracts,
+  getContractsBetweenUsers
 };
