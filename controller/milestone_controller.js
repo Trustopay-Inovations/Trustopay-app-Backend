@@ -1146,26 +1146,23 @@ const milestoneUpdate = async (req, res) => {
  * date in descending order.
  */
 const get_milestone_contracts = async (req, res) => {
+  // Validate user exists
+  if (!req.user?._id) {
+    return res.status(401).json({
+      status: 401,
+      success: false,
+      message: "User authentication required"
+    });
+  }
+  // Extract user ID from token
+  const user_id = req.user._id;
+  console.log("Getting contracts for User ID:", user_id.toString());
   try {
     // Input validation
 
     const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(5, Math.max(1, parseInt(req.query.limit) || 5)); // Min 1, max 5
+    const limit = 10; // Fixed limit of 10 contracts per page
     const skip = (page - 1) * limit;
-
-    // Validate user exists
-    if (!req.user?._id) {
-      return res.status(401).json({
-        status: 401,
-        success: false,
-        message: "User authentication required"
-      });
-    }
-
-
-    // Extract user ID from token
-    const user_id = req.user._id;
-    console.log("Getting contracts for User ID:", user_id.toString());
 
     // Establish database connection
     Connection(URL);
@@ -1193,21 +1190,35 @@ const get_milestone_contracts = async (req, res) => {
 
     // Fetch milestone contracts with pagination
     const milestone_contracts = await MilestoneContract.find({
-      $or: [{ buyer: user_id }, { seller: user_id }]
+      $and: [
+      {
+        $or: [
+        { buyer: user_id },
+        { seller: user_id }
+        ]
+      },
+      {
+        // Ensure buyer and seller are not both equal to user_id
+        $not: {
+        $and: [
+          { buyer: user_id },
+          { seller: user_id }
+        ]
+        }
+      }
+      ]
     })
-      .populate([
-        { path: 'buyer', model: Users, select: 'username email phone' },
-        { path: 'seller', model: Users, select: 'username email phone' },
-        { path: 'sender', model: Users, select: 'username email phone' },
-        { path: 'receiver', model: Users, select: 'username email phone' },
-        { path: 'milestone_id' }
-      ])
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(); // Convert to plain JavaScript objects
-
-
+    .populate([
+      { path: 'buyer', model: Users, select: 'username email phone' },
+      { path: 'seller', model: Users, select: 'username email phone' },
+      { path: 'sender', model: Users, select: 'username email phone' },
+      { path: 'receiver', model: Users, select: 'username email phone' },
+      { path: 'milestone_id' }
+    ])
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .lean(); // Convert to plain JavaScript objects
 
     // Calculate pagination metadata
     const total_pages = Math.ceil(total_count / limit);
@@ -1270,7 +1281,7 @@ const get_milestone_contracts = async (req, res) => {
 const getContractsBetweenUsers = async (req, res) => {
   if (!req.user?._id) {
     return res.status(401).json({
-      status: 401, 
+      status: 401,
       success: false,
       message: "User authentication required"
     });
@@ -1281,21 +1292,22 @@ const getContractsBetweenUsers = async (req, res) => {
   if (!other_user_id) {
     return res.status(400).json({
       status: 400,
-      success: false, 
+      success: false,
       message: "Other user ID is required"
     });
   }
-
-  // Extract pagination params with defaults
-  const page = Math.max(1, parseInt(req.query.page) || 1);
-  const limit = 10; // Fixed limit of 10 contracts per page
-  const skip = (page - 1) * limit;
 
   // Extract user ID from token
   const user_id = req.user._id;
   console.log("Fetching contracts between User ID:", user_id.toString(), "and Other User ID:", other_user_id);
 
   try {
+
+    // Extract pagination params with defaults
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 10; // Fixed limit of 10 contracts per page
+    const skip = (page - 1) * limit;
+
     // Establish database connection  
     Connection(URL);
 
@@ -1327,17 +1339,17 @@ const getContractsBetweenUsers = async (req, res) => {
         { buyer: other_user_id, seller: user_id }
       ]
     })
-    .populate([
-      { path: 'buyer', model: Users, select: 'username email phone' },
-      { path: 'seller', model: Users, select: 'username email phone' },
-      { path: 'sender', model: Users, select: 'username email phone' },
-      { path: 'receiver', model: Users, select: 'username email phone' },
-      { path: 'milestone_id' }
-    ])
-    .sort('-createdAt')
-    .skip(skip)
-    .limit(limit)
-    .lean();
+      .populate([
+        { path: 'buyer', model: Users, select: 'username email phone' },
+        { path: 'seller', model: Users, select: 'username email phone' },
+        { path: 'sender', model: Users, select: 'username email phone' },
+        { path: 'receiver', model: Users, select: 'username email phone' },
+        { path: 'milestone_id' }
+      ])
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     // Check if contracts exist
     if (!contracts || contracts.length === 0) {
