@@ -10,8 +10,8 @@ const NotifyData = require('../model/notify.model.js');
 const notifyCallback = async (req, res) => {
     if (!req.user?._id) {
         return res.status(401).json({
-            result: "no", // "pass/fail/reject"
-            message: "Unauthorized"
+            result: "no",
+            message: "User authentication failed. Please provide valid credentials."
         });
     }
     // Extract user ID from token
@@ -20,8 +20,8 @@ const notifyCallback = async (req, res) => {
 
     if (user_id.toString() !== NEOCRED) {
         return res.status(401).json({
-            result: "no", // "pass/fail/reject"
-            message: "Unauthorized"
+            result: "no",
+            message: "Access denied. Invalid client credentials."
         });
     }
 
@@ -35,13 +35,13 @@ const notifyCallback = async (req, res) => {
 
         return res.status(200).json({
             result: "ok",
-            message: "Validation data saved successfully"
+            message: "Notification data processed successfully"
         });
     } catch (error) {
         console.error("Error saving validation data:", error);
         return res.status(500).json({
             result: "no",
-            message: "Internal server error"
+            message: "Server error occurred while processing notification data"
         });
     }
 };
@@ -51,8 +51,8 @@ const notifyCallback = async (req, res) => {
 const validateCallback = async (req, res) => {
     if (!req.user?._id) {
         return res.status(401).json({
-            decision: "fail", // "pass/fail/reject"
-            message: "Unauthorized"
+            decision: "reject",
+            message: "User authentication failed. Please provide valid credentials."
         });
     }
     // Extract user ID from token
@@ -61,8 +61,8 @@ const validateCallback = async (req, res) => {
 
     if (user_id.toString() !== NEOCRED) {
         return res.status(401).json({
-            decision: "fail", // "pass/fail/reject"
-            message: "Unauthorized"
+            decision: "reject",
+            message: "Access denied. Invalid client credentials."
         });
     }
 
@@ -76,13 +76,13 @@ const validateCallback = async (req, res) => {
 
         return res.status(200).json({
             decision: "pass",
-            message: "Validation data saved successfully"
+            message: "Validation data processed successfully"
         });
     } catch (error) {
         console.error("Error saving validation data:", error);
         return res.status(500).json({
             decision: "fail",
-            message: "Internal server error"
+            message: "Server error occurred while processing validation data"
         });
     }
 };
