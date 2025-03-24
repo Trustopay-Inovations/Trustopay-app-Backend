@@ -1215,7 +1215,7 @@ const get_milestone_contracts = async (req, res) => {
       { path: 'receiver', model: Users, select: 'username email phone' },
       { path: 'milestone_id' }
     ])
-    .sort({ createdAt: -1 })
+    .sort('-contract_created')
     .skip(skip)
     .limit(limit)
     .lean(); // Convert to plain JavaScript objects
@@ -1346,7 +1346,7 @@ const getContractsBetweenUsers = async (req, res) => {
         { path: 'receiver', model: Users, select: 'username email phone' },
         { path: 'milestone_id' }
       ])
-      .sort('-createdAt')
+      .sort('-contract_created')
       .skip(skip)
       .limit(limit)
       .lean();
