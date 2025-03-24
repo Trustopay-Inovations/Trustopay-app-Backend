@@ -893,7 +893,7 @@ const milestoneUpdate = async (req, res) => {
               const pay_status = true;
 
               try {
-                const { _id, contract_unique_id, project_name } =
+                const { _id, contract_unique_id, project_name, seller } =
                   fetched_contract;
                 const payload = {
                   phone,
@@ -1010,6 +1010,14 @@ const milestoneUpdate = async (req, res) => {
                     },
                     { new: true }
                   );
+
+                  //update total earned 
+                  await Users.findOneAndUpdate(seller._id, {
+                    $inc: {
+                      "financial_data.total_earned": milestone_amount,
+                      "financial_data.receivable": -milestone_amount
+                    }
+                  });
 
                   // Check if this is the last milestone
                   if (
@@ -1191,34 +1199,34 @@ const get_milestone_contracts = async (req, res) => {
     // Fetch milestone contracts with pagination
     const milestone_contracts = await MilestoneContract.find({
       $and: [
-      {
-        $or: [
-        { buyer: user_id },
-        { seller: user_id }
-        ]
-      },
-      {
-        // Ensure buyer and seller are not both equal to user_id
-        $not: {
-        $and: [
-          { buyer: user_id },
-          { seller: user_id }
-        ]
+        {
+          $or: [
+            { buyer: user_id },
+            { seller: user_id }
+          ]
+        },
+        {
+          // Ensure buyer and seller are not both equal to user_id
+          $not: {
+            $and: [
+              { buyer: user_id },
+              { seller: user_id }
+            ]
+          }
         }
-      }
       ]
     })
-    .populate([
-      { path: 'buyer', model: Users, select: 'username email phone' },
-      { path: 'seller', model: Users, select: 'username email phone' },
-      { path: 'sender', model: Users, select: 'username email phone' },
-      { path: 'receiver', model: Users, select: 'username email phone' },
-      { path: 'milestone_id' }
-    ])
-    .sort('-contract_created')
-    .skip(skip)
-    .limit(limit)
-    .lean(); // Convert to plain JavaScript objects
+      .populate([
+        { path: 'buyer', model: Users, select: 'username email phone' },
+        { path: 'seller', model: Users, select: 'username email phone' },
+        { path: 'sender', model: Users, select: 'username email phone' },
+        { path: 'receiver', model: Users, select: 'username email phone' },
+        { path: 'milestone_id' }
+      ])
+      .sort('-contract_created')
+      .skip(skip)
+      .limit(limit)
+      .lean(); // Convert to plain JavaScript objects
 
     // Calculate pagination metadata
     const total_pages = Math.ceil(total_count / limit);

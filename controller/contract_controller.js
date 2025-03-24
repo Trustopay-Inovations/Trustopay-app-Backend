@@ -144,10 +144,10 @@ const processAiResponse = (aiResponse) => {
   const totalMilestoneAmount = parsedResponse.milestones.reduce((sum, milestone) => sum + milestone.milestone_amount, 0);
   if (totalMilestoneAmount !== parsedResponse.project_budget) {
 
-    if(totalMilestoneAmount <= 9900000 && totalMilestoneAmount >= 200){
-      
+    if (totalMilestoneAmount <= 9900000 && totalMilestoneAmount >= 200) {
+
       parsedResponse.project_budget = totalMilestoneAmount;
-      console.log("milestone ammount is not matching up but it is in range of 200 to 9900000------>",totalMilestoneAmount);
+      console.log("milestone ammount is not matching up but it is in range of 200 to 9900000------>", totalMilestoneAmount);
       return parsedResponse;
     }
 
@@ -406,7 +406,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
       );
 
       console.log("update-contract", updatedContract);
-      const { sender, receiver, seller, buyer, project_name, _id } = updatedContract;
+      const { sender, receiver, seller, buyer, project_name, project_amount, _id } = updatedContract;
 
       const sender_data = await Users.findById({ _id: sender });
       const receiver_data = await Users.findById({ _id: receiver });
@@ -437,7 +437,19 @@ const updateContractAcceptanceStatus = async (req, res) => {
             //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
             // ]);
 
-            senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`
+            //update payable
+            await Users.findByIdAndUpdate(
+              buyer._id,
+              { $inc: { "financial_data.payable": project_amount } }
+            );
+
+            //update receivable
+            await Users.findByIdAndUpdate(
+              seller._id,
+              { $inc: { "financial_data.receivable": project_amount } }
+            );
+
+            senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`;
             const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name, senderMessage, firebase_data);
             console.log("in return from firebase -->", response_from_firebase);
 

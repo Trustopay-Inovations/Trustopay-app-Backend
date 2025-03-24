@@ -21,8 +21,8 @@ const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
-const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE=
- process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;  
+const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
+  process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
 
 const { extractUserIdAfterToken } = require("../middleware/config");
@@ -58,10 +58,10 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
 
   try {
     Connection(URL);
-    
+
     // Use lean() for better performance when you only need the data
     const contract = await Contract.findById(contract_id).lean();
-    
+
     if (!contract) {
       return res.status(404).json({
         status: 404,
@@ -489,6 +489,12 @@ const checkUPIPaymentStatus = async (req, res) => {
                 "transactions_record.pay_in_transaction_record.$.paid_status":
                   pay_status,
               },
+            },
+            {
+              $inc: {
+                "financial_data.total_spent": milestone_amount,
+                "financial_data.payable": -milestone_amount
+              }
             }
           );
 
@@ -516,6 +522,8 @@ const checkUPIPaymentStatus = async (req, res) => {
               );
             }
           }
+
+
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -799,7 +807,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
   // console.log(new_amount_after_trustopay_commision);
   const user_id_from_token = extractUserIdAfterToken(req, res);
   console.log(user_id_from_token);
-  
+
   if (user_id_from_token === user_id) {
     if (!errors.isEmpty()) {
       res.status(400).json({
@@ -814,7 +822,7 @@ const updatePayoutRequestFromUser = async (req, res) => {
         const fetch_contract_details = await Contract.findById({
           _id: contract_id,
         });
-        console.log("fetched contract details-->",fetch_contract_details);
+        console.log("fetched contract details-->", fetch_contract_details);
         if (fetch_contract_details) {
           const {
             contract_unique_id,
@@ -853,9 +861,9 @@ const updatePayoutRequestFromUser = async (req, res) => {
                   "first complete the buyer confirm delivery task , no payment is processing for now :(",
               });
             } else if (buyer_confirms_delivery && !payment_released) {
-              
+
               const update_payout_request = await Contract.findOneAndUpdate(
-                {  _id:contract_id },
+                { _id: contract_id },
                 { $set: { payout_request: true } },
                 { new: true }
               );
@@ -880,8 +888,8 @@ const updatePayoutRequestFromUser = async (req, res) => {
                     const fetch_user_data = await Users.findById({
                       _id: user_id,
                     });
-                    console.log("fetched user data-->",fetch_user_data);
-                    
+                    console.log("fetched user data-->", fetch_user_data);
+
                     if (fetch_user_data) {
                       // console.log(user_data);
                       const {
