@@ -430,6 +430,7 @@ const checkUPIPaymentStatus = async (req, res) => {
         buyer,
         sender,
         receiver,
+        project_amount
       } = await Contract.findById({
         _id: contract_id,
       });
@@ -492,8 +493,8 @@ const checkUPIPaymentStatus = async (req, res) => {
             },
             {
               $inc: {
-                "financial_data.total_spent": milestone_amount,
-                "financial_data.payable": -milestone_amount
+                "financial_data.total_spent": project_amount,
+                "financial_data.payable": -project_amount
               }
             }
           );
