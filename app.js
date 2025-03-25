@@ -2,7 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const cron = require("node-cron");
-const { createServer } = require("http");
+const https = require("https"); // Import the https module
+const fs = require("fs"); // Import the fs module to read SSL files
 const chatRoutes = require('./routes/chat.js');
 const { Connection } = require("./database/connect");
 const URL = process.env.MONGO_CONN;
@@ -30,9 +31,17 @@ cron.schedule("0 */12 * * *", async () => {
 });
 
 Connection(URL);
-const server = createServer(app);
+
+// SSL options
+const options = {
+  key: fs.readFileSync('/etc/letsencrypt/live/testapp.trustopay.com/privkey.pem'),
+  cert: fs.readFileSync('/etc/letsencrypt/live/testapp.trustopay.com/fullchain.pem')
+};
+
+// Create an HTTPS server
+const server = https.createServer(options, app);
 initializeSocket(server);
 
 server.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`HTTPS Server is running on port ${PORT}`);
 });
