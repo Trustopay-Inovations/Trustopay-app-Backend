@@ -16,11 +16,13 @@ const key = crypto.randomBytes(32);  // 256-bit key
 const iv = crypto.randomBytes(16); // 128-bit IV
 
 
-const signToken = (role) => {
+const signToken = (role,id,email) => {
   return new Promise((resolve, reject) => {
     try {
       let payload = {
         role: role,
+        user_id: id,
+        email: email,
       }
 
       const options = {
@@ -64,28 +66,18 @@ const verifyAccessToken = async (req, res, next) => {
     try {
       const bearerToken = authHeader.split(' ')
       const token = bearerToken[1];
-
       const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-      // console.log("decypted_access_token->",decypted_access_token);
-      
-
       const delimiter = "_@!_";
-      const result = getSubstringAccessTokenBefore(decypted_access_token, delimiter);
-      // console.log("result in verifyAccessToken",result);
+
+      req.dec_token = getSubstringAccessTokenBefore(decypted_access_token, delimiter);
 
       const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
-      // console.log("result_id in verifyAccessToken",result_id);
-
-      const decoded = jwt.verify(result, ACCESS_SECRET_KEY)
-      // console.log('decoded->', decoded);
 
       Connection(URL);
+      
       req.user = await Users.findById(result_id).select("-password");
 
-      // console.log("req.user in verifyAccessToken",req.user);
-      
       return next();
-
 
     } catch (err) {
       //return res.status(401).send("Invalid Token");
@@ -172,8 +164,6 @@ function decryptWithCryptoJs(ciphertext, passphrase) {
   // console.log("decrypt in cryptjs-->",bytes_extracted);
   return bytes.toString(CryptoJS.enc.Utf8);
 };
-
-
 
 const verifyUser = async (...roles) => {
   return (req, res, next) => {

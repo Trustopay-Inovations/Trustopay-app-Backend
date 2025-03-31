@@ -278,9 +278,35 @@ const userSignupFromFastTwoSms = async (req, res) => {
 
 };
 
+/**
+ * Handles user login authentication using FastTwoSms OTP service
+ * @async
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.phone - User's phone number (with or without country code)
+ * @param {Object} res - Express response object
+ * @returns {Promise<Object>} Response object containing:
+ *   - status: HTTP status code
+ *   - success: Boolean indicating if operation was successful
+ *   - message: Description of the operation result
+ * @throws {Error} If validation fails, user not found, OTP sending fails, or other errors occur
+ * @description
+ * This function:
+ * 1. Validates the incoming request
+ * 2. Checks if user is a test user (predefined list)
+ * 3. Formats phone number by removing country code if present
+ * 4. Verifies user exists in database
+ * 5. Generates OTP (predefined for test users, random for others)
+ * 6. Sends OTP via FastTwoSms API (except for test users)
+ * 7. Updates user record with new OTP and expiration
+ * 8. Returns appropriate success/error response
+ */
 const loginWithFastTwoSms = async (req, res) => {
+  console.log("login with phone_no->", req.body.phone);
+  
   const errors = validationResult(req);
-  // const email = req.body.email;
+
+  // Test users configuration
   const test_users = [
     { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
     { email: "jainishgupta84@trustopay.com", phone: "+918000071238", otp: "989898" },
@@ -288,158 +314,119 @@ const loginWithFastTwoSms = async (req, res) => {
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
     { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },
     { email: "yc@trustopay.com", phone: "+919879879879", otp: "989898" }
-    // Add more test users as needed
   ];
-  const test_user_phone = test_users.find(user => user.phone === req.body.phone);
 
-  const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
-  // console.log(` phone-${phone_no}`);
-
-  // const phone_no = req.body.phone;
-
-  let phone_no_for_fast_two_sms = phone_no;
-
-  if (phone_no_for_fast_two_sms.startsWith('+91')) {
-    phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(3); // Remove the first three characters (+91)
-  } else if (phone_no_for_fast_two_sms.startsWith('91')) {
-    phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(2); // Remove the first two characters (91)
-  }
+  // Validate request
   if (!errors.isEmpty()) {
-    res.status(400).json({
+    return res.status(400).json({
       status: 400,
       message: "Something went wrong!",
       error: errors,
     });
-  } else {
-    try {
-      Connection(URL);
-      const user_detail = await Users.findOne({
-        phone: phone_no,
-      });
-      // console.log(`phone-->`,phone_no,user_detail);
-      if (!user_detail) {
-        console.log("User not found");
-        return res.status(404).json({
-          status: 404,
-          success: false,
-          message: "user not found! please do signup first :)",
-        });
-      }
+  }
 
-      // let otp = (await generateOTP(6)).toString();
-      // console.log("otp before->", otp);
+  try {
+    // Handle phone number formatting
+    const test_user_phone = test_users.find(user => user.phone === req.body.phone);
+    const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
+    let phone_no_for_fast_two_sms = phone_no.replace(/^\+91|^91/, '');
 
-      // Check if the user is a test user
-      const test_user_otp = test_users.find(user => user.phone === phone_no);
-      let otp;
-      const current_date = new Date();
+    // Connect to database and find user
+    await Connection(URL);
+    const user_detail = await Users.findOne({ phone: phone_no });
 
-      if (test_user_otp) {
-        otp = test_user_otp.otp; // Use the predefined OTP for the test user
-        const update_result = await Users.findOneAndUpdate(
-          { phone: phone_no },
-          {
-            $set: {
-              // access_token,
-              otp,
-              otp_expiration: new Date(current_date.getTime()),
-            },
-          },
-          { new: true, upsert: true, setDefaultsOnInsert: true }
-        ).exec();
-        // console.log(update_result);
-        if (!update_result) {
-          console.log("User not updated !");
-          return res.status(400).json({
-            status: 400,
-            success: false,
-            message: "User not updated!",
-          });
-        }
-        return res.status(200).json({
-          status: 200,
-          success: true,
-          message: `OTP Sent Successfully:)`,
-        });
-      } else {
-        otp = (await generateOTP(6)).toString(); // Generate a random OTP for other users
-      }
-
-
-      try {
-        const fast_two_dlt_sms_request_body = {
-          route: FAST_TWO_SMS_DLT_SMS_ROUTE,
-          sender_id: FAST_TWO_SMS_DLT_SMS_SENDER_ID,
-          message: FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE,
-          variables_values: otp,
-          schedule_time: 0,
-          flash: 0,
-          numbers: phone_no_for_fast_two_sms
-        };
-        // Make the POST request with axios
-        const response = await axios.post(FAST_TWO_SMS_POST_API_URL, fast_two_dlt_sms_request_body, {
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": FAST_TWO_SMS_DLT_SMS_API_KEY
-          },
-        });
-
-        // Log the response from the API
-        console.log('Response Data:', response.data);
-        if (response.data.return === true) {
-          const update_result = await Users.findOneAndUpdate(
-            { phone: phone_no },
-            {
-              $set: {
-                // access_token,
-                otp,
-                otp_expiration: new Date(current_date.getTime()),
-              },
-            },
-            { new: true, upsert: true, setDefaultsOnInsert: true }
-          ).exec();
-          // console.log(update_result);
-          if (!update_result) {
-            console.log("User not updated !");
-            return res.status(400).json({
-              status: 400,
-              success: false,
-              message: "User not updated!",
-            });
-          }
-          return res.status(200).json({
-            status: 200,
-            success: true,
-            message: `OTP Sent Successfully:)`,
-          });
-        } else {
-          return res.status(403).json({
-            status: 400,
-            success: false,
-            message: `OTP not sended due to ${response.data.errors[0].message}:(`,
-          });
-        }
-
-      } catch (error) {
-        // Log any errors that occur during the request
-        console.error('Error making POST request:', error);
-        return res.status(400).json({
-          status: 400,
-          success: false,
-          message: `${error.message}`,
-        });
-      }
-
-    } catch (error) {
-      console.log("catch");
-      res.status(400).json({
-        status: 400,
-        message: `Something went wrong==> ${error}`,
-        error: error,
+    if (!user_detail) {
+      console.log("User not found");
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "User not found! Please signup first :)",
       });
     }
+
+    // Handle OTP generation
+    const current_date = new Date();
+    const test_user_otp = test_users.find(user => user.phone === phone_no);
+    const otp = test_user_otp ? test_user_otp.otp : await generateOTP(6).toString();
+
+    // For test users, update directly without SMS
+    if (test_user_otp) {
+      const update_result = await updateUserOtp(phone_no, otp, current_date);
+      return handleUpdateResult(update_result, res);
+    }
+
+    // Send OTP via SMS for non-test users
+    const sms_response = await sendOtpViaSms(phone_no_for_fast_two_sms, otp);
+    
+    if (sms_response.data.return === true) {
+      const update_result = await updateUserOtp(phone_no, otp, current_date);
+      return handleUpdateResult(update_result, res);
+    }
+
+    return res.status(403).json({
+      status: 400,
+      success: false,
+      message: `OTP not sent: ${sms_response.data.errors[0].message}`,
+    });
+
+  } catch (error) {
+    console.error("Error in loginWithFastTwoSms:", error);
+    return res.status(400).json({
+      status: 400,
+      message: `Something went wrong: ${error.message}`,
+      error,
+    });
   }
 };
+
+// Helper functions
+async function updateUserOtp(phone, otp, date) {
+  return Users.findOneAndUpdate(
+    { phone },
+    {
+      $set: {
+        otp,
+        otp_expiration: date,
+      },
+    },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  ).exec();
+}
+
+async function sendOtpViaSms(phone, otp) {
+  const sms_request = {
+    route: FAST_TWO_SMS_DLT_SMS_ROUTE,
+    sender_id: FAST_TWO_SMS_DLT_SMS_SENDER_ID,
+    message: FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE,
+    variables_values: otp,
+    schedule_time: 0,
+    flash: 0,
+    numbers: phone
+  };
+
+  return axios.post(FAST_TWO_SMS_POST_API_URL, sms_request, {
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": FAST_TWO_SMS_DLT_SMS_API_KEY
+    }
+  });
+}
+
+function handleUpdateResult(update_result, res) {
+  if (!update_result) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "User not updated!",
+    });
+  }
+
+  return res.status(200).json({
+    status: 200,
+    success: true,
+    message: "OTP Sent Successfully :)",
+  });
+}
 const verifyOtpWithFastTwoSms = async (req, res) => {
 
   const errors = validationResult(req);
@@ -505,11 +492,9 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
         });
       };
 
-      let access_token_from_sign_token = await signToken(user_data.role);
-      console.log("access_token->", access_token_from_sign_token);
+      const access_token_from_sign_token = await signToken(user_data.role, user_data.id, user_data.email);
+
       const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
-
-
       let access_token_with_user_id = access_token_from_sign_token + "_@!_" + user_data_update._id;
       const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id, DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
 

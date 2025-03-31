@@ -106,15 +106,15 @@ const validations = {
 };
 
 // Contract Routes
-router.post('/generate-milestone-contract-with-ai', customRole("admin", "personal"),verifyAccessToken, contractController.milestoneContractWithAi);
+router.post('/generate-milestone-contract-with-ai', verifyAccessToken,customRole("admin", "personal"), contractController.milestoneContractWithAi);
 router.get("/get-all-contract-user/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToUser);
 router.get("/get-all-contract-user-receiver/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToReceiver);
 router.get("/get-contract-details/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getProjectContractFromParams);
 router.patch("/action-update-contract/:id", validations.contract.accept, verifyAccessToken, customRole("admin", "personal"), contractController.updateContractAcceptanceStatus);
 
 // Milestone Routes
-router.get("/get-milestone-contracts", customRole("admin", "personal"),verifyAccessToken, milestoneController.get_milestone_contracts);
-router.get("/get-milestone-contracts-user", customRole("admin", "personal"),verifyAccessToken, milestoneController.get_milestone_contracts_users);
+router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts);
+router.get("/get-milestone-contracts-user", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts_users);
 router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneContractCreate);
 router.patch('/update-milestone-jainish/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneUpdate);
 router.get('/get-contract-with-milstone/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.getContractWithMilestones);

@@ -1341,7 +1341,7 @@ const get_milestone_contracts_users = async (req, res) => {
           console.log("Getting contracts for User ID:", user_id.toString(), "as receiver");
           break;
           default: // 'all' or any other value
-          console.log("Getting all contracts for User ID:", user_id.toString());
+          console.log("Getting contracts for User ID:", user_id.toString(), "as all");
           query = {
             $and: [
             {

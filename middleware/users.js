@@ -1,45 +1,27 @@
 const jwt = require('jsonwebtoken')
-const CryptoJS = require('crypto-js');
-const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 
-function decryptWithCryptoJs(ciphertext, passphrase) {
-    // console.log("ciphtertext and passphrase-->",ciphertext,passphrase);
-    
-    let bytes = CryptoJS.AES.decrypt(ciphertext, passphrase);
-    // let bytes_extracted=bytes.toString(CryptoJS.enc.Utf8)
-    // console.log("decrypt in cryptjs-->",bytes_extracted);
-    
-    return bytes.toString(CryptoJS.enc.Utf8);
-  }
-function getSubstringBefore(searchStr, delimiter) {
-    // Find the index of the delimiter
-    const index = searchStr.indexOf(delimiter);
-    
-    // Check if the delimiter is found in the string
-    if (index === -1) {
-      return null; // Delimiter not found
-    }
-    
-    // Return the substring before the delimiter
-    return searchStr.substring(0, index);
-  }
+/**
+ * Middleware function to check if user has required role(s)
+ * @param {...string} roles - Array of allowed roles
+ * @returns {Function} Express middleware function
+ * @throws {401} If token is missing or empty
+ * @throws {403} If user's role is not included in allowed roles
+ * @description This middleware verifies the JWT token and checks if the user's role matches any of the allowed roles.
+ * If the token is missing/empty or role verification fails, it returns appropriate error responses.
+ * Otherwise, it allows the request to proceed to the next middleware/route handler.
+ */
  function customRole(...roles) {
     return (req, res, next) => {
-        // console.log(roles)
-        const authHeader = req.headers['authorization']
-
-        const bearerToken = authHeader.split(' ')
-
-        const token = bearerToken[1]
-        // console.log("token in custom role function",token);
-      
-        const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-        const delimiter = "_@!_";
-        const result_token = getSubstringBefore(decypted_access_token, delimiter);
- 
+      const result_token = req.dec_token;
+      if (!result_token || result_token.trim() === '') {
+        return res.status(401).json({
+          status: 401,
+          success: false,
+          message: 'Token is missing or empty'
+        });
+      }
         const decoded = jwt.verify(result_token, process.env.ACCESS_SECRET_KEY)
         console.log('decoded->', decoded)
-
         if (!roles.includes(decoded.role)) {
             return res.status(403).json({
                 status: 403,
@@ -50,7 +32,7 @@ function getSubstringBefore(searchStr, delimiter) {
         next()
     }
 }
+
 module.exports = {
-    
     customRole,
 }
