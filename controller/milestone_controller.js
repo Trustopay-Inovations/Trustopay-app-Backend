@@ -1357,6 +1357,19 @@ const get_milestone_contracts_users = async (req, res) => {
       });
     }
 
+    // Calculate pagination metadata
+    const total_pages = Math.ceil(total_count / limit);
+    const has_more = page < total_pages;
+
+    // Handle case where page number is out of bounds
+    if (page > total_pages) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+      });
+    }
+
     // Update milestone contracts query
     const milestone_contracts = await MilestoneContract.find(query)
       .populate([
@@ -1371,18 +1384,7 @@ const get_milestone_contracts_users = async (req, res) => {
       .limit(limit)
       .lean(); // Convert to plain JavaScript objects
 
-    // Calculate pagination metadata
-    const total_pages = Math.ceil(total_count / limit);
-    const has_more = page < total_pages;
-
-    // Handle case where page number is out of bounds
-    if (page > total_pages) {
-      return res.status(400).json({
-        status: 400,
-        success: false,
-        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
-      });
-    }
+    
 
     // Success response
     return res.status(200).json({
