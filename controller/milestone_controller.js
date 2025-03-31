@@ -1317,30 +1317,33 @@ const get_milestone_contracts_users = async (req, res) => {
   }
   // Extract user ID from token
   const user_id = req.user._id;
-  console.log("Getting contracts for User ID:", user_id.toString());
+  
   try {
     // Input validation
-
+    
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 10; // Fixed limit of 10 contracts per page
     const skip = (page - 1) * limit;
     const user_type = req.query.user_type || "all"; 
-
+    
     // Establish database connection
     Connection(URL);
-
+    
     // Build query based on user_type
     let query = {};
     switch (user_type.toLowerCase()) {
       case 'sender':
+        console.log("Getting contracts for User ID:", user_id.toString(), "as sender");
         query = { sender: user_id };
         break;
-      case 'receiver':
-        query = { receiver: user_id };
-        break;
-      default: // 'all' or any other value
-        query = {
-          $and: [
+        case 'receiver':
+          query = { receiver: user_id };
+          console.log("Getting contracts for User ID:", user_id.toString(), "as receiver");
+          break;
+          default: // 'all' or any other value
+          console.log("Getting all contracts for User ID:", user_id.toString());
+          query = {
+            $and: [
             {
               $or: [
                 { buyer: user_id },
