@@ -1285,6 +1285,149 @@ const get_milestone_contracts = async (req, res) => {
     });
   }
 };
+const get_milestone_contracts_users = async (req, res) => {
+  // Validate user exists
+  if (!req.user?._id) {
+    return res.status(401).json({
+      status: 401,
+      success: false,
+      message: "User authentication required"
+    });
+  }
+  // Extract user ID from token
+  const user_id = req.user._id;
+  console.log("Getting contracts for User ID:", user_id.toString());
+  try {
+    // Input validation
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 10; // Fixed limit of 10 contracts per page
+    const skip = (page - 1) * limit;
+    const user_type = req.query.user_type || "all"; 
+
+    // Establish database connection
+    Connection(URL);
+
+    // Build query based on user_type
+    let query = {};
+    switch (user_type.toLowerCase()) {
+      case 'sender':
+        query = { sender: user_id };
+        break;
+      case 'receiver':
+        query = { receiver: user_id };
+        break;
+      default: // 'all' or any other value
+        query = {
+          $and: [
+            {
+              $or: [
+                { buyer: user_id },
+                { seller: user_id }
+              ]
+            },
+            {
+              $not: {
+                $and: [
+                  { buyer: user_id },
+                  { seller: user_id }
+                ]
+              }
+            }
+          ]
+        };
+    }
+
+    // Update total count query
+    const total_count = await MilestoneContract.countDocuments(query);
+
+    // If no records exist, return early
+    if (total_count === 0) {
+      return res.status(200).json({
+        status: 200,
+        success: true,
+        data: [],
+        pagination: {
+          total: 0,
+          page,
+          pages: 0,
+          has_more: false
+        },
+        message: "No milestone contracts found"
+      });
+    }
+
+    // Update milestone contracts query
+    const milestone_contracts = await MilestoneContract.find(query)
+      .populate([
+        { path: 'buyer', model: Users, select: 'username email phone' },
+        { path: 'seller', model: Users, select: 'username email phone' },
+        { path: 'sender', model: Users, select: 'username email phone' },
+        { path: 'receiver', model: Users, select: 'username email phone' },
+        { path: 'milestone_id' }
+      ])
+      .sort('-contract_created')
+      .skip(skip)
+      .limit(limit)
+      .lean(); // Convert to plain JavaScript objects
+
+    // Calculate pagination metadata
+    const total_pages = Math.ceil(total_count / limit);
+    const has_more = page < total_pages;
+
+    // Handle case where page number is out of bounds
+    if (page > total_pages) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+      });
+    }
+
+    // Success response
+    return res.status(200).json({
+      status: 200,
+      success: true,
+      data: milestone_contracts,
+      pagination: {
+        total: total_count,
+        page: page,
+        pages: total_pages,
+        has_more
+      },
+      message: "Milestone contracts retrieved successfully"
+    });
+
+  } catch (err) {
+    console.error("Error in get_milestone_contracts:", err);
+
+    // Handle specific database errors
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid ID format in query"
+      });
+    }
+
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Validation error",
+        errors: Object.values(err.errors).map(e => e.message)
+      });
+    }
+
+    // Generic error response
+    return res.status(500).json({
+      status: 500,
+      success: false,
+      message: "Server error while retrieving milestone contracts",
+      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+    });
+  }
+};
 
 const getContractsBetweenUsers = async (req, res) => {
   if (!req.user?._id) {
@@ -1416,5 +1559,6 @@ module.exports = {
   getContractWithMilestones,
   milestoneUpdate,
   get_milestone_contracts,
-  getContractsBetweenUsers
+  getContractsBetweenUsers,
+  get_milestone_contracts_users
 };
