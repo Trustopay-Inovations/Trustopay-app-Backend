@@ -535,6 +535,7 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
 
 
 const createAndFetchAuthTokenOfSubspace = async (req, res) => {
+  console.log("Creating and fetching auth token for Subspace...");
   try {
     const response = await axios.post(API_URL_FOR_CREATE_AUTH_OF_SUBSPACE, {
       clientId: SUBSPACE_CLIENT_ID,
