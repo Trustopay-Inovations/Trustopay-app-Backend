@@ -1285,6 +1285,27 @@ const get_milestone_contracts = async (req, res) => {
     });
   }
 };
+
+/**
+ * Retrieves milestone contracts for a specific user with pagination support.
+ * @async
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user._id - User ID from authentication token
+ * @param {Object} req.query - Query parameters
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {string} [req.query.user_type='all'] - Filter by user type ('sender', 'receiver', or 'all')
+ * @param {Object} res - Express response object
+ * @returns {Promise<Object>} Response object containing:
+ *   - status: HTTP status code
+ *   - success: Boolean indicating operation success
+ *   - data: Array of milestone contracts
+ *   - pagination: Object containing pagination details (total, page, pages, has_more)
+ *   - message: Status message
+ * @throws {401} If user is not authenticated
+ * @throws {400} If page number is invalid or out of bounds
+ * @throws {500} If server encounters an error
+ */
 const get_milestone_contracts_users = async (req, res) => {
   // Validate user exists
   if (!req.user?._id) {
@@ -1358,7 +1379,7 @@ const get_milestone_contracts_users = async (req, res) => {
     }
 
     // Calculate pagination metadata
-    const total_pages = Math.ceil(total_count / limit);
+    const total_pages = Math.ceil(total_count / limit); 
     const has_more = page < total_pages;
 
     // Handle case where page number is out of bounds
@@ -1431,6 +1452,35 @@ const get_milestone_contracts_users = async (req, res) => {
   }
 };
 
+/**
+ * Retrieves paginated contracts between two specified users.
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object from token
+ * @param {string} req.user._id - ID of authenticated user
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.other_user_id - ID of the other user to fetch contracts with
+ * @param {Object} req.query - Query parameters
+ * @param {number} [req.query.page=1] - Page number for pagination
+ * @param {Object} res - Express response object
+ * 
+ * @returns {Object} Response object containing:
+ *   - status: HTTP status code
+ *   - success: Boolean indicating operation success
+ *   - data: Array of contract objects (populated with user and milestone details)
+ *   - pagination: Object containing pagination details (total, page, pages, has_more)
+ *   - message: Description of the operation result
+ * 
+ * @throws {401} If user is not authenticated
+ * @throws {400} If other_user_id is missing or page number is invalid
+ * @throws {500} For server errors during contract retrieval
+ * 
+ * @description
+ * Fetches contracts where the authenticated user and specified other user are either
+ * buyer or seller. Results are paginated with 10 items per page and include populated
+ * user details (username, email, phone) for buyer, seller, sender, and receiver.
+ * Contracts are sorted by creation date in descending order.
+ */
 const getContractsBetweenUsers = async (req, res) => {
   if (!req.user?._id) {
     return res.status(401).json({
