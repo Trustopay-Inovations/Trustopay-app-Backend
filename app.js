@@ -12,6 +12,7 @@ const {
 } = require("./controller/auth_controller");
 const initializeSocket = require('./socket');
 
+console.log("Server Created Successfully..............................");
 const app = express();
 app.use(express.json());
 app.use(cors({ origin: '*' }));
@@ -23,10 +24,19 @@ const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
 app.use("/api/public/v1", publicRoutesV1);
 app.use("/api/private/v1", privateRoutesV1);
 app.use('/chat', chatRoutes);
+// Initial token creation
+createAndFetchAuthTokenOfSubspace().catch(error => 
+  console.error('Initial auth token creation failed:', error.message)
+);
 
-createAndFetchAuthTokenOfSubspace();
-cron.schedule("0 */12 * * *", async () => {
-  createAndFetchAuthTokenOfSubspace();
+// Refresh token every 12 hours using async/await
+cron.schedule("0 */12 * * *", () => {
+  createAndFetchAuthTokenOfSubspace()
+    .then(() => console.log('Auth token refreshed successfully'))
+    .catch(error => console.error('Failed to refresh auth token:', error.message));
+}, {
+  scheduled: true,
+  timezone: "UTC"
 });
 
 Connection(URL);
