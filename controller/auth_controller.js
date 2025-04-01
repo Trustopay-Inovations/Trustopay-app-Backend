@@ -309,7 +309,6 @@ const loginWithFastTwoSms = async (req, res) => {
   // Test users configuration
   const test_users = [
     { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
-    { email: "jainishgupta84@trustopay.com", phone: "+918000071238", otp: "989898" },
     { email: "sumitjr3@gmail.com", phone: "+919767023077", otp: "989898" },
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
     { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },
@@ -347,7 +346,7 @@ const loginWithFastTwoSms = async (req, res) => {
     // Handle OTP generation
     const current_date = new Date();
     const test_user_otp = test_users.find(user => user.phone === phone_no);
-    const otp = test_user_otp ? test_user_otp.otp : await generateOTP(6).toString();
+    const otp = test_user_otp ? test_user_otp.otp : (await generateOTP(6)).toString();
 
     // For test users, update directly without SMS
     if (test_user_otp) {
@@ -495,7 +494,7 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
       const access_token_from_sign_token = await signToken(user_data.role, user_data.id, user_data.email);
 
       const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
-      let access_token_with_user_id = access_token_from_sign_token + "_@!_" + user_data_update._id;
+      const access_token_with_user_id = access_token_from_sign_token + "_@!_" + user_data_update._id;
       const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id, DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
 
       user_data_update.access_token = undefined;
