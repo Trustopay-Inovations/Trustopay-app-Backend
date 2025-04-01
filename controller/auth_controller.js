@@ -517,6 +517,22 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
   }
 };
 
+const versionVerify = async (req, res) => {
+
+  if(req.body.version !== process.env.VERSION){
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: `Version is not verified!`,
+    });
+  }
+  
+  return res.status(200).json({
+    status: 200,
+    success: true,
+    message: `Version is verified!`,
+  });
+};
 
 const createAndFetchAuthTokenOfSubspace = async (req, res) => {
   console.log("Creating and fetching auth token for Subspace...");
@@ -556,5 +572,6 @@ module.exports = {
   getAuthToken,
   userSignupFromFastTwoSms,
   loginWithFastTwoSms,
-  verifyOtpWithFastTwoSms
+  verifyOtpWithFastTwoSms,
+  versionVerify,
 };

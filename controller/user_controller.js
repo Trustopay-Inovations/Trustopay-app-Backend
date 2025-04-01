@@ -1,13 +1,8 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { validationResult, body } = require("express-validator");
-const passwordValidator = require("password-validator");
-const crypto = require("crypto");
-const bcrypt = require("bcrypt");
-const uuid = require("uuid");
 const { generateBankId } = require("../helpers/generate_random_id");
-const { getLastFourCharacters } = require("../helpers/take.last.character");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
@@ -17,80 +12,7 @@ const API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE =
   process.env.API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE;
 const API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE =
   process.env.API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE;
-const {
-  signToken,
-  signEmailToken,
-  verifyEmailToken,
-  generateOTP,
-  encrypt,
-  decrypt,
-  encodePassword,
-  encryptPassword,
-} = require("../middleware/config");
 
-// var password_schema = new passwordValidator();
-// password_schema
-//   .is()
-//   .min(8) // Minimum length 8
-//   .is()
-//   .max(100) // Maximum length 100
-//   .has()
-//   .uppercase() // Must have uppercase letters
-//   .has()
-//   .lowercase() // Must have lowercase letters
-//   .has()
-//   .digits(1) // Must have at least 2 digits
-//   .has()
-//   .not()
-//   .spaces() // Should not have spaces
-//   .has()
-//   .symbols()
-//   .is()
-//   .not()
-//   .oneOf(["Passw0rd", "Password123"]);
-
-const fetchAllUsers = async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 10; // Default limit is 10, you can adjust it
-
-  const startIndex = (page - 1) * limit;
-  const endIndex = page * limit;
-  try {
-    console.log(process.env.FIREBASE_AUTH_KEY);
-    
-    Connection(URL);
-    const userCount = await Users.countDocuments();
-    // const totalPages = Math.floor(userCount / limit);
-
-    const user_data = await Users.find(
-      {},
-      {
-        reset_password_bool: 0,
-        password: 0,
-        secret: 0,
-        access_token: 0,
-        otp: 0,
-        otp_expiration: 0,
-      }
-    )
-      .skip(startIndex)
-      .limit(limit);
-    console.log(user_data);
-
-    res.status(200).json({
-      status: 200,
-      success: true,
-      data: user_data,
-    });
-  } catch (err) {
-    console.log("err in catch block-->", err);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      err: `${err}`,
-    });
-  }
-};
 const fetchOneUser = async (req, res) => {
   const errors = validationResult(req);
   const phone_number = req.params.phone;
@@ -121,7 +43,7 @@ const fetchOneUser = async (req, res) => {
           otp_expiration: 0,
         }
       );
-      console.log(user_data);
+      console.log("Getting Data of user--->", phone_number);
 
       if (user_data) {
         res.status(200).json({
@@ -155,7 +77,7 @@ const fetchUserData = async (req, res) => {
       { _id },
       { password: 0, access_token: 0, otp: 0 }
     );
-    console.log(user_data);
+    console.log("Getting Data of user--->", _id);
 
     res.status(200).json({
       status: 200,
@@ -781,7 +703,6 @@ const fetchPanDetailsKyc = async (req, res) => {
   }
 };
 module.exports = {
-  fetchAllUsers,
   fetchUserData,
   fetchOneUser,
   addBankAccount,

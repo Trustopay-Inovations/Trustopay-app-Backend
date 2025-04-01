@@ -24,6 +24,7 @@ const validations = {
 router.post('/signup-with-twilio', validations.signup, authController.userSignupFromFastTwoSms);
 router.post('/login-with-twilio', validations.login, authController.loginWithFastTwoSms);
 router.post('/verify-otp-twilio', validations.verifyOTP, authController.verifyOtpWithFastTwoSms);
+router.post('/version-verify' , authController.versionVerify);
 
 // Form Routes
 router.post('/create-form', formsController.createForm);
