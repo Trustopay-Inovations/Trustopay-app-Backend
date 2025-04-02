@@ -34,6 +34,8 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
 
+  console.log("sending intent based payment request to subspace for contract id" +  contract_id + " and user id " + req.user.id);
+
   // Validate contract_id
   if (!contract_id || !mongoose.Types.ObjectId.isValid(contract_id)) {
     return res.status(400).json({
@@ -83,7 +85,6 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
 
     const new_amount_after_trustopay_commision =
       payingCommisionToTrustopay(project_amount);
-    console.log("amt after commision", new_amount_after_trustopay_commision);
 
     const payload = {
       phone,
@@ -106,7 +107,7 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
       { headers }
     );
 
-    console.log("Payment request sent successfully:", response?.data);
+    console.log("Payment request sent successfully:");
 
     const istTime = new Date().toLocaleString('en-US', {
       timeZone: 'Asia/Kolkata',
@@ -240,6 +241,8 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
   const { phone, email, vpa, pan, purpose, metadata } = req.body;
 
+  console.log("sending payment request to subspace for contract id" +  contract_id + " and user id " + req.user.id);
+
   metadata.contract_id = contract_id;
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -257,7 +260,6 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
       });
       const new_amount_after_trustopay_commision =
         payingCommisionToTrustopay(project_amount);
-      console.log("amt after commision", new_amount_after_trustopay_commision);
 
       const payload = {
         phone,
@@ -269,7 +271,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         metadata,
       };
       const get_auth_token_of_subspace = await getAuthToken();
-      // console.log(payload);
+
       const headers = {
         Authorization: `Bearer ${get_auth_token_of_subspace}`,
         "Content-Type": "application/json",
@@ -280,14 +282,8 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
         payload,
         { headers }
       );
-      // if(response.response.status === 400){
-      //     return res.status(400).json({
-      //         status:400,
-      //         message:response.data.message
-      //     })
-      // }
-      console.log(response?.data);
-      console.log("Payment request sent successfully:", response?.data);
+
+      console.log("Payment request sent successfully");
       const istTime = new Date().toLocaleString('en-US', {
         timeZone: 'Asia/Kolkata',
         hour12: false
@@ -307,7 +303,6 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
             project_name: project_name,
           },
         };
-        // console.log(transaction_record_pay_in);
 
         const payment_id_store = await Contract.findByIdAndUpdate(
           { _id: contract_id },
@@ -414,6 +409,9 @@ const checkUPIPaymentStatus = async (req, res) => {
   const contract_id = req.params.contract_id;
   const payment_id = req.body.payment_id;
   const pay_status = true;
+  
+  console.log("checking payment status for contract id" +  contract_id + " and user id " + req.user.id + " and payment id " + payment_id);
+
   if (!errors.isEmpty()) {
     res.status(400).json({
       status: 400,

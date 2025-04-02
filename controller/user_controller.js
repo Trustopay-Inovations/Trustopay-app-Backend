@@ -17,7 +17,10 @@ const API_URL_FOR_VERICATION_OF_PANCARD_FROM_SUBSPACE =
 
 const fetchOneUser = async (req, res) => {
   const errors = validationResult(req);
+
   const phone_number = req.params.phone;
+
+  console.log("fetching user data of " + phone_number+ "by " + req.user._id);
 
   if (!errors.isEmpty()) {
     return res.status(400).json({
@@ -73,6 +76,8 @@ const fetchOneUser = async (req, res) => {
 const fetchUserData = async (req, res) => {
   const _id = req.params.id;
 
+  console.log("fetching user data of " + _id + "by " + req.user._id);
+
   try {
     Connection(URL);
     const user_data = await Users.findById(
@@ -100,6 +105,9 @@ const addBankAccount = async (req, res) => {
   const _id = req.params.user_id;
   const { bank_ifsc_number, bank_account_number } = req.body;
   const user_id_from_token = extractUserIdAfterToken(req, res);
+
+  console.log("adding bank account of " + _id + "by " + req.user._id);
+
   if (_id === user_id_from_token) {
     console.log("access");
     if (!errors.isEmpty()) {
@@ -162,6 +170,9 @@ const addBankAccount = async (req, res) => {
 const fetchBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
+
+  console.log("fetching bank account of " + _id + "by " + req.user._id);
+
   if (!errors.isEmpty()) {
     return res.status(400).json({
       status: 400,
@@ -236,8 +247,8 @@ const addFcmToken = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
   const { fcm_token } = req.body;
-  const user_id_from_token = extractUserIdAfterToken(req, res);
 
+  console.log("adding fcm token of " + _id + "by " + req.user._id);
 
   if (!errors.isEmpty()) {
     return res.status(400).json({
@@ -319,7 +330,7 @@ const sendOtpAadharKyc = async (req, res) => {
   const user_id = req.params.user_id;
   const { aadhar_number } = req.body;
 
-  // console.log(`${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`);
+  console.log("sending otp for aadhar of " + aadhar_number + "by " + req.user._id);
 
   if (!errors.isEmpty()) {
     return res.status(400).json({
@@ -342,8 +353,7 @@ const sendOtpAadharKyc = async (req, res) => {
         `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
         { headers }
       );
-      console.log(response?.data);
-      console.log("aadhar otp request sent successfully:", response?.data);
+      console.log("aadhar otp request sent successfully");
 
       if (response?.status === 200) {
         let kyc_transaction_record = {
@@ -447,6 +457,9 @@ const verifyOtpAadharKyc = async (req, res) => {
   const errors = validationResult(req);
   const user_id = req.params.user_id;
   const { aadhar_number_otp } = req.body;
+
+  console.log("verifying otp for aadhar of " + aadhar_number_otp + "by " + req.user._id);
+
   if (!errors.isEmpty()) {
     return res.status(400).json({
       status: 400,
@@ -578,6 +591,9 @@ const fetchPanDetailsKyc = async (req, res) => {
   const errors = validationResult(req);
   const { user_id } = req.params;
   const { pan_card_number } = req.body;
+
+  console.log("fetching pan card details of " + pan_card_number + "by " + req.user._id);
+
   if (!errors.isEmpty()) {
     return res.status(400).json({
       status: 400,

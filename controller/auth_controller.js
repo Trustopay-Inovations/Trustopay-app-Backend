@@ -526,7 +526,7 @@ const versionVerify = async (req, res) => {
       message: `Version is not verified!`,
     });
   }
-  
+  console.log("Verifying Version");
   return res.status(200).json({
     status: 200,
     success: true,

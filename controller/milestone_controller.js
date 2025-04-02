@@ -338,7 +338,7 @@ const getContractWithMilestones = async (req, res) => {
     // Convert string ID to ObjectId (using a try/catch to validate ID format)
     let contractId;
     try {
-      contractId = mongoose.Types.ObjectId.createFromHexString(
+       contractId = mongoose.Types.ObjectId.createFromHexString(
         req.params.contract_id
       );
     } catch (error) {
@@ -351,6 +351,8 @@ const getContractWithMilestones = async (req, res) => {
 
     // Extract user ID from token
     const userid = req.user._id;
+
+    console.log("getting contract with milestones for user" + userid + "for contract" + contractId);
 
     // Fetch milestone contract data with a single populate operation
     let milestone_contract_data = await MilestoneContract.findById(contractId)
@@ -501,7 +503,6 @@ const getContractWithMilestones = async (req, res) => {
 };
 
 const milestoneUpdate = async (req, res) => {
-  console.log("Milestone Index Hitted by", req.user._id);
   const reqContractId = req.params.contract_id;
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
@@ -521,7 +522,9 @@ const milestoneUpdate = async (req, res) => {
       error: `Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`,
     });
   }
-
+  
+  console.log("Milestone update hitted by"+ req.user._id + " for contract "+ reqContractId+ " for milestone "+ request_index + " for operation "+ Operation);
+  
   try {
     // Establish database connection
     Connection(URL);
@@ -1301,15 +1304,15 @@ const get_milestone_contracts_users = async (req, res) => {
     let query = {};
     switch (user_type.toLowerCase()) {
       case 'sender':
-        console.log("Getting contracts for User ID:", user_id.toString(), "as sender");
+        console.log("Getting contracts for User ID:", user_id.toString(), "as sender at page"+page);
         query = { sender: user_id };
         break;
         case 'receiver':
           query = { receiver: user_id };
-          console.log("Getting contracts for User ID:", user_id.toString(), "as receiver");
+          console.log("Getting contracts for User ID:", user_id.toString(), "as receiverat page"+page);
           break;
           default: // 'all' or any other value
-          console.log("Getting contracts for User ID:", user_id.toString(), "as all");
+          console.log("Getting contracts for User ID:", user_id.toString(), "at page"+page);
           query = {
             $and: [
             {

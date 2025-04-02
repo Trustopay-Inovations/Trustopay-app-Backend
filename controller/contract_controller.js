@@ -1,14 +1,9 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AI_Subscription } = require('../model/ai_subscription.model')
-const { validationResult, body } = require("express-validator");
-const crypto = require("crypto");
-// Set the encryption key and initialization vector (IV)
-const key = crypto.randomBytes(32); // 256-bit key
-const iv = crypto.randomBytes(16); // 128-bit IV
-const { generateContractId } = require('../helpers/generate_random_id');
+const { validationResult} = require("express-validator");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const { OpenAI } = require('openai');  // Updated import for v4.x.x
 const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;
@@ -19,7 +14,6 @@ const openai = new OpenAI({
 });
 
 // ----------------------------------------------------------------------------------------------------------------------
-
 // Function to generate AI response using OpenAI
 const milestone_generate_with_openai = async (role, description, currentDate) => {
   const prompt = `
@@ -123,7 +117,6 @@ const milestone_generate_with_openai = async (role, description, currentDate) =>
     throw new Error('Failed to generate AI response. Please try again later.');
   }
 };
-
 // Function to process and validate AI response
 const processAiResponse = (aiResponse) => {
   let parsedResponse;
@@ -160,7 +153,6 @@ const processAiResponse = (aiResponse) => {
 
   return parsedResponse;
 };
-
 // Main function to handle the milestone contract generation with AI
 const milestoneContractWithAi = async (req, res) => {
   const { role, description, currentDate } = req.body;
@@ -175,6 +167,8 @@ const milestoneContractWithAi = async (req, res) => {
   }
 
   const userId = req.user._id; // Assuming user ID is available in req.user
+
+  console.log("Generating contract with AI for user ID:", userId);
 
   // Input validation and sanitization
   if (!role?.trim() || !description?.trim()) {
@@ -259,93 +253,14 @@ const milestoneContractWithAi = async (req, res) => {
     generatedResponse: parsedResponse,
   });
 };
+// ----------------------------------------------------------------------------------------------------------------------
 
-const getProjectContractFromParams = async (req, res) => {
-  const contract_id = req.params.id;
-  try {
-    Connection(URL);
-    const contract_details = await Contract.findById({ _id: contract_id });
-    res.status(200).json({
-      status: 200,
-      message: "contract fetched successfully",
-      data: contract_details,
-    });
-  } catch (err) {
-    console.log(err);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err.message}`,
-    });
-  }
-};
-const getAllProjectContractWithRespectToUser = async (req, res) => {
-  const sender = req.params.id;
-  const receiver = req.query.receiver;
-  let query = {}; // Initialize an empty query object
-
-  if (sender) {
-    query.sender = sender;
-  }
-  if (sender && receiver) {
-    query.sender = sender;
-    query.receiver = receiver;
-  }
-
-  try {
-    Connection(URL);
-    const user_data = await Contract.find(query);
-
-    res.status(200).json({
-      status: 200,
-      success: true,
-      data: user_data,
-    });
-  } catch (err) {
-    console.log(err.message);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err.message}`,
-    });
-  }
-};
-const getAllProjectContractWithRespectToReceiver = async (req, res) => {
-  const receiver = req.params.id;
-  const sender = req.query.sender;
-  let query = {}; // Initialize an empty query object
-
-  if (receiver) {
-    query.receiver = receiver;
-  }
-  if (receiver && sender) {
-    query.receiver = receiver;
-    query.sender = sender;
-  }
-
-  try {
-    Connection(URL);
-    const user_data = await Contract.find(query);
-
-    res.status(200).json({
-      status: 200,
-      success: true,
-      data: user_data,
-    });
-  } catch (err) {
-    console.log(err.message);
-    res.status(400).json({
-      status: 400,
-      success: false,
-      error: `${err.message}`,
-    });
-  }
-};
 const updateContractAcceptanceStatus = async (req, res) => {
+  console.log("updating contract acceptance status");
   const errors = validationResult(req);
   const contractId = req.params.id;
   const action_type = req.body.action_type;
-
+  
   if (!errors.isEmpty()) {
     res.status(400).json({
       status: 400,
@@ -485,9 +400,6 @@ const updateContractAcceptanceStatus = async (req, res) => {
 
 
 module.exports = {
-  getProjectContractFromParams,
-  getAllProjectContractWithRespectToUser,
-  getAllProjectContractWithRespectToReceiver,
   updateContractAcceptanceStatus,
   milestoneContractWithAi
 };

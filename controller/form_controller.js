@@ -3,8 +3,9 @@ const { FormModel } = require("../model/form.model");
 const URL = process.env.MONGO_CONN;
 
 const createForm = async (req, res) => {
-    const {
-
+  
+  console.log("Creating Form");
+  const {
     } = req.body;
     try {
       Connection(URL);
@@ -28,7 +29,7 @@ const createForm = async (req, res) => {
   };
 
   const getForm = async (req, res) => {
-    // console.log(formFields);
+    console.log("Fetching Forms");
     const service_name = req.params.service_name;
     try {
         Connection(URL);

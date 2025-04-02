@@ -107,14 +107,14 @@ const validations = {
 };
 
 // Contract Routes
+
 router.post('/generate-milestone-contract-with-ai', verifyAccessToken,customRole("admin", "personal"), contractController.milestoneContractWithAi);
-router.get("/get-all-contract-user/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToUser);
-router.get("/get-all-contract-user-receiver/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getAllProjectContractWithRespectToReceiver);
-router.get("/get-contract-details/:id", verifyAccessToken, customRole("admin", "personal"), contractController.getProjectContractFromParams);
+// add user auth beacause only reciver can update the contract
 router.patch("/action-update-contract/:id", validations.contract.accept, verifyAccessToken, customRole("admin", "personal"), contractController.updateContractAcceptanceStatus);
 
 // Milestone Routes
-router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts);
+
+// router.get("/get-milestone-contracts", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts);
 router.get("/get-milestone-contracts-user", verifyAccessToken, customRole("admin", "personal"), milestoneController.get_milestone_contracts_users);
 router.post('/create-milestone-contract/:sender_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneContractCreate);
 router.patch('/update-milestone/:contract_id', verifyAccessToken, customRole("admin", "personal"), milestoneController.milestoneUpdate);
