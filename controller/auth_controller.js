@@ -339,7 +339,7 @@ const loginWithFastTwoSms = async (req, res) => {
       return res.status(404).json({
         status: 404,
         success: false,
-        message: "User not found! Please signup first :)",
+        message: "User not found! please signup first :)",
       });
     }
 
