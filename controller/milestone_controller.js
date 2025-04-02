@@ -1,4 +1,4 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Connection} = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
@@ -8,7 +8,6 @@ const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
 const mongoose = require("mongoose");
-const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
 const ADMIN_PAN_ID = process.env.ADMIN_PAN_ID;
 const {
@@ -17,14 +16,10 @@ const {
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
 
-const API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE =
-  process.env.API_URL_FOR_PAYMENT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
   process.env.API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE;
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
-const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
-  process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
 const milestoneContractCreate = async (req, res) => {
   const errors = validationResult(req);
@@ -38,48 +33,50 @@ const milestoneContractCreate = async (req, res) => {
     milestones,
   } = req.body;
 
+  
   if (!trade_type) {
     return res
-      .status(400)
-      .json({ status: 400, success: false, message: "Trade type is required" });
+    .status(400)
+    .json({ status: 400, success: false, message: "Trade type is required" });
   }
-
+  
   if (!services) {
     return res
-      .status(400)
-      .json({ status: 400, success: false, message: "Services are required" });
+    .status(400)
+    .json({ status: 400, success: false, message: "Services are required" });
   }
 
   if (!project_name) {
     return res
-      .status(400)
-      .json({
-        status: 400,
-        success: false,
-        message: "Project name is required",
-      });
+    .status(400)
+    .json({
+      status: 400,
+      success: false,
+      message: "Project name is required",
+    });
   }
-
+  
   if (!project_description) {
     return res
-      .status(400)
-      .json({
-        status: 400,
-        success: false,
-        message: "Project description is required",
-      });
+    .status(400)
+    .json({
+      status: 400,
+      success: false,
+      message: "Project description is required",
+    });
   }
-
+  
   if (!receiver) {
     return res
-      .status(400)
-      .json({ status: 400, success: false, message: "Receiver is required" });
+    .status(400)
+    .json({ status: 400, success: false, message: "Receiver is required" });
   }
-
+  
   const sender = req.user._id;
   const receiver_exist = await Users.findById(receiver);
   const sender_exist = await Users.findById(sender);
-
+  
+  
   if (!receiver_exist) {
     return res.status(404).json({
       status: 404,
@@ -94,7 +91,9 @@ const milestoneContractCreate = async (req, res) => {
       message: "Sender not found",
     });
   }
-
+  
+  console.log("user "+sender+" creating contract with"+ receiver);
+  
   let buyer, seller;
   let send_notify_to_buyer = false;
 
@@ -258,11 +257,6 @@ const milestoneContractCreate = async (req, res) => {
         contract_created: istTimeFormatted,
       };
 
-      // const receiver_data = await Users.findById({ _id: receiver });
-      // const sender_data = await Users.findById({ _id: sender });
-      // console.log("fcm-token-->",sender_data);
-      // console.log(contract_create_query);
-
       const contract_create = new Contract(contract_create_query);
       const milestone_create = new Milestone({
         contract_id: contract_create._id,
@@ -272,15 +266,11 @@ const milestoneContractCreate = async (req, res) => {
       // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
       // contract_create.milestone_id=(milestone_create._id) || ''; // Add the milestone ID
 
-      console.log(`Contract : ${contract_create}`);
-      console.log(`Milestone : ${milestone_create}`);
-
       const milestone_contract_create = await milestone_create.save();
       contract_create.milestone_id = milestone_contract_create._id; // Set the milestone ID
       const user_contract_create = await (
         await contract_create.save()
       ).populate({ path: "milestone_id" });
-      console.log(user_contract_create);
 
       if (user_contract_create) {
         const { _id } = user_contract_create;
@@ -317,28 +307,6 @@ const milestoneContractCreate = async (req, res) => {
           receiver_update,
         ]);
 
-        // if( receiver_data || sender_data){
-        //     const {fcm_token: receiver_token,username:reciever_username} = receiver_data
-        //     const {fcm_token: sender_token,username:sender_username} = sender_data
-
-        //      if(sender_token || receiver_token){
-        //     // console.log("pres pres");
-        //        let firebase_data = {
-        //           screenId:_id.toString(),
-        //           screen:"ContractScreen"
-        //        };
-        //        // Notification messages
-        //       // const senderMessage = `Contract created successfully and sent to ${reciever_username}`;
-        //       const receiverMessage = `${sender_username} wants to create a contract with you for the project ${project_name}. Please review and respond.`;
-
-        //        // Send notifications
-        //        //     const response_from_firebase = await Promise.all([
-        //         // sendNotificationFromFirebase(sender_token, project_name,senderMessage,firebase_data),
-        //         //     ]);
-        //         const response_from_firebase = await sendNotificationFromFirebase(receiver_token, project_name,receiverMessage,firebase_data);
-        //      console.log("in return from firebase -->",response_from_firebase);
-        //        }
-        //     }
         const { user_contracts } = insert_contract_id;
         res.status(201).json({
           status: 201,
