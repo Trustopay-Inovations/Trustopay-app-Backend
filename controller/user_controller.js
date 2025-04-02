@@ -20,7 +20,7 @@ const fetchOneUser = async (req, res) => {
 
   const phone_number = req.params.phone;
 
-  console.log("fetching user data of " + phone_number+ "by " + req.user._id);
+  console.log("fetching user data of " + phone_number+ " by " + req.user._id);
 
   if (!errors.isEmpty()) {
     return res.status(400).json({
@@ -76,7 +76,7 @@ const fetchOneUser = async (req, res) => {
 const fetchUserData = async (req, res) => {
   const _id = req.params.id;
 
-  console.log("fetching user data of " + _id + "by " + req.user._id);
+  console.log("fetching user data of " + req.user._id);
 
   try {
     Connection(URL);
