@@ -95,8 +95,6 @@ const fetchUserData = async (req, res) => {
     });
   }
 };
-
-
 const addBankAccount = async (req, res) => {
   const errors = validationResult(req);
   const _id = req.params.user_id;
@@ -704,7 +702,28 @@ const fetchPanDetailsKyc = async (req, res) => {
     }
   }
 };
-
+/**
+ * Deletes a user account by anonymizing their data and backing up to DeletedUsers collection
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} req.user - Authenticated user object
+ * @param {string} req.user._id - User ID of authenticated user
+ * @param {Object} res - Express response object
+ * 
+ * @returns {Object} Response object
+ * @throws {Error} If database operations fail
+ * 
+ * @status {200} User account deleted successfully
+ * @status {400} User has incomplete contracts or update failed
+ * @status {404} User not found
+ * @status {500} Internal server error
+ * 
+ * The function:
+ * 1. Checks if user exists
+ * 2. Verifies user has no incomplete contracts
+ * 3. Backs up user data to DeletedUsers collection
+ * 4. Anonymizes user data in main Users collection
+ */
 const deleteUserAccount = async (req, res) => {
   try {
     const user_id = req.user._id;
@@ -817,6 +836,7 @@ const deleteUserAccount = async (req, res) => {
     });
   }
 };
+
 module.exports = {
   fetchUserData,
   fetchOneUser,
