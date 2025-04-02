@@ -1309,7 +1309,7 @@ const get_milestone_contracts_users = async (req, res) => {
         break;
         case 'receiver':
           query = { receiver: user_id };
-          console.log("Getting contracts for User ID:", user_id.toString(), "as receiverat page"+page);
+          console.log("Getting contracts for User ID:", user_id.toString(), "as receiver at page"+page);
           break;
           default: // 'all' or any other value
           console.log("Getting contracts for User ID:", user_id.toString(), "at page"+page);
