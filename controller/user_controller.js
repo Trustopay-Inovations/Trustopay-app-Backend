@@ -727,10 +727,12 @@ const fetchPanDetailsKyc = async (req, res) => {
 const deleteUserAccount = async (req, res) => {
   try {
     const user_id = req.user._id;
+    console.log("Initiating deletion of user", user_id);
 
     const user = await Users.findById(user_id);
     
     if (!user) {
+      console.log("User not found:", user_id);
       return res.status(404).json({
         status: 404,
         success: false,
@@ -752,17 +754,18 @@ const deleteUserAccount = async (req, res) => {
     const can_delete = !contracts.some(
       (contract) => contract.project_completed_status === false
     );
-
-    console.log("can_delete---->", can_delete);
-
+    
+    console.log("Can delete---->", can_delete);
+    
     if (!can_delete) {
+      console.log("User has incomplete contracts:", contracts.length);
       return res.status(400).json({
         status: 400,
         success: false,
         message: "You have "+ contracts.length + " contracts which are not completed yet.",
       });
     }
-
+    
     // Create a new document in the DeletedUsers collection with the same data as the user
     const DeletedUsers = mongoose.model("DeletedUsers", Users.schema);
 
@@ -813,6 +816,7 @@ const deleteUserAccount = async (req, res) => {
     );
 
     if (!updatedUser) {
+      console.log("Deleted but failed to update user:", user_id);
       return res.status(400).json({
         status: 400, 
         success: false,
@@ -820,6 +824,7 @@ const deleteUserAccount = async (req, res) => {
       });
     }
 
+    console.log("User account deleted successfully:", updatedUser._id);
     return res.status(200).json({
       status: 200,
       success: true,
