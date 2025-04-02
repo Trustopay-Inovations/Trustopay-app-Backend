@@ -161,6 +161,10 @@ const user_schema = new Schema(
         total_spent: 0,
       }
     },
+    deleted: {
+      type: Boolean,
+      default: false,
+    },
   },
   { versionKey: false }
 );

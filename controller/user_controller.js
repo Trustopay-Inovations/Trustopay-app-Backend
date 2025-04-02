@@ -6,6 +6,8 @@ const { generateBankId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
+const { MilestoneContract } = require("../model/milestonecontract.model");
+const mongoose = require('mongoose');
 const API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE =
   process.env.API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE;
 const API_URL_FOR_VERICATION_OF_AADHAR_FROM_SUBSPACE =
@@ -239,46 +241,46 @@ const addFcmToken = async (req, res) => {
   const user_id_from_token = extractUserIdAfterToken(req, res);
 
 
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        status: 400,
-        message: "Bad request error",
-        errors: errors.array(),
-      });
-    } else {
-      try {
-        Connection(URL);
-        
-        const update_fcm_token = await Users.findOneAndUpdate(
-          {
-            _id,
-          },
-          { $set: { "fcm_token": fcm_token } }
-        );
-        // console.log(update_bank_account);
-        if (update_fcm_token) {
-          res.status(200).json({
-            status: 200,
-            success: true,
-            message: "fcm token added :)",
-          });
-        } else {
-          res.status(409).json({
-            status: 404,
-            success: false,
-            message: "fcm token is already exist :)",
-          });
-        }
-      } catch (err) {
-        console.log("error in catch-->", err);
-        res.status(400).json({
-          status: 400,
-          success: false,
-          error: `${err.message}`,
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 400,
+      message: "Bad request error",
+      errors: errors.array(),
+    });
+  } else {
+    try {
+      Connection(URL);
+
+      const update_fcm_token = await Users.findOneAndUpdate(
+        {
+          _id,
+        },
+        { $set: { "fcm_token": fcm_token } }
+      );
+      // console.log(update_bank_account);
+      if (update_fcm_token) {
+        res.status(200).json({
+          status: 200,
+          success: true,
+          message: "fcm token added :)",
         });
-      
+      } else {
+        res.status(409).json({
+          status: 404,
+          success: false,
+          message: "fcm token is already exist :)",
+        });
+      }
+    } catch (err) {
+      console.log("error in catch-->", err);
+      res.status(400).json({
+        status: 400,
+        success: false,
+        error: `${err.message}`,
+      });
+
     }
-  } 
+  }
 };
 const fetchUserTransactionRecordHistory = async (req, res) => {
   const errors = validationResult(req);
@@ -702,6 +704,119 @@ const fetchPanDetailsKyc = async (req, res) => {
     }
   }
 };
+
+const deleteUserAccount = async (req, res) => {
+  try {
+    const user_id = req.user._id;
+
+    const user = await Users.findById(user_id);
+    
+    if (!user) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    // check if userid has completed contracts or not in database
+    const query = {
+      $or: [
+        { buyer: user_id,},
+        { seller: user_id}
+      ]
+    };
+
+    const contracts = await MilestoneContract.find(query);
+
+    // check in the milestone contract there is any project_completed_status = false
+    const can_delete = !contracts.some(
+      (contract) => contract.project_completed_status === false
+    );
+
+    console.log("can_delete---->", can_delete);
+
+    if (!can_delete) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "You have "+ contracts.length + " contracts which are not completed yet.",
+      });
+    }
+
+    // Create a new document in the DeletedUsers collection with the same data as the user
+    const DeletedUsers = mongoose.model("DeletedUsers", Users.schema);
+
+    // Check if user already exists in DeletedUsers collection
+    const existingDeletedUser = await DeletedUsers.findOne({ _id: user_id });
+
+    if (!existingDeletedUser) {
+      // Only save if user doesn't exist in DeletedUsers
+      const deletedUser = new DeletedUsers(user.toObject());
+      await deletedUser.save();
+    }
+
+    // Update user to keep only essential fields
+    const updatedUser = await Users.findByIdAndUpdate(
+      user_id,
+      {
+        $set: {
+          email: "deleteduser@trustopay.com",
+          username: "Deleted User", 
+          phone: "xxxxxxxxxxxxx",
+          role: user.role,
+          deleted: true
+        },
+        $unset: {
+          user_confidential_data: "",
+          kyc_verified: "",
+          identity: "",
+          user_contracts: "",
+          fcm_token: "",
+          transactions_record: "",
+          orders: "",
+          friends: "",
+          user_progress_id: "",
+          currency: "",
+          kyc_verification_transactions_id: "",
+          reset_password_bool: "",
+          password: "",  
+          secret: "",
+          access_token: "",
+          otp: "",
+          otp_expiration: ""
+        }
+      },
+      { 
+        new: true,
+        upsert: true
+      }
+    );
+
+    if (!updatedUser) {
+      return res.status(400).json({
+        status: 400, 
+        success: false,
+        message: "Failed to update user",
+      });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      success: true,
+      message: "User account deleted successfully.",
+    });
+
+  } catch (err) {
+    console.error("Error in deleteUserAccount:", err);
+    return res.status(500).json({
+      status: 500,
+      success: false,
+      message: "Internal server error",
+      error: err.message
+    });
+  }
+};
 module.exports = {
   fetchUserData,
   fetchOneUser,
@@ -711,5 +826,6 @@ module.exports = {
   sendOtpAadharKyc,
   verifyOtpAadharKyc,
   fetchPanDetailsKyc,
-  addFcmToken
+  addFcmToken,
+  deleteUserAccount,
 };

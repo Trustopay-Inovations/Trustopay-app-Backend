@@ -8,10 +8,11 @@ const { customRole } = require("../../middleware/users");
 const contractController = require("../../controller/contract_controller");
 const userController = require("../../controller/user_controller");
 const paymentController = require("../../controller/payment_controller");
-const adminController = require('../../controller/admin_controller');
 const milestoneController = require("../../controller/milestone_controller");
 const chatlistController = require('../../controller/chatlist_controller');
 const callback = require('../../controller/callback_controller');
+
+//const adminController = require('../../controller/admin_controller');
 
 // Validation Schemas
 const validations = {
@@ -137,12 +138,16 @@ router.get('/send-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', '
 router.get('/verify-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.verifyOtpAadharKyc);
 router.get('/fetch-pan-card-details/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.fetchPanDetailsKyc);
 
+// Account Related Routes
+router.delete('/delete-user-account', verifyAccessToken, customRole('admin', 'personal'), userController.deleteUserAccount);
+
+
 // Admin Routes
-router.get('/contract-fetch-from-admin-level', verifyAccessToken, customRole("admin"), adminController.fetchContractsFromAdmin);
-router.post('/contract-create-from-admin-level', verifyAccessToken, customRole("admin"), adminController.createContractFromAdmin);
-router.patch('/contract-update-from-admin-level', verifyAccessToken, customRole("admin"), adminController.updateContractFromAdmin);
-router.delete('/contract-delete-from-admin-level', verifyAccessToken, customRole("admin"), adminController.deleteContractFromAdmin);
-router.get("/get-transaction-history-data/:user_id", validations.transactionHistory, verifyAccessToken, customRole("admin", "personal"), userController.fetchUserTransactionRecordHistory);
+// router.get('/contract-fetch-from-admin-level', verifyAccessToken, customRole("admin"), adminController.fetchContractsFromAdmin);
+// router.post('/contract-create-from-admin-level', verifyAccessToken, customRole("admin"), adminController.createContractFromAdmin);
+// router.patch('/contract-update-from-admin-level', verifyAccessToken, customRole("admin"), adminController.updateContractFromAdmin);
+// router.delete('/contract-delete-from-admin-level', verifyAccessToken, customRole("admin"), adminController.deleteContractFromAdmin);
+// router.get("/get-transaction-history-data/:user_id", validations.transactionHistory, verifyAccessToken, customRole("admin", "personal"), userController.fetchUserTransactionRecordHistory);
 
 // Chat Routes
 router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), chatlistController.getChatList);
