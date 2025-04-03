@@ -332,12 +332,12 @@ const whitelist = [
     try {
       // Get client IP from various possible headers
       const clientIp = 
-        req.headers['x-forwarded-for']?.split(',')[0].trim() ||
-        req.headers['x-real-ip'];
-
+      req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+      req.headers['x-real-ip'];
+      
       // Normalize IP address (handle IPv6 formats) 
       const normalizedIp = clientIp?.replace(/^::ffff:/, '');
-
+      
       if (!normalizedIp) {
         return res.status(400).json({
           status: 'error',
@@ -345,6 +345,8 @@ const whitelist = [
         });
       }
 
+      console.log('iplocking middleware called from ip:', normalizedIp);
+      
       if (whitelist.includes(normalizedIp)) {
         // Log successful access
         // add into mongodb this ip as neocred ip
