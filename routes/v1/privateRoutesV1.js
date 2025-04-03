@@ -132,6 +132,7 @@ router.patch("/add-fcm-token/:user_id", validations.token.add, verifyAccessToken
 router.post("/upi-payment-request/:contract_id", verifyAccessToken, customRole("admin", "personal"), paymentController.sendUPIPaymentRequestOfSubspace);
 router.post("/upi-payment-request-intent/:contract_id", verifyAccessToken, customRole("admin", "personal"), paymentController.sendUPIPaymentRequestIntentOfSubspace);
 router.patch("/check-payment-status/:contract_id", validations.payment.status, verifyAccessToken, customRole("admin", "personal"), paymentController.checkUPIPaymentStatus);
+router.get("/get-transaction-history-data/:user_id", validations.transactionHistory, verifyAccessToken, customRole("admin", "personal"), userController.fetchUserTransactionRecordHistory);
 
 // KYC Routes
 router.get('/send-aadhar-otp/:user_id', verifyAccessToken, customRole('admin', 'personal'), userController.sendOtpAadharKyc);
@@ -147,7 +148,6 @@ router.delete('/delete-user-account', verifyAccessToken, customRole('admin', 'pe
 // router.post('/contract-create-from-admin-level', verifyAccessToken, customRole("admin"), adminController.createContractFromAdmin);
 // router.patch('/contract-update-from-admin-level', verifyAccessToken, customRole("admin"), adminController.updateContractFromAdmin);
 // router.delete('/contract-delete-from-admin-level', verifyAccessToken, customRole("admin"), adminController.deleteContractFromAdmin);
-// router.get("/get-transaction-history-data/:user_id", validations.transactionHistory, verifyAccessToken, customRole("admin", "personal"), userController.fetchUserTransactionRecordHistory);
 
 // Chat Routes
 router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), chatlistController.getChatList);
