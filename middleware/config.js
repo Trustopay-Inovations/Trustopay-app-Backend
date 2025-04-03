@@ -319,26 +319,31 @@ const extractUserIdAfterToken = (req,res) =>{
   return result_id;
 }
 
-const whitelist = [
-  '13.232.19.60', // VM IP
-];
+// Specific IP address to whitelist
+const whitelistedIP = '13.232.19.60';
 
-// Middleware to check if the IP is whitelisted
+// Middleware to check if the IP matches the whitelisted IP
 const iplocking = (req, res, next) => {
-  const clientIp = req.ip || 
-                   req.connection.remoteAddress || 
-                   req.socket.remoteAddress || 
-                   req.headers['x-forwarded-for']?.split(',')[0].trim();
+  let clientIp = req.ip || 
+                req.connection.remoteAddress || 
+                req.socket.remoteAddress || 
+                req.headers['x-forwarded-for']?.split(',')[0].trim();
   
-  if (whitelist.includes(clientIp)) {
+  // Handle IPv4-mapped IPv6 addresses (like ::ffff:127.0.0.1)
+  if (clientIp.startsWith('::ffff:')) {
+    clientIp = clientIp.substring(7);
+  }
+  
+  console.log(`Request from IP: ${clientIp}`);
+  
+  // Check if client IP matches the whitelisted IP
+  if (clientIp === whitelistedIP) {
     return next(); // IP is allowed, continue to the next middleware/route handler
   }
   
-  console.log(`Access denied from IP: ${clientIp}`);
-  // IP is not in whitelist
-  return res.status(403).send('Access denied: Your IP is not whitelisted');
+  // IP is not whitelisted
+  return res.status(403).send(`Access denied from IP: ${clientIp}`);
 };
-
 
 module.exports = {
    verifyAccessToken,
