@@ -9,6 +9,7 @@ const Mongoose = require('mongoose');
 const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 const { Users } = require("../model/user.model");
+const { connect } = require("net");
 // const {Users} = require('../model/utility.model');
 
 // Replace these with your own secret key and initialization vector (IV)
@@ -318,39 +319,69 @@ const extractUserIdAfterToken = (req,res) =>{
   const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
   return result_id;
 }
+const whitelist = [
+  '13.232.19.60',
+  '15.206.98.227',  
+  '43.204.44.231',
+  '52.223.61.3',
+  '35.71.164.88'
+];
 
 // Specific IP address to whitelist
-  const iplocking = (req, res, next) => {
+  const iplocking = async (req, res, next) => {
     try {
-      // Try to get the real IP from headers first (X-Forwarded-For or other proxy headers)
-      let clientIp = 
+      // Get client IP from various possible headers
+      const clientIp = 
         req.headers['x-forwarded-for']?.split(',')[0].trim() ||
-        req.headers['x-real-ip'] ||
-        req.ip ||
-        req.connection.remoteAddress;
-      
-      // Handle IPv4-mapped IPv6 addresses
-      if (clientIp && clientIp.startsWith('::ffff:')) {
-        clientIp = clientIp.substring(7);
-      }
-      
-      console.log("--------------------------------------------------------------------------------------------------------------------------------------------");
-      console.log(`Original request from IP: ${clientIp}`);
-      console.log("Me OG IP" +req.headers['x-forwarded-for']);
-      console.log('Request Headers:', JSON.stringify(req.headers, null, 2));
-      console.log("--------------------------------------------------------------------------------------------------------------------------------------------");
+        req.headers['x-real-ip'];
 
-      // Check if this is the specific whitelisted IP
-      if (clientIp === '13.232.19.60') {
+      // Normalize IP address (handle IPv6 formats) 
+      const normalizedIp = clientIp?.replace(/^::ffff:/, '');
+
+      if (!normalizedIp) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Could not determine client IP'
+        });
+      }
+
+      if (whitelist.includes(normalizedIp)) {
+        // Log successful access
+        // add into mongodb this ip as neocred ip
+        await Connection(URL);
+        
+        // Create schema for IPs if not already defined in your models
+        const ipSchema = new Mongoose.Schema({
+          name: String,
+          ip: String
+        });
+
+        // Create model if not exists
+        const IPs = Mongoose.models.IPs || Mongoose.model('IPs', ipSchema);
+
+        // Add IP to database
+        await IPs.findOneAndUpdate(
+          { ip: normalizedIp },
+          { name: 'neocred', ip: normalizedIp },
+          { upsert: true, new: true }
+        );
         return next();
       }
-      
-      // IP is not whitelisted
-      return res.status(403).send(`Access denied from IP: ${clientIp}`);
+
+      // Log unauthorized attempts  
+      console.warn(`Unauthorized access attempt from IP: ${normalizedIp}`);
+      return res.status(403).json({
+        status: 'error', 
+        message: 'Access denied',
+        clientIp: normalizedIp
+      });
 
     } catch (error) {
-      console.error('Error in IP locking middleware:', error);
-      return res.status(500).send('Internal server error during IP verification');
+      console.error('IP verification error:', error);
+      return res.status(500).json({
+        status: 'error',
+        message: 'Internal server error during IP verification'
+      });
     }
   };
 
