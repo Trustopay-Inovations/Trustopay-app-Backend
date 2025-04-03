@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { body, param } = require("express-validator");
-const { verifyAccessToken } = require("../../middleware/config");
+const { verifyAccessToken , iplocking } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
 
 // Import controllers
@@ -153,10 +153,8 @@ router.delete('/delete-user-account', verifyAccessToken, customRole('admin', 'pe
 router.get('/chat-list', verifyAccessToken, customRole("admin", "personal"), chatlistController.getChatList);
 
 // Callbacks
-
-router.post('/callback-notify', verifyAccessToken, callback.notifyCallback);
-router.post('/callback-validate', verifyAccessToken, callback.validateCallback);
-
-
+// with neo IP
+router.post('/callback-notify', iplocking, callback.notifyCallback);
+router.post('/callback-validate', iplocking, callback.validateCallback);
 
 module.exports = router;

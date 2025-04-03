@@ -319,6 +319,26 @@ const extractUserIdAfterToken = (req,res) =>{
   return result_id;
 }
 
+const whitelist = [
+  '13.232.19.60', // VM IP
+];
+
+// Middleware to check if the IP is whitelisted
+const iplocking = (req, res, next) => {
+  const clientIp = req.ip || 
+                   req.connection.remoteAddress || 
+                   req.socket.remoteAddress || 
+                   req.headers['x-forwarded-for']?.split(',')[0].trim();
+  
+  if (whitelist.includes(clientIp)) {
+    return next(); // IP is allowed, continue to the next middleware/route handler
+  }
+  
+  // IP is not in whitelist
+  return res.status(403).send('Access denied: Your IP is not whitelisted');
+};
+
+
 module.exports = {
    verifyAccessToken,
    signToken,
@@ -335,5 +355,6 @@ module.exports = {
    decodePassword,
    getSubstringAccessTokenBefore,
    getSubstringUserIdAfter,
-   extractUserIdAfterToken 
+   extractUserIdAfterToken ,
+   iplocking,
   }
