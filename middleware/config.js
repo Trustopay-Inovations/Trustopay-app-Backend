@@ -334,6 +334,7 @@ const iplocking = (req, res, next) => {
     return next(); // IP is allowed, continue to the next middleware/route handler
   }
   
+  console.log(`Access denied from IP: ${clientIp}`););
   // IP is not in whitelist
   return res.status(403).send('Access denied: Your IP is not whitelisted');
 };
