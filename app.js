@@ -15,9 +15,9 @@ const initializeSocket = require('./socket');
 console.log("Server Created Successfully..............................");
 const app = express();
 app.use(express.json());
+app.set('trust proxy', true);
 app.use(cors({ origin: '*' }));
 app.use(helmet());
-app.set('trust proxy', true);
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");

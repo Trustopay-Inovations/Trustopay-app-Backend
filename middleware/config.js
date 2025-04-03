@@ -320,30 +320,29 @@ const extractUserIdAfterToken = (req,res) =>{
 }
 
 // Specific IP address to whitelist
-const whitelistedIP = '13.232.19.60';
-
-// Middleware to check if the IP matches the whitelisted IP
-const iplocking = (req, res, next) => {
-  let clientIp = req.ip || 
-                req.connection.remoteAddress || 
-                req.socket.remoteAddress || 
-                req.headers['x-forwarded-for']?.split(',')[0].trim();
-  
-  // Handle IPv4-mapped IPv6 addresses (like ::ffff:127.0.0.1)
-  if (clientIp.startsWith('::ffff:')) {
-    clientIp = clientIp.substring(7);
-  }
-  
-  console.log(`Request from IP: ${clientIp}`);
-  
-  // Check if client IP matches the whitelisted IP
-  if (clientIp === whitelistedIP) {
-    return next(); // IP is allowed, continue to the next middleware/route handler
-  }
-  
-  // IP is not whitelisted
-  return res.status(403).send(`Access denied from IP: ${clientIp}`);
-};
+  const iplocking = (req, res, next) => {
+    // Try to get the real IP from headers first (X-Forwarded-For or other proxy headers)
+    let clientIp = 
+      req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+      req.headers['x-real-ip'] ||
+      req.ip ||
+      req.connection.remoteAddress;
+    
+    // Handle IPv4-mapped IPv6 addresses
+    if (clientIp && clientIp.startsWith('::ffff:')) {
+      clientIp = clientIp.substring(7);
+    }
+    
+    console.log(`Original request from IP: ${clientIp}`);
+    
+    // Check if this is the specific whitelisted IP
+    if (clientIp === '13.232.19.60') {
+      return next();
+    }
+    
+    // IP is not whitelisted
+    return res.status(403).send(`Access denied from IP: ${clientIp}`);
+  };
 
 module.exports = {
    verifyAccessToken,

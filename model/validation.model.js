@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const validationSchema = new mongoose.Schema({
     user_id: {
         type: mongoose.Schema.Types.ObjectId,
-        required: true
+        required: false
     }
 }, {
     timestamps: true,
