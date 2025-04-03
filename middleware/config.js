@@ -372,8 +372,7 @@ const whitelist = [
       console.warn(`Unauthorized access attempt from IP: ${normalizedIp}`);
       return res.status(403).json({
         status: 'error', 
-        message: 'Access denied',
-        clientIp: normalizedIp
+        message: 'Access denied'
       });
 
     } catch (error) {
