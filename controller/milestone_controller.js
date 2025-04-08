@@ -864,7 +864,7 @@ const milestoneUpdate = async (req, res) => {
               const pay_status = true;
 
               try {
-                const { _id, contract_unique_id, project_name, seller } =
+                const { _id, contract_unique_id, seller } =
                   fetched_contract;
                 const payload = {
                   phone,
@@ -1026,7 +1026,7 @@ const milestoneUpdate = async (req, res) => {
               } catch (err) {
                 // Handle errors
                 console.log(err);
-                res.status(400).json({
+                return res.status(400).json({
                   status: 400,
                   success: false,
                   contract_id: reqContractId,
@@ -1034,6 +1034,7 @@ const milestoneUpdate = async (req, res) => {
                   error: `${err.message}`,
                 });
               }
+              break;
             }
             case "DECLINED": {
               {
