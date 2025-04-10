@@ -17,11 +17,13 @@ const FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE = process.env.FAST_TWO_
 const FAST_TWO_SMS_DLT_SMS_ROUTE = process.env.FAST_TWO_SMS_DLT_SMS_ROUTE
 
 const { Users } = require("../model/user.model");
+const { Version } = require("../model/versions.model");
 const { AI_Subscription } = require('../model/ai_subscription.model');
 const { validationResult} = require("express-validator");
 const { otpVerification } = require("../helpers/otp.validate");
 const passwordValidator = require("password-validator");
 const uuid = require("uuid");
+const mongoose = require('mongoose');
 const COOLDOWN_PERIOD_SENDING_MESSAGE = 60 * 1000; // 1 minute cooldown period in milliseconds
 
 
@@ -30,6 +32,7 @@ const {
   generateOTP,
   encryptWithCryptoJs
 } = require("../middleware/config");
+const { version } = require('os');
 
 var password_schema = new passwordValidator();
 password_schema
@@ -517,21 +520,44 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
   }
 };
 
-const versionVerify = async (req, res) => {
 
-  if(req.body.version !== process.env.VERSION){
-    return res.status(400).json({
-      status: 400,
+/**
+ * Verifies if the provided app version is whitelisted
+ * @async
+ * @param {Object} req - Express request object
+ * @param {Object} req.body - Request body
+ * @param {string} req.body.version - App version to verify
+ * @param {Object} res - Express response object
+ * @returns {Promise<Object>} JSON response with status and message
+ * @throws {Error} When database connection or query fails
+ */
+const versionVerify = async (req, res) => {
+  try {
+    await Connection(URL);
+    const version_data = await Version.findById("67f75b2a7aa5aa823b760683");
+
+    if (!version_data?.whitelisted_builds?.includes(req.body.version)) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: 'Please update your app to the latest version',
+      });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      success: true,
+      message: 'App version verified successfully',
+    });
+  } catch (err) {
+    console.error("Error verifying version:", err);
+    return res.status(500).json({
+      status: 500,
       success: false,
-      message: `Version is not verified!`,
+      message: 'Error verifying version',
+      error: err.message,
     });
   }
-  console.log("Verifying Version");
-  return res.status(200).json({
-    status: 200,
-    success: true,
-    message: `Version is verified!`,
-  });
 };
 
 const createAndFetchAuthTokenOfSubspace = async (req, res) => {

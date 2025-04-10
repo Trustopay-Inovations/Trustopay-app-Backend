@@ -1068,6 +1068,7 @@ const milestoneUpdate = async (req, res) => {
                   data: adminPayoutRequest
                 });
               }
+              break;
             }
           }
         } else {
