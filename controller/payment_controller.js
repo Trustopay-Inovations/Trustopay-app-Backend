@@ -10,7 +10,7 @@ const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection } = require("../database/connect");
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
@@ -24,17 +24,20 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
 const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
-
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
-
 
 // Function to send UPI payment request
 const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
 
-  console.log("sending intent based payment request to subspace for contract id" +  contract_id + " and user id " + req.user.id);
+  console.log(
+    "sending intent based payment request to subspace for contract id" +
+      contract_id +
+      " and user id " +
+      req.user.id
+  );
 
   // Validate contract_id
   if (!contract_id || !mongoose.Types.ObjectId.isValid(contract_id)) {
@@ -109,9 +112,9 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
 
     console.log("Payment request sent successfully:");
 
-    const istTime = new Date().toLocaleString('en-US', {
-      timeZone: 'Asia/Kolkata',
-      hour12: false
+    const istTime = new Date().toLocaleString("en-US", {
+      timeZone: "Asia/Kolkata",
+      hour12: false,
     });
     if (response?.status === 200) {
       payment_object_update.payment_id = response.data.paymentId;
@@ -138,11 +141,12 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
           buyer,
           {
             $push: {
-              "transactions_record.pay_in_transaction_record": transaction_record_pay_in,
+              "transactions_record.pay_in_transaction_record":
+                transaction_record_pay_in,
             },
           },
           { new: true }
-        )
+        ),
       ]);
 
       if (!update_user_transaction) {
@@ -200,10 +204,7 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
           // Internal Server Error
           status_code = error.response.status;
           error_message = error.response.data.message;
-          console.error(
-            "Internal Server Error: ",
-            error.response.data.message
-          );
+          console.error("Internal Server Error: ", error.response.data.message);
           break;
         default:
           status_code = error.response.status;
@@ -241,7 +242,12 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
   const { phone, email, vpa, pan, purpose, metadata } = req.body;
 
-  console.log("sending payment request to subspace for contract id" +  contract_id + " and user id " + req.user.id);
+  console.log(
+    "sending payment request to subspace for contract id" +
+      contract_id +
+      " and user id " +
+      req.user.id
+  );
 
   metadata.contract_id = contract_id;
   if (!errors.isEmpty()) {
@@ -284,9 +290,9 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
       );
 
       console.log("Payment request sent successfully");
-      const istTime = new Date().toLocaleString('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour12: false
+      const istTime = new Date().toLocaleString("en-US", {
+        timeZone: "Asia/Kolkata",
+        hour12: false,
       });
       if (response?.status === 200) {
         payment_object_update.payment_id = response.data.paymentId;
@@ -409,8 +415,15 @@ const checkUPIPaymentStatus = async (req, res) => {
   const contract_id = req.params.contract_id;
   const payment_id = req.body.payment_id;
   const pay_status = true;
-  
-  console.log("checking payment status for contract id" +  contract_id + " and user id " + req.user.id + " and payment id " + payment_id);
+
+  console.log(
+    "checking payment status for contract id" +
+      contract_id +
+      " and user id " +
+      req.user.id +
+      " and payment id " +
+      payment_id
+  );
 
   if (!errors.isEmpty()) {
     res.status(400).json({
@@ -428,7 +441,7 @@ const checkUPIPaymentStatus = async (req, res) => {
         buyer,
         sender,
         receiver,
-        project_amount
+        project_amount,
       } = await Contract.findById({
         _id: contract_id,
       });
@@ -492,8 +505,8 @@ const checkUPIPaymentStatus = async (req, res) => {
             {
               $inc: {
                 "financial_data.total_spent": project_amount,
-                "financial_data.payable": -project_amount
-              }
+                "financial_data.payable": -project_amount,
+              },
             }
           );
 
@@ -506,9 +519,9 @@ const checkUPIPaymentStatus = async (req, res) => {
               let sellerMessage;
               let firebase_data = {
                 screenId: contract_id,
-                screen: "ContractScreen",
+                screen: "milestone",
               };
-              sellerMessage = `Payment received! You can now start working on the project "${project_name}" for ${buyer_username}.`;
+              sellerMessage = `${buyer_username} sent payment to Trustopay. You can now begin work.`;
               const response_from_firebase = await sendNotificationFromFirebase(
                 seller_token,
                 project_name,
@@ -521,7 +534,6 @@ const checkUPIPaymentStatus = async (req, res) => {
               );
             }
           }
-
 
           // console.log(update_contract_payments_status);
           return res.status(200).json({
@@ -860,7 +872,6 @@ const updatePayoutRequestFromUser = async (req, res) => {
                   "first complete the buyer confirm delivery task , no payment is processing for now :(",
               });
             } else if (buyer_confirms_delivery && !payment_released) {
-
               const update_payout_request = await Contract.findOneAndUpdate(
                 { _id: contract_id },
                 { $set: { payout_request: true } },

@@ -1,4 +1,4 @@
-const { Connection} = require("../database/connect");
+const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
@@ -7,12 +7,11 @@ const { MilestoneContract } = require("../model/milestonecontract.model");
 const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { validationResult } = require("express-validator");
+const { sendNotificationFromFirebase } = require("./notification_controller");
 const mongoose = require("mongoose");
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
 const ADMIN_PAN_ID = process.env.ADMIN_PAN_ID;
-const {
-  payoutCommisionFromTrustopay,
-} = require("../helpers/commission");
+const { payoutCommisionFromTrustopay } = require("../helpers/commission");
 const { getAuthToken } = require("../controller/auth_controller");
 const axios = require("axios");
 
@@ -33,56 +32,52 @@ const milestoneContractCreate = async (req, res) => {
     milestones,
   } = req.body;
 
-  
   if (!trade_type) {
     return res
-    .status(400)
-    .json({ status: 400, success: false, message: "Trade type is required" });
+      .status(400)
+      .json({ status: 400, success: false, message: "Trade type is required" });
   }
-  
+
   if (!services) {
     return res
-    .status(400)
-    .json({ status: 400, success: false, message: "Services are required" });
+      .status(400)
+      .json({ status: 400, success: false, message: "Services are required" });
   }
 
   if (!project_name) {
-    return res
-    .status(400)
-    .json({
+    return res.status(400).json({
       status: 400,
       success: false,
       message: "Project name is required",
     });
   }
-  
+
   if (!project_description) {
-    return res
-    .status(400)
-    .json({
+    return res.status(400).json({
       status: 400,
       success: false,
       message: "Project description is required",
     });
   }
-  
+
   if (!receiver) {
     return res
-    .status(400)
-    .json({ status: 400, success: false, message: "Receiver is required" });
+      .status(400)
+      .json({ status: 400, success: false, message: "Receiver is required" });
   }
-  
+
   const sender = req.user._id;
   const receiver_exist = await Users.findById(receiver);
   const sender_exist = await Users.findById(sender);
-  
-  
+
   if (!receiver_exist) {
     return res.status(404).json({
       status: 404,
       success: false,
       message: "Receiver not found",
     });
+  } else {
+    const { fcm_token: receiver_token } = receiver_exist;
   }
   if (!sender_exist) {
     return res.status(404).json({
@@ -90,12 +85,13 @@ const milestoneContractCreate = async (req, res) => {
       success: false,
       message: "Sender not found",
     });
+  } else {
+    const { username: sender_name } = sender_exist;
   }
-  
-  console.log("user "+sender+" creating contract with"+ receiver);
-  
+
+  console.log("user " + sender + " creating contract with" + receiver);
+
   let buyer, seller;
-  let send_notify_to_buyer = false;
 
   if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
     return res.status(400).json({
@@ -109,12 +105,10 @@ const milestoneContractCreate = async (req, res) => {
     case "selling":
       buyer = new mongoose.Types.ObjectId(receiver);
       seller = new mongoose.Types.ObjectId(sender);
-      send_notify_to_buyer = true;
       break;
     case "buying":
       buyer = new mongoose.Types.ObjectId(sender);
       seller = new mongoose.Types.ObjectId(receiver);
-      send_notify_to_buyer = false;
       break;
     default:
       return res.status(400).json({
@@ -134,7 +128,6 @@ const milestoneContractCreate = async (req, res) => {
   } else {
     try {
       Connection(URL);
-
 
       let total = 0;
 
@@ -307,6 +300,27 @@ const milestoneContractCreate = async (req, res) => {
           receiver_update,
         ]);
 
+        //sending notification to receiver
+        if (receiver_token) {
+          let sellerMessage;
+          let project_name = contract_create.name;
+          let firebase_data = {
+            screenId: contract_create._id,
+            screen: "milestone",
+          };
+          sellerMessage = `${sender_name} wants to create a project ${project_name}. Please review the contract.`;
+          const response_from_firebase = await sendNotificationFromFirebase(
+            receiver_token,
+            project_name,
+            sellerMessage,
+            firebase_data
+          );
+          console.log(
+            "in return from firebase --------------------------------------->",
+            response_from_firebase
+          );
+        }
+
         const { user_contracts } = insert_contract_id;
         res.status(201).json({
           status: 201,
@@ -338,7 +352,7 @@ const getContractWithMilestones = async (req, res) => {
     // Convert string ID to ObjectId (using a try/catch to validate ID format)
     let contractId;
     try {
-       contractId = mongoose.Types.ObjectId.createFromHexString(
+      contractId = mongoose.Types.ObjectId.createFromHexString(
         req.params.contract_id
       );
     } catch (error) {
@@ -352,17 +366,23 @@ const getContractWithMilestones = async (req, res) => {
     // Extract user ID from token
     const userid = req.user._id;
 
-    console.log("getting contract with milestones for user" + userid + "for contract" + contractId);
+    console.log(
+      "getting contract with milestones for user" +
+        userid +
+        "for contract" +
+        contractId
+    );
 
     // Fetch milestone contract data with a single populate operation
-    let milestone_contract_data = await MilestoneContract.findById(contractId)
-      .populate([
-        { path: 'sender', model: Users, select: 'email phone username' },
-        { path: 'receiver', model: Users, select: 'email phone username' },
-        { path: 'buyer', model: Users, select: 'email phone username' },
-        { path: 'seller', model: Users, select: 'email phone username' },
-        { path: 'milestone_id' }
-      ]);
+    let milestone_contract_data = await MilestoneContract.findById(
+      contractId
+    ).populate([
+      { path: "sender", model: Users, select: "email phone username" },
+      { path: "receiver", model: Users, select: "email phone username" },
+      { path: "buyer", model: Users, select: "email phone username" },
+      { path: "seller", model: Users, select: "email phone username" },
+      { path: "milestone_id" },
+    ]);
 
     // Check if milestone contract data exists
     if (!milestone_contract_data) {
@@ -389,7 +409,10 @@ const getContractWithMilestones = async (req, res) => {
 
     // Verify payment status if needed
 
-    if (milestone_contract_data.project_milestone_timeline.payment_made_to_trustopay === false) {
+    if (
+      milestone_contract_data.project_milestone_timeline
+        .payment_made_to_trustopay === false
+    ) {
       if (milestone_contract_data.payments_to_trustopay.length > 0) {
         const authToken = await getAuthToken(); // Get auth token once for all payment requests
         const headers = {
@@ -397,43 +420,51 @@ const getContractWithMilestones = async (req, res) => {
           "Content-Type": "application/json",
         };
         // Filter only payments that need verification
-        const paymentsToVerify = milestone_contract_data.payments_to_trustopay.filter(
-          payment => !payment.payment_done_status && payment.payment_id
-        );
+        const paymentsToVerify =
+          milestone_contract_data.payments_to_trustopay.filter(
+            (payment) => !payment.payment_done_status && payment.payment_id
+          );
         // Process payments in parallel
         if (paymentsToVerify.length > 0) {
-          const paymentVerifications = paymentsToVerify.map(async (paymentReq) => {
-            try {
-              const payload = { paymentId: paymentReq.payment_id };
+          const paymentVerifications = paymentsToVerify.map(
+            async (paymentReq) => {
+              try {
+                const payload = { paymentId: paymentReq.payment_id };
 
-              const checkingPayment = await axios.post(
-                API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
-                payload,
-                { headers }
-              );
+                const checkingPayment = await axios.post(
+                  API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+                  payload,
+                  { headers }
+                );
 
-              if (
-                checkingPayment.status === 200 &&
-                checkingPayment.data.status === "SUCCESS"
-              ) {
-                return {
-                  paymentId: paymentReq.payment_id,
-                  verified: true
-                };
+                if (
+                  checkingPayment.status === 200 &&
+                  checkingPayment.data.status === "SUCCESS"
+                ) {
+                  return {
+                    paymentId: paymentReq.payment_id,
+                    verified: true,
+                  };
+                }
+                return { paymentId: paymentReq.payment_id, verified: false };
+              } catch (error) {
+                console.error(
+                  `Payment verification error for ${paymentReq.payment_id}:`,
+                  error.message
+                );
+                return { paymentId: paymentReq.payment_id, verified: false };
               }
-              return { paymentId: paymentReq.payment_id, verified: false };
-            } catch (error) {
-              console.error(`Payment verification error for ${paymentReq.payment_id}:`, error.message);
-              return { paymentId: paymentReq.payment_id, verified: false };
             }
-          });
+          );
 
           const verificationResults = await Promise.all(paymentVerifications);
-          const verifiedPayments = verificationResults.filter(result => result.verified);
+          const verifiedPayments = verificationResults.filter(
+            (result) => result.verified
+          );
 
           // If any payments were verified, update the database in one operation
           if (verifiedPayments.length > 0) {
-            const updateOperations = verifiedPayments.map(payment => ({
+            const updateOperations = verifiedPayments.map((payment) => ({
               updateOne: {
                 filter: {
                   _id: contractId,
@@ -445,20 +476,25 @@ const getContractWithMilestones = async (req, res) => {
                     "project_milestone_timeline.payment_made_to_trustopay": true,
                   },
                 },
-              }
+              },
             }));
 
             await MilestoneContract.bulkWrite(updateOperations);
 
             // Re-fetch the contract data if we updated payments
-            milestone_contract_data = await MilestoneContract.findById(contractId)
-              .populate([
-                { path: 'sender', model: Users, select: 'email phone username' },
-                { path: 'receiver', model: Users, select: 'email phone username' },
-                { path: 'buyer', model: Users, select: 'email phone username' },
-                { path: 'seller', model: Users, select: 'email phone username' },
-                { path: 'milestone_id' }
-              ]);
+            milestone_contract_data = await MilestoneContract.findById(
+              contractId
+            ).populate([
+              { path: "sender", model: Users, select: "email phone username" },
+              {
+                path: "receiver",
+                model: Users,
+                select: "email phone username",
+              },
+              { path: "buyer", model: Users, select: "email phone username" },
+              { path: "seller", model: Users, select: "email phone username" },
+              { path: "milestone_id" },
+            ]);
           }
         }
       }
@@ -486,7 +522,7 @@ const getContractWithMilestones = async (req, res) => {
     console.error("Error in getContractWithMilestones:", err);
 
     // Return appropriate error based on type
-    if (err.name === 'CastError') {
+    if (err.name === "CastError") {
       return res.status(400).json({
         status: 400,
         success: false,
@@ -497,7 +533,7 @@ const getContractWithMilestones = async (req, res) => {
       status: 500,
       success: false,
       message: "Server error while retrieving contract",
-      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+      error: process.env.NODE_ENV === "development" ? err.message : undefined,
     });
   }
 };
@@ -522,9 +558,18 @@ const milestoneUpdate = async (req, res) => {
       error: `Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT`,
     });
   }
-  
-  console.log("Milestone update hitted by"+ req.user._id + " for contract "+ reqContractId+ " for milestone "+ request_index + " for operation "+ Operation);
-  
+
+  console.log(
+    "Milestone update hitted by" +
+      req.user._id +
+      " for contract " +
+      reqContractId +
+      " for milestone " +
+      request_index +
+      " for operation " +
+      Operation
+  );
+
   try {
     // Establish database connection
     Connection(URL);
@@ -543,6 +588,17 @@ const milestoneUpdate = async (req, res) => {
 
     // Fetch milestone contract data and populate milestone_id field
     const fetched_contract = await MilestoneContract.findById(contractId);
+
+    if (contractId) {
+      let contract_name = fetched_contract.name;
+      let seller_id = fetched_contract.seller;
+      let buyer_id = fetched_contract.buyer;
+
+      if (buyer_id && seller_id) {
+        const buyer_details = await Users.findById(buyer_id);
+        const seller_details = await Users.findById(seller_id);
+      }
+    }
 
     // Check if milestone contract data exists
     const fetched_milestone_data = await Milestone.findById(
@@ -649,26 +705,43 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
-              return res
-                .status(200)
-                .json({
-                  status: 200,
-                  success: true,
-                  Role: role,
-                  contract_id: reqContractId,
-                  milestone_index: request_index,
-                });
+
+              /*
+              sending notification to seller on milestone i confirm delivery done
+              **/
+              let sellerMessage;
+              let firebase_data = {
+                screenId: contractId,
+                screen: "milestone",
+              };
+              sellerMessage = `${buyer_details.username} confirmed Milestone ${fetched_milestone_data.milestone[request_index].title}. Withdraw your payment now.`;
+
+              const response_from_firebase = await sendNotificationFromFirebase(
+                seller_details.fcm_token,
+                contract_name,
+                sellerMessage,
+                firebase_data
+              );
+              console.log(
+                "in return from firebase -->",
+                response_from_firebase
+              );
+              return res.status(200).json({
+                status: 200,
+                success: true,
+                Role: role,
+                contract_id: reqContractId,
+                milestone_index: request_index,
+              });
             } else {
               console.log("Milestone not found");
-              return res
-                .status(404)
-                .json({
-                  status: 404,
-                  success: false,
-                  Role: role,
-                  contract_id: reqContractId,
-                  milestone_index: request_index,
-                });
+              return res.status(404).json({
+                status: 404,
+                success: false,
+                Role: role,
+                contract_id: reqContractId,
+                milestone_index: request_index,
+              });
             }
           }
         } else {
@@ -680,7 +753,7 @@ const milestoneUpdate = async (req, res) => {
           });
         }
       case "SELLER":
-        // seller can update deleverd_by_seller && relese Payment
+        // seller can update deleverd_by_seller && release Payment
         if (Operation == "DELIVERED") {
           //check 1st milestone then direct delivered for the seller
           if (request_index === 0) {
@@ -692,6 +765,28 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
+
+              /*
+              sending notification to buyer on milestone 1 delivery done
+              **/
+              let sellerMessage;
+              let firebase_data = {
+                screenId: contractId,
+                screen: "milestone",
+              };
+              sellerMessage = `${seller_details.username} delivered Milestone ${fetched_milestone_data.milestone[request_index].title}. Please review.`;
+
+              const response_from_firebase = await sendNotificationFromFirebase(
+                buyer_details.fcm_token,
+                contract_name,
+                sellerMessage,
+                firebase_data
+              );
+              console.log(
+                "in return from firebase -->",
+                response_from_firebase
+              );
+
               return res.status(200).json({
                 status: 200,
                 success: true,
@@ -701,15 +796,13 @@ const milestoneUpdate = async (req, res) => {
               });
             } else {
               console.log("Milestone not found");
-              return res
-                .status(404)
-                .json({
-                  status: 404,
-                  success: false,
-                  Role: role,
-                  contract_id: reqContractId,
-                  milestone_index: request_index,
-                });
+              return res.status(404).json({
+                status: 404,
+                success: false,
+                Role: role,
+                contract_id: reqContractId,
+                milestone_index: request_index,
+              });
             }
           }
           // For subsequent milestones, check if the previous milestone is confirmed by the buyer
@@ -741,6 +834,28 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
+
+              /*
+              sending notification to buyer on milestone i delivery done
+              **/
+              let sellerMessage;
+              let firebase_data = {
+                screenId: contractId,
+                screen: "milestone",
+              };
+              sellerMessage = `${seller_details.username} delivered Milestone ${fetched_milestone_data.milestone[request_index].title}. Please review.`;
+
+              const response_from_firebase = await sendNotificationFromFirebase(
+                buyer_details.fcm_token,
+                contract_name,
+                sellerMessage,
+                firebase_data
+              );
+              console.log(
+                "in return from firebase -->",
+                response_from_firebase
+              );
+
               return res.status(200).json({
                 status: 200,
                 success: true,
@@ -864,16 +979,16 @@ const milestoneUpdate = async (req, res) => {
               const pay_status = true;
 
               try {
-                const { _id, contract_unique_id, seller } =
-                  fetched_contract;
+                const { _id, contract_unique_id, seller } = fetched_contract;
                 const payload = {
                   phone,
                   email,
                   bankAccountNumber: bank_data_details.bank_account_number,
                   bankIFSC: bank_data_details.bank_ifsc_number,
                   pan: ADMIN_PAN_ID,
-                  purpose: `Payment from trustopay for milestone ${request_index + 1
-                    }`,
+                  purpose: `Payment from trustopay for milestone ${
+                    request_index + 1
+                  }`,
                   amount: -new_amount_after_trustopay_commision,
                   metadata: {
                     contract_id: _id,
@@ -982,12 +1097,12 @@ const milestoneUpdate = async (req, res) => {
                     { new: true }
                   );
 
-                  //update total earned 
+                  //update total earned
                   await Users.findOneAndUpdate(seller._id, {
                     $inc: {
                       "financial_data.total_earned": milestone_amount,
-                      "financial_data.receivable": -milestone_amount
-                    }
+                      "financial_data.receivable": -milestone_amount,
+                    },
                   });
 
                   // Check if this is the last milestone
@@ -1006,14 +1121,60 @@ const milestoneUpdate = async (req, res) => {
                   }
 
                   console.log("Payment released successfully :)");
-                  res
-                    .status(200)
-                    .json({
-                      status: 200,
-                      success: true,
-                      message: `Payment released successfully :)`,
-                      data: response.data,
-                    });
+                  /*
+                  sending notification to buyer on milestone i payment done
+                  **/
+                  let sellerMessage;
+                  let firebase_data = {
+                    screenId: contractId,
+                    screen: "milestone",
+                  };
+                  sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} has been released to the ${seller_details.username}.`;
+
+                  const response_from_firebase =
+                    await sendNotificationFromFirebase(
+                      buyer_details.fcm_token,
+                      contract_name,
+                      sellerMessage,
+                      firebase_data
+                    );
+                  console.log(
+                    "in return from firebase -->",
+                    response_from_firebase
+                  );
+
+                  //project complete notification buyer
+                  const response_from_firebase2 =
+                    await sendNotificationFromFirebase(
+                      buyer_details.fcm_token,
+                      contract_name,
+                      "Project completed successfully!",
+                      firebase_data
+                    );
+                  console.log(
+                    "in return from firebase -->",
+                    response_from_firebase2
+                  );
+
+                  //project complete notification seller
+                  const response_from_firebase3 =
+                    await sendNotificationFromFirebase(
+                      seller_details.fcm_token,
+                      contract_name,
+                      "Project completed successfully!",
+                      firebase_data
+                    );
+                  console.log(
+                    "in return from firebase -->",
+                    response_from_firebase3
+                  );
+
+                  res.status(200).json({
+                    status: 200,
+                    success: true,
+                    message: `Payment released successfully :)`,
+                    data: response.data,
+                  });
                   // Imtiaz code End Nortification Code Needed
                 } else {
                   console.log("Operation not found.");
@@ -1039,8 +1200,8 @@ const milestoneUpdate = async (req, res) => {
             case "DECLINED": {
               {
                 // Create a record in admin_payout_approvals collection
-                const istTime = new Date().toLocaleString('en-US', {
-                  timeZone: 'Asia/Kolkata',
+                const istTime = new Date().toLocaleString("en-US", {
+                  timeZone: "Asia/Kolkata",
                   hour12: false,
                 });
                 const istTimeFormatted = new Date(istTime).toISOString();
@@ -1053,19 +1214,41 @@ const milestoneUpdate = async (req, res) => {
                   seller_id: req.user._id,
                   bank_id: bank_id,
                   amount: milestone_amount,
-                  status: 'PENDING',
+                  status: "PENDING",
                 };
 
                 // Create new collection if it doesn't exist and insert the document
                 const db = mongoose.connection.db;
-                const collection = db.collection('admin_payout_approvals');
+                const collection = db.collection("admin_payout_approvals");
                 await collection.insertOne(adminPayoutRequest);
+
+                /*
+                  sending notification to buyer on milestone i payment done
+                  **/
+                let sellerMessage;
+                let firebase_data = {
+                  screenId: contractId,
+                  screen: "milestone",
+                };
+                sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} will be released within 24 hrs to ${seller_details.username}.`;
+
+                const response_from_firebase =
+                  await sendNotificationFromFirebase(
+                    buyer_details.fcm_token,
+                    contract_name,
+                    sellerMessage,
+                    firebase_data
+                  );
+                console.log(
+                  "in return from firebase -->",
+                  response_from_firebase
+                );
 
                 return res.status(200).json({
                   status: 200,
                   success: true,
                   message: "You will recive payment within 24 hrs",
-                  data: adminPayoutRequest
+                  data: adminPayoutRequest,
                 });
               }
               break;
@@ -1095,7 +1278,7 @@ const milestoneUpdate = async (req, res) => {
 
 /**
  * Retrieves paginated milestone contracts for a authenticated user.
- * 
+ *
  * @async
  * @param {Object} req - Express request object
  * @param {Object} req.user - Authenticated user object
@@ -1104,7 +1287,7 @@ const milestoneUpdate = async (req, res) => {
  * @param {number} [req.query.page=1] - Page number for pagination (minimum: 1)
  * @param {number} [req.query.limit=5] - Number of records per page (minimum: 1, maximum: 5)
  * @param {Object} res - Express response object
- * 
+ *
  * @returns {Promise<Object>} Response object containing:
  *   - status: HTTP status code
  *   - success: Boolean indicating operation success
@@ -1115,11 +1298,11 @@ const milestoneUpdate = async (req, res) => {
  *     - pages: Total number of pages
  *     - has_more: Boolean indicating if more pages exist
  *   - message: Status message
- * 
+ *
  * @throws {401} If user is not authenticated
  * @throws {400} If page number is invalid or out of bounds
  * @throws {500} If server encounters an error
- * 
+ *
  * @description
  * This endpoint retrieves milestone contracts where the authenticated user is either
  * the buyer or seller. Results are paginated and include populated user details
@@ -1132,7 +1315,7 @@ const get_milestone_contracts = async (req, res) => {
     return res.status(401).json({
       status: 401,
       success: false,
-      message: "User authentication required"
+      message: "User authentication required",
     });
   }
   // Extract user ID from token
@@ -1150,7 +1333,7 @@ const get_milestone_contracts = async (req, res) => {
 
     // Get total count for pagination
     const total_count = await MilestoneContract.countDocuments({
-      $or: [{ buyer: user_id }, { seller: user_id }]
+      $or: [{ buyer: user_id }, { seller: user_id }],
     });
 
     // If no records exist, return early
@@ -1163,9 +1346,9 @@ const get_milestone_contracts = async (req, res) => {
           total: 0,
           page,
           pages: 0,
-          has_more: false
+          has_more: false,
         },
-        message: "No milestone contracts found"
+        message: "No milestone contracts found",
       });
     }
 
@@ -1173,30 +1356,24 @@ const get_milestone_contracts = async (req, res) => {
     const milestone_contracts = await MilestoneContract.find({
       $and: [
         {
-          $or: [
-            { buyer: user_id },
-            { seller: user_id }
-          ]
+          $or: [{ buyer: user_id }, { seller: user_id }],
         },
         {
           // Ensure buyer and seller are not both equal to user_id
           $not: {
-            $and: [
-              { buyer: user_id },
-              { seller: user_id }
-            ]
-          }
-        }
-      ]
+            $and: [{ buyer: user_id }, { seller: user_id }],
+          },
+        },
+      ],
     })
       .populate([
-        { path: 'buyer', model: Users, select: 'username email phone' },
-        { path: 'seller', model: Users, select: 'username email phone' },
-        { path: 'sender', model: Users, select: 'username email phone' },
-        { path: 'receiver', model: Users, select: 'username email phone' },
-        { path: 'milestone_id' }
+        { path: "buyer", model: Users, select: "username email phone" },
+        { path: "seller", model: Users, select: "username email phone" },
+        { path: "sender", model: Users, select: "username email phone" },
+        { path: "receiver", model: Users, select: "username email phone" },
+        { path: "milestone_id" },
       ])
-      .sort('-contract_created')
+      .sort("-contract_created")
       .skip(skip)
       .limit(limit)
       .lean(); // Convert to plain JavaScript objects
@@ -1210,7 +1387,7 @@ const get_milestone_contracts = async (req, res) => {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`,
       });
     }
 
@@ -1223,29 +1400,28 @@ const get_milestone_contracts = async (req, res) => {
         total: total_count,
         page: page,
         pages: total_pages,
-        has_more
+        has_more,
       },
-      message: "Milestone contracts retrieved successfully"
+      message: "Milestone contracts retrieved successfully",
     });
-
   } catch (err) {
     console.error("Error in get_milestone_contracts:", err);
 
     // Handle specific database errors
-    if (err.name === 'CastError') {
+    if (err.name === "CastError") {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: "Invalid ID format in query"
+        message: "Invalid ID format in query",
       });
     }
 
-    if (err.name === 'ValidationError') {
+    if (err.name === "ValidationError") {
       return res.status(400).json({
         status: 400,
         success: false,
         message: "Validation error",
-        errors: Object.values(err.errors).map(e => e.message)
+        errors: Object.values(err.errors).map((e) => e.message),
       });
     }
 
@@ -1254,7 +1430,10 @@ const get_milestone_contracts = async (req, res) => {
       status: 500,
       success: false,
       message: "Server error while retrieving milestone contracts",
-      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+      error:
+        process.env.NODE_ENV === "DEVELOPMENT"
+          ? err.message
+          : "Internal server error",
     });
   }
 };
@@ -1285,53 +1464,59 @@ const get_milestone_contracts_users = async (req, res) => {
     return res.status(401).json({
       status: 401,
       success: false,
-      message: "User authentication required"
+      message: "User authentication required",
     });
   }
   // Extract user ID from token
   const user_id = req.user._id;
-  
+
   try {
     // Input validation
-    
+
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 10; // Fixed limit of 10 contracts per page
     const skip = (page - 1) * limit;
-    const user_type = req.query.user_type || "all"; 
-    
+    const user_type = req.query.user_type || "all";
+
     // Establish database connection
     Connection(URL);
-    
+
     // Build query based on user_type
     let query = {};
     switch (user_type.toLowerCase()) {
-      case 'sender':
-        console.log("Getting contracts for User ID:", user_id.toString(), "as sender at page"+page);
+      case "sender":
+        console.log(
+          "Getting contracts for User ID:",
+          user_id.toString(),
+          "as sender at page" + page
+        );
         query = { sender: user_id };
         break;
-        case 'receiver':
-          query = { receiver: user_id };
-          console.log("Getting contracts for User ID:", user_id.toString(), "as receiver at page"+page);
-          break;
-          default: // 'all' or any other value
-          console.log("Getting contracts for User ID:", user_id.toString(), "at page"+page);
-          query = {
-            $and: [
+      case "receiver":
+        query = { receiver: user_id };
+        console.log(
+          "Getting contracts for User ID:",
+          user_id.toString(),
+          "as receiver at page" + page
+        );
+        break;
+      default: // 'all' or any other value
+        console.log(
+          "Getting contracts for User ID:",
+          user_id.toString(),
+          "at page" + page
+        );
+        query = {
+          $and: [
             {
-              $or: [
-                { buyer: user_id },
-                { seller: user_id }
-              ]
+              $or: [{ buyer: user_id }, { seller: user_id }],
             },
             {
               $not: {
-                $and: [
-                  { buyer: user_id },
-                  { seller: user_id }
-                ]
-              }
-            }
-          ]
+                $and: [{ buyer: user_id }, { seller: user_id }],
+              },
+            },
+          ],
         };
     }
 
@@ -1348,14 +1533,14 @@ const get_milestone_contracts_users = async (req, res) => {
           total: 0,
           page,
           pages: 0,
-          has_more: false
+          has_more: false,
         },
-        message: "No milestone contracts found"
+        message: "No milestone contracts found",
       });
     }
 
     // Calculate pagination metadata
-    const total_pages = Math.ceil(total_count / limit); 
+    const total_pages = Math.ceil(total_count / limit);
     const has_more = page < total_pages;
 
     // Handle case where page number is out of bounds
@@ -1363,25 +1548,23 @@ const get_milestone_contracts_users = async (req, res) => {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`,
       });
     }
 
     // Update milestone contracts query
     const milestone_contracts = await MilestoneContract.find(query)
       .populate([
-        { path: 'buyer', model: Users, select: 'username email phone' },
-        { path: 'seller', model: Users, select: 'username email phone' },
-        { path: 'sender', model: Users, select: 'username email phone' },
-        { path: 'receiver', model: Users, select: 'username email phone' },
-        { path: 'milestone_id' }
+        { path: "buyer", model: Users, select: "username email phone" },
+        { path: "seller", model: Users, select: "username email phone" },
+        { path: "sender", model: Users, select: "username email phone" },
+        { path: "receiver", model: Users, select: "username email phone" },
+        { path: "milestone_id" },
       ])
-      .sort('-contract_created')
+      .sort("-contract_created")
       .skip(skip)
       .limit(limit)
       .lean(); // Convert to plain JavaScript objects
-
-    
 
     // Success response
     return res.status(200).json({
@@ -1392,29 +1575,28 @@ const get_milestone_contracts_users = async (req, res) => {
         total: total_count,
         page: page,
         pages: total_pages,
-        has_more
+        has_more,
       },
-      message: "Milestone contracts retrieved successfully"
+      message: "Milestone contracts retrieved successfully",
     });
-
   } catch (err) {
     console.error("Error in get_milestone_contracts:", err);
 
     // Handle specific database errors
-    if (err.name === 'CastError') {
+    if (err.name === "CastError") {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: "Invalid ID format in query"
+        message: "Invalid ID format in query",
       });
     }
 
-    if (err.name === 'ValidationError') {
+    if (err.name === "ValidationError") {
       return res.status(400).json({
         status: 400,
         success: false,
         message: "Validation error",
-        errors: Object.values(err.errors).map(e => e.message)
+        errors: Object.values(err.errors).map((e) => e.message),
       });
     }
 
@@ -1423,14 +1605,17 @@ const get_milestone_contracts_users = async (req, res) => {
       status: 500,
       success: false,
       message: "Server error while retrieving milestone contracts",
-      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+      error:
+        process.env.NODE_ENV === "DEVELOPMENT"
+          ? err.message
+          : "Internal server error",
     });
   }
 };
 
 /**
  * Retrieves paginated contracts between two specified users.
- * 
+ *
  * @param {Object} req - Express request object
  * @param {Object} req.user - Authenticated user object from token
  * @param {string} req.user._id - ID of authenticated user
@@ -1439,18 +1624,18 @@ const get_milestone_contracts_users = async (req, res) => {
  * @param {Object} req.query - Query parameters
  * @param {number} [req.query.page=1] - Page number for pagination
  * @param {Object} res - Express response object
- * 
+ *
  * @returns {Object} Response object containing:
  *   - status: HTTP status code
  *   - success: Boolean indicating operation success
  *   - data: Array of contract objects (populated with user and milestone details)
  *   - pagination: Object containing pagination details (total, page, pages, has_more)
  *   - message: Description of the operation result
- * 
+ *
  * @throws {401} If user is not authenticated
  * @throws {400} If other_user_id is missing or page number is invalid
  * @throws {500} For server errors during contract retrieval
- * 
+ *
  * @description
  * Fetches contracts where the authenticated user and specified other user are either
  * buyer or seller. Results are paginated with 10 items per page and include populated
@@ -1462,7 +1647,7 @@ const getContractsBetweenUsers = async (req, res) => {
     return res.status(401).json({
       status: 401,
       success: false,
-      message: "User authentication required"
+      message: "User authentication required",
     });
   }
 
@@ -1472,30 +1657,34 @@ const getContractsBetweenUsers = async (req, res) => {
     return res.status(400).json({
       status: 400,
       success: false,
-      message: "Other user ID is required"
+      message: "Other user ID is required",
     });
   }
 
   // Extract user ID from token
   const user_id = req.user._id;
-  console.log("Fetching contracts between User ID:", user_id.toString(), "and Other User ID:", other_user_id);
+  console.log(
+    "Fetching contracts between User ID:",
+    user_id.toString(),
+    "and Other User ID:",
+    other_user_id
+  );
 
   try {
-
     // Extract pagination params with defaults
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = 10; // Fixed limit of 10 contracts per page
     const skip = (page - 1) * limit;
 
-    // Establish database connection  
+    // Establish database connection
     Connection(URL);
 
     // Get total count for pagination
     const total_count = await MilestoneContract.countDocuments({
       $or: [
         { buyer: user_id, seller: other_user_id },
-        { buyer: other_user_id, seller: user_id }
-      ]
+        { buyer: other_user_id, seller: user_id },
+      ],
     });
 
     // Calculate pagination metadata
@@ -1507,7 +1696,7 @@ const getContractsBetweenUsers = async (req, res) => {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: `Page ${page} does not exist. Total pages available: ${total_pages}`
+        message: `Page ${page} does not exist. Total pages available: ${total_pages}`,
       });
     }
 
@@ -1515,17 +1704,17 @@ const getContractsBetweenUsers = async (req, res) => {
     const contracts = await MilestoneContract.find({
       $or: [
         { buyer: user_id, seller: other_user_id },
-        { buyer: other_user_id, seller: user_id }
-      ]
+        { buyer: other_user_id, seller: user_id },
+      ],
     })
       .populate([
-        { path: 'buyer', model: Users, select: 'username email phone' },
-        { path: 'seller', model: Users, select: 'username email phone' },
-        { path: 'sender', model: Users, select: 'username email phone' },
-        { path: 'receiver', model: Users, select: 'username email phone' },
-        { path: 'milestone_id' }
+        { path: "buyer", model: Users, select: "username email phone" },
+        { path: "seller", model: Users, select: "username email phone" },
+        { path: "sender", model: Users, select: "username email phone" },
+        { path: "receiver", model: Users, select: "username email phone" },
+        { path: "milestone_id" },
       ])
-      .sort('-contract_created')
+      .sort("-contract_created")
       .skip(skip)
       .limit(limit)
       .lean();
@@ -1540,9 +1729,9 @@ const getContractsBetweenUsers = async (req, res) => {
           total: 0,
           page,
           pages: 0,
-          has_more: false
+          has_more: false,
         },
-        message: "No contracts found between the users"
+        message: "No contracts found between the users",
       });
     }
 
@@ -1555,20 +1744,19 @@ const getContractsBetweenUsers = async (req, res) => {
         total: total_count,
         page: page,
         pages: total_pages,
-        has_more
+        has_more,
       },
-      message: "Contracts fetched successfully"
+      message: "Contracts fetched successfully",
     });
-
   } catch (err) {
     console.error("Error in getContractsBetweenUsers:", err);
 
     // Handle specific database errors
-    if (err.name === 'CastError') {
+    if (err.name === "CastError") {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: "Invalid ID format"
+        message: "Invalid ID format",
       });
     }
 
@@ -1577,7 +1765,10 @@ const getContractsBetweenUsers = async (req, res) => {
       status: 500,
       success: false,
       message: "Server error while retrieving contracts",
-      error: process.env.NODE_ENV === 'DEVELOPMENT' ? err.message : 'Internal server error'
+      error:
+        process.env.NODE_ENV === "DEVELOPMENT"
+          ? err.message
+          : "Internal server error",
     });
   }
 };
@@ -1588,5 +1779,5 @@ module.exports = {
   milestoneUpdate,
   get_milestone_contracts,
   getContractsBetweenUsers,
-  get_milestone_contracts_users
+  get_milestone_contracts_users,
 };

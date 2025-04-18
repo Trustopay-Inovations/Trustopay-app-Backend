@@ -2,10 +2,10 @@ const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
-const { AI_Subscription } = require('../model/ai_subscription.model')
-const { validationResult} = require("express-validator");
+const { AI_Subscription } = require("../model/ai_subscription.model");
+const { validationResult } = require("express-validator");
 const { sendNotificationFromFirebase } = require("./notification_controller");
-const { OpenAI } = require('openai');  // Updated import for v4.x.x
+const { OpenAI } = require("openai"); // Updated import for v4.x.x
 const OPEN_SEA_API_KEY = process.env.OPEN_SEA_API_KEY;
 
 // Initialize OpenAI API
@@ -15,7 +15,11 @@ const openai = new OpenAI({
 
 // ----------------------------------------------------------------------------------------------------------------------
 // Function to generate AI response using OpenAI
-const milestone_generate_with_openai = async (role, description, currentDate) => {
+const milestone_generate_with_openai = async (
+  role,
+  description,
+  currentDate
+) => {
   const prompt = `
     Based on the following inputs:
     1. Role: ${role.trim()}
@@ -104,17 +108,20 @@ const milestone_generate_with_openai = async (role, description, currentDate) =>
 
   try {
     const response = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      model: "gpt-3.5-turbo",
       messages: [
-        { role: 'user', content: prompt.trim() },
-        { role: 'system', content: `You are a helpful assistant specializing in generating project proposals. Pay close attention to budget calculations and ensure the milestone amounts add up to the total project budget. Prioritize accuracy and completeness in your responses.` }
+        { role: "user", content: prompt.trim() },
+        {
+          role: "system",
+          content: `You are a helpful assistant specializing in generating project proposals. Pay close attention to budget calculations and ensure the milestone amounts add up to the total project budget. Prioritize accuracy and completeness in your responses.`,
+        },
       ],
     });
 
     return response.choices[0].message.content.trim();
   } catch (error) {
-    console.error('Error calling OpenAI API:', error.message);
-    throw new Error('Failed to generate AI response. Please try again later.');
+    console.error("Error calling OpenAI API:", error.message);
+    throw new Error("Failed to generate AI response. Please try again later.");
   }
 };
 // Function to process and validate AI response
@@ -123,32 +130,42 @@ const processAiResponse = (aiResponse) => {
   try {
     parsedResponse = JSON.parse(aiResponse);
   } catch (parseError) {
-    console.error('Error parsing AI response:', parseError.message);
-    throw new Error('Failed to parse AI response. Please try again later.');
+    console.error("Error parsing AI response:", parseError.message);
+    throw new Error("Failed to parse AI response. Please try again later.");
   }
 
   // Validate the parsed response
-  if (!parsedResponse || !parsedResponse.project_budget || !Array.isArray(parsedResponse.milestones)) {
-    console.error('Invalid AI response structure:', parsedResponse);
-    throw new Error('Invalid AI response structure. Please try again later.');
+  if (
+    !parsedResponse ||
+    !parsedResponse.project_budget ||
+    !Array.isArray(parsedResponse.milestones)
+  ) {
+    console.error("Invalid AI response structure:", parsedResponse);
+    throw new Error("Invalid AI response structure. Please try again later.");
   }
 
   // Check if milestone amounts add up to the project budget
-  const totalMilestoneAmount = parsedResponse.milestones.reduce((sum, milestone) => sum + milestone.milestone_amount, 0);
+  const totalMilestoneAmount = parsedResponse.milestones.reduce(
+    (sum, milestone) => sum + milestone.milestone_amount,
+    0
+  );
   if (totalMilestoneAmount !== parsedResponse.project_budget) {
-
     if (totalMilestoneAmount <= 9900000 && totalMilestoneAmount >= 200) {
-
       parsedResponse.project_budget = totalMilestoneAmount;
-      console.log("milestone ammount is not matching up but it is in range of 200 to 9900000------>", totalMilestoneAmount);
+      console.log(
+        "milestone ammount is not matching up but it is in range of 200 to 9900000------>",
+        totalMilestoneAmount
+      );
       return parsedResponse;
     }
 
-    console.error('Milestone amounts do not add up to the project budget:', {
+    console.error("Milestone amounts do not add up to the project budget:", {
       totalMilestoneAmount,
       projectBudget: parsedResponse.project_budget,
     });
-    throw new Error('Milestone amounts do not add up to the project budget. Please try again later.');
+    throw new Error(
+      "Milestone amounts do not add up to the project budget. Please try again later."
+    );
   }
 
   return parsedResponse;
@@ -162,7 +179,7 @@ const milestoneContractWithAi = async (req, res) => {
     return res.status(401).json({
       status: 401,
       success: false,
-      message: 'User authentication required. Please log in.',
+      message: "User authentication required. Please log in.",
     });
   }
 
@@ -174,7 +191,8 @@ const milestoneContractWithAi = async (req, res) => {
   if (!role?.trim() || !description?.trim()) {
     return res.status(400).json({
       success: false,
-      error: 'Both "role" and "description" fields are required and cannot be empty.'
+      error:
+        'Both "role" and "description" fields are required and cannot be empty.',
     });
   }
 
@@ -183,7 +201,7 @@ const milestoneContractWithAi = async (req, res) => {
     return res.status(400).json({
       status: 400,
       success: false,
-      error: 'For free tier, you have only 300 character limits.'
+      error: "For free tier, you have only 300 character limits.",
     });
   }
 
@@ -194,22 +212,30 @@ const milestoneContractWithAi = async (req, res) => {
   if (!subscription) {
     return res.status(404).json({
       success: false,
-      error: 'User subscription not found.'
+      error: "User subscription not found.",
     });
   }
 
   const { type, free_tier_usage, paid_tier_usage } = subscription;
-  const is_free_tier = type === 'free';
-  const is_paid_tier = type === 'paid';
-  const active_status = 'active';
+  const is_free_tier = type === "free";
+  const is_paid_tier = type === "paid";
+  const active_status = "active";
 
   // Check usage limits
-  if ((is_free_tier && free_tier_usage.status === active_status && free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
-    (is_paid_tier && paid_tier_usage.status === active_status && paid_tier_usage.requests_made >= paid_tier_usage.request_limit)) {
+  if (
+    (is_free_tier &&
+      free_tier_usage.status === active_status &&
+      free_tier_usage.requests_made >= free_tier_usage.request_limit) ||
+    (is_paid_tier &&
+      paid_tier_usage.status === active_status &&
+      paid_tier_usage.requests_made >= paid_tier_usage.request_limit)
+  ) {
     return res.status(403).json({
       status: 403,
       success: false,
-      error: `${is_free_tier ? 'Free' : 'Paid'} tier limits exceeded. Please upgrade your subscription.`,
+      error: `${
+        is_free_tier ? "Free" : "Paid"
+      } tier limits exceeded. Please upgrade your subscription.`,
     });
   }
 
@@ -220,8 +246,14 @@ const milestoneContractWithAi = async (req, res) => {
   // Loop to handle retries if processing fails
   while (attempts < maxAttempts) {
     try {
-      console.log(`Attempt ${attempts + 1} to generate contract details with OpenAI.`);
-      const aiResponse = await milestone_generate_with_openai(role, description, currentDate);
+      console.log(
+        `Attempt ${attempts + 1} to generate contract details with OpenAI.`
+      );
+      const aiResponse = await milestone_generate_with_openai(
+        role,
+        description,
+        currentDate
+      );
       parsedResponse = processAiResponse(aiResponse);
       // If processing is successful, break the loop
       break;
@@ -229,7 +261,8 @@ const milestoneContractWithAi = async (req, res) => {
       attempts++;
       if (attempts >= maxAttempts) {
         return res.status(500).json({
-          error: 'Failed to generate contract details after multiple attempts. Please try again later.',
+          error:
+            "Failed to generate contract details after multiple attempts. Please try again later.",
         });
       }
     }
@@ -260,7 +293,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
   const errors = validationResult(req);
   const contractId = req.params.id;
   const action_type = req.body.action_type;
-  
+
   if (!errors.isEmpty()) {
     res.status(400).json({
       status: 400,
@@ -274,7 +307,6 @@ const updateContractAcceptanceStatus = async (req, res) => {
       let contract_acceptance_status = [];
 
       if (action_type === "ACCEPTED") {
-
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -292,7 +324,6 @@ const updateContractAcceptanceStatus = async (req, res) => {
       }
 
       if (action_type === "DECLINED") {
-
         contract_acceptance_status.push(
           {
             contract_enum_name: "PENDING",
@@ -307,7 +338,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
             status: true,
           }
         );
-      };
+      }
       Connection(URL);
       const updatedContract = await Contract.findByIdAndUpdate(
         contractId,
@@ -321,7 +352,15 @@ const updateContractAcceptanceStatus = async (req, res) => {
       );
 
       console.log("update-contract", updatedContract);
-      const { sender, receiver, seller, buyer, project_name, project_amount, _id } = updatedContract;
+      const {
+        sender,
+        receiver,
+        seller,
+        buyer,
+        project_name,
+        project_amount,
+        _id,
+      } = updatedContract;
 
       const sender_data = await Users.findById({ _id: sender });
       const receiver_data = await Users.findById({ _id: receiver });
@@ -329,21 +368,22 @@ const updateContractAcceptanceStatus = async (req, res) => {
       //  const buyer_data  = await Users.findById({_id:buyer});
 
       if (sender_data || receiver_data) {
-        const { fcm_token: sender_token, username: sender_username } = sender_data
-        const { fcm_token: receiver_token, username: receiver_username } = receiver_data
+        const { fcm_token: sender_token, username: sender_username } =
+          sender_data;
+        const { fcm_token: receiver_token, username: receiver_username } =
+          receiver_data;
         // const {fcm_token: seller_token,username:seller_username} = seller_data
         // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
         if (sender_token || receiver_token) {
-          // let buyerMessage 
+          // let buyerMessage
           // let sellerMessage;
           // let receiverMessage;
           let senderMessage;
           let firebase_data = {
             screenId: _id.toString(),
-            screen: "ContractScreen"
+            screen: "milestone",
           };
           if (action_type === "ACCEPTED") {
-
             // Notification messages
             // buyerMessage= `Contract verified and accepted, proceed to make payment`;
             // sellerMessage= `Contract verified and accepted`;
@@ -353,28 +393,34 @@ const updateContractAcceptanceStatus = async (req, res) => {
             // ]);
 
             //update payable
-            await Users.findByIdAndUpdate(
-              buyer._id,
-              { $inc: { "financial_data.payable": project_amount } }
-            );
+            await Users.findByIdAndUpdate(buyer._id, {
+              $inc: { "financial_data.payable": project_amount },
+            });
 
             //update receivable
-            await Users.findByIdAndUpdate(
-              seller._id,
-              { $inc: { "financial_data.receivable": project_amount } }
+            await Users.findByIdAndUpdate(seller._id, {
+              $inc: { "financial_data.receivable": project_amount },
+            });
+
+            senderMessage = `${receiver_username} accepted the contract "${project_name}". Please make payment.`;
+            const response_from_firebase = await sendNotificationFromFirebase(
+              sender_token,
+              project_name,
+              senderMessage,
+              firebase_data
             );
-
-            senderMessage = `${receiver_username} has accepted the contract "${project_name}". You can proceed with the next steps.`;
-            const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name, senderMessage, firebase_data);
             console.log("in return from firebase -->", response_from_firebase);
-
           }
           if (action_type === "DECLINED") {
-            senderMessage = `${receiver_username} has declined the contract for the project "${project_name}". Please review the details and revise if necessary.`;
-            const response_from_firebase = await sendNotificationFromFirebase(sender_token, project_name, senderMessage, firebase_data);
+            senderMessage = `${receiver_username} declined the contract "${project_name}". Please revise and resubmit.`;
+            const response_from_firebase = await sendNotificationFromFirebase(
+              sender_token,
+              project_name,
+              senderMessage,
+              firebase_data
+            );
             console.log("in return from firebase -->", response_from_firebase);
           }
-
         }
       }
 
@@ -398,8 +444,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
   }
 };
 
-
 module.exports = {
   updateContractAcceptanceStatus,
-  milestoneContractWithAi
+  milestoneContractWithAi,
 };
