@@ -1,6 +1,5 @@
 const admin = require("firebase-admin");
 const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-83ebc276d5.json");
-const { sendNotificationFromFirebase } = require("./notification_controller");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
