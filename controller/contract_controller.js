@@ -380,18 +380,10 @@ const updateContractAcceptanceStatus = async (req, res) => {
           // let receiverMessage;
           let senderMessage;
           let firebase_data = {
-            screenId: _id.toString(),
+            screenId: updatedContract._id,
             screen: "milestone",
           };
           if (action_type === "ACCEPTED") {
-            // Notification messages
-            // buyerMessage= `Contract verified and accepted, proceed to make payment`;
-            // sellerMessage= `Contract verified and accepted`;
-            // const response_from_firebase = await Promise.all([
-            //   sendNotificationFromFirebase(buyer_token, project_name,buyerMessage,firebase_data),
-            //   sendNotificationFromFirebase(seller_token, project_name,sellerMessage,firebase_data),
-            // ]);
-
             //update payable
             await Users.findByIdAndUpdate(buyer._id, {
               $inc: { "financial_data.payable": project_amount },

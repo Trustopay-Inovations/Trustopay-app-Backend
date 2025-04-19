@@ -1,15 +1,20 @@
 const admin = require("firebase-admin");
 const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-83ebc276d5.json");
-const { sendNotificationFromFirebase } = require("./notification_controller");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
 });
 
 const sendNotificationFromFirebase = async (token, title, body, data) => {
+  // Ensure all values in the data object are strings
+  const stringifiedData = Object.keys(data).reduce((acc, key) => {
+    acc[key] = String(data[key]); // Convert each value to a string
+    return acc;
+  }, {});
+
   const message = {
     data: {
-      ...data,
+      ...stringifiedData,
     },
     notification: {
       title: title,

@@ -76,18 +76,17 @@ const milestoneContractCreate = async (req, res) => {
       success: false,
       message: "Receiver not found",
     });
-  } else {
-    const { fcm_token: receiver_token } = receiver_exist;
   }
+
   if (!sender_exist) {
     return res.status(404).json({
       status: 404,
       success: false,
       message: "Sender not found",
     });
-  } else {
-    const { username: sender_name } = sender_exist;
   }
+  const { username: sender_name } = sender_exist;
+  const { fcm_token: receiver_token } = receiver_exist;
 
   console.log("user " + sender + " creating contract with" + receiver);
 
@@ -303,9 +302,8 @@ const milestoneContractCreate = async (req, res) => {
         //sending notification to receiver
         if (receiver_token) {
           let sellerMessage;
-          let project_name = contract_create.name;
           let firebase_data = {
-            screenId: contract_create._id,
+            screenId: user_contract_create.id,
             screen: "milestone",
           };
           sellerMessage = `${sender_name} wants to create a project ${project_name}. Please review the contract.`;
@@ -587,18 +585,36 @@ const milestoneUpdate = async (req, res) => {
       mongoose.Types.ObjectId.createFromHexString(reqContractId);
 
     // Fetch milestone contract data and populate milestone_id field
-    const fetched_contract = await MilestoneContract.findById(contractId);
+    const fetched_contract = await MilestoneContract.findById(
+      contractId
+    ).populate([
+      { path: "buyer", model: Users, select: "username email phone" },
+      { path: "seller", model: Users, select: "username email phone" },
+    ]);
 
-    if (contractId) {
-      let contract_name = fetched_contract.name;
-      let seller_id = fetched_contract.seller;
-      let buyer_id = fetched_contract.buyer;
+    // console.log("====================Fetched Contract: ", fetched_contract);
 
-      if (buyer_id && seller_id) {
-        const buyer_details = await Users.findById(buyer_id);
-        const seller_details = await Users.findById(seller_id);
-      }
+    if (!contractId) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "contract ID not found",
+      });
     }
+
+    const seller_id = fetched_contract.seller.id;
+    const buyer_id = fetched_contract.buyer.id;
+
+    if (!buyer_id || !seller_id) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid buyer or seller id format",
+      });
+    }
+
+    const buyer_details = await Users.findById(buyer_id);
+    const seller_details = await Users.findById(seller_id);
 
     // Check if milestone contract data exists
     const fetched_milestone_data = await Milestone.findById(
@@ -623,7 +639,9 @@ const milestoneUpdate = async (req, res) => {
         message: "You are not authorized to update this milestone.",
       });
     } else {
-      if (user_id_from_token == fetched_contract.buyer) {
+      if (
+        user_id_from_token.toString() == fetched_contract.buyer._id.toString()
+      ) {
         role = "BUYER";
       } else {
         role = "SELLER";
@@ -718,7 +736,7 @@ const milestoneUpdate = async (req, res) => {
 
               const response_from_firebase = await sendNotificationFromFirebase(
                 seller_details.fcm_token,
-                contract_name,
+                fetched_contract.name,
                 sellerMessage,
                 firebase_data
               );
@@ -752,6 +770,7 @@ const milestoneUpdate = async (req, res) => {
             message: "Operation not found.",
           });
         }
+        break;
       case "SELLER":
         // seller can update deleverd_by_seller && release Payment
         if (Operation == "DELIVERED") {
@@ -778,7 +797,7 @@ const milestoneUpdate = async (req, res) => {
 
               const response_from_firebase = await sendNotificationFromFirebase(
                 buyer_details.fcm_token,
-                contract_name,
+                fetched_contract.name,
                 sellerMessage,
                 firebase_data
               );
@@ -847,7 +866,7 @@ const milestoneUpdate = async (req, res) => {
 
               const response_from_firebase = await sendNotificationFromFirebase(
                 buyer_details.fcm_token,
-                contract_name,
+                fetched_contract.name,
                 sellerMessage,
                 firebase_data
               );
@@ -1124,6 +1143,7 @@ const milestoneUpdate = async (req, res) => {
                   /*
                   sending notification to buyer on milestone i payment done
                   **/
+
                   let sellerMessage;
                   let firebase_data = {
                     screenId: contractId,
@@ -1134,7 +1154,7 @@ const milestoneUpdate = async (req, res) => {
                   const response_from_firebase =
                     await sendNotificationFromFirebase(
                       buyer_details.fcm_token,
-                      contract_name,
+                      fetched_contract.name,
                       sellerMessage,
                       firebase_data
                     );
@@ -1147,7 +1167,7 @@ const milestoneUpdate = async (req, res) => {
                   const response_from_firebase2 =
                     await sendNotificationFromFirebase(
                       buyer_details.fcm_token,
-                      contract_name,
+                      fetched_contract.name,
                       "Project completed successfully!",
                       firebase_data
                     );
@@ -1160,7 +1180,7 @@ const milestoneUpdate = async (req, res) => {
                   const response_from_firebase3 =
                     await sendNotificationFromFirebase(
                       seller_details.fcm_token,
-                      contract_name,
+                      fetched_contract.name,
                       "Project completed successfully!",
                       firebase_data
                     );
@@ -1225,6 +1245,7 @@ const milestoneUpdate = async (req, res) => {
                 /*
                   sending notification to buyer on milestone i payment done
                   **/
+
                 let sellerMessage;
                 let firebase_data = {
                   screenId: contractId,
@@ -1235,7 +1256,7 @@ const milestoneUpdate = async (req, res) => {
                 const response_from_firebase =
                   await sendNotificationFromFirebase(
                     buyer_details.fcm_token,
-                    contract_name,
+                    fetched_contract.name,
                     sellerMessage,
                     firebase_data
                   );
@@ -1262,6 +1283,7 @@ const milestoneUpdate = async (req, res) => {
             message: "Operation not found.",
           });
         }
+        break;
     }
   } catch (err) {
     // Handle errors
