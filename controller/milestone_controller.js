@@ -33,18 +33,21 @@ const milestoneContractCreate = async (req, res) => {
   } = req.body;
 
   if (!trade_type) {
+    console.log('Trade type is required');
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Trade type is required" });
   }
 
   if (!services) {
+    console.log('Services are required');
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Services are required" });
   }
 
   if (!project_name) {
+    console.log('Project name is required');
     return res.status(400).json({
       status: 400,
       success: false,
@@ -53,6 +56,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!project_description) {
+    console.log('Project description is required');
     return res.status(400).json({
       status: 400,
       success: false,
@@ -61,6 +65,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!receiver) {
+    console.log('Receiver is required');
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Receiver is required" });
@@ -71,6 +76,7 @@ const milestoneContractCreate = async (req, res) => {
   const sender_exist = await Users.findById(sender);
 
   if (!receiver_exist) {
+    console.log('Receiver not found');
     return res.status(404).json({
       status: 404,
       success: false,
@@ -79,6 +85,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!sender_exist) {
+    console.log('Sender not found');
     return res.status(404).json({
       status: 404,
       success: false,
@@ -93,6 +100,7 @@ const milestoneContractCreate = async (req, res) => {
   let buyer, seller;
 
   if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
+    console.log('At least one milestone should be provided');
     return res.status(400).json({
       status: 400,
       success: false,
@@ -110,6 +118,7 @@ const milestoneContractCreate = async (req, res) => {
       seller = new mongoose.Types.ObjectId(receiver);
       break;
     default:
+      console.log('Invalid trade type');
       return res.status(400).json({
         status: 400,
         success: false,
@@ -136,6 +145,7 @@ const milestoneContractCreate = async (req, res) => {
       );
 
       if (invalidMilestones.length > 0) {
+        console.log('Milestone amount should be a valid number');
         return res.status(400).json({
           status: 400,
           success: false,
@@ -203,12 +213,14 @@ const milestoneContractCreate = async (req, res) => {
       const project_amount = total;
 
       if (project_amount < 200 || project_amount > 9900000) {
+        console.log('Project amount should be between 200 and 9900000');
         validationErrors.push(
           "Project amount should be between 200 and 9900000"
         );
       }
 
       if (validationErrors.length > 0) {
+        console.log(validationErrors.join(", "));
         return res.status(400).json({
           status: 400,
           success: false,
@@ -254,12 +266,9 @@ const milestoneContractCreate = async (req, res) => {
         contract_id: contract_create._id,
         milestone: milestones,
       });
-      // Store the milestone ID in the contract
-      // contract.milestone_id = contract.milestone_id || ''; // Ensure milestones is an array
-      // contract_create.milestone_id=(milestone_create._id) || ''; // Add the milestone ID
 
       const milestone_contract_create = await milestone_create.save();
-      contract_create.milestone_id = milestone_contract_create._id; // Set the milestone ID
+      contract_create.milestone_id = milestone_contract_create._id;
       const user_contract_create = await (
         await contract_create.save()
       ).populate({ path: "milestone_id" });
@@ -278,7 +287,6 @@ const milestoneContractCreate = async (req, res) => {
           { $push: { user_contracts: user_contract_obj } },
           { new: true }
         );
-        // console.log(sender_update);
 
         //on receiver side
         let receiver_contract_obj = {
@@ -291,9 +299,6 @@ const milestoneContractCreate = async (req, res) => {
           { $push: { user_contracts: receiver_contract_obj } }
         );
 
-        // console.log(receiver_update);
-
-        // Execute both updates in parallel
         const [insert_contract_id, insert_on_receiver] = await Promise.all([
           sender_update,
           receiver_update,
@@ -320,6 +325,7 @@ const milestoneContractCreate = async (req, res) => {
         }
 
         const { user_contracts } = insert_contract_id;
+        console.log('Milestone Contract created successfully');
         res.status(201).json({
           status: 201,
           success: true,
