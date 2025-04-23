@@ -47,7 +47,7 @@ const initializeSocket = (server) => {
         socket.join(roomID);
         onlineUsers.set(userId, socket.id);
         io.to(roomID).emit("total_clients", onlineUsers.size);
-        console.log(`User ${userId} joined room: ${roomID}`);
+        console.log(User ${userId} joined room: ${roomID});
       } catch (err) {
         console.error("Error joining room:", err);
         socket.emit("error", {
@@ -64,7 +64,7 @@ const initializeSocket = (server) => {
       socket.leave(roomID);
       onlineUsers.delete(userId);
       io.to(roomID).emit("total_clients", onlineUsers.size);
-      console.log(`User ${userId} left room: ${roomID}`);
+      console.log(User ${userId} left room: ${roomID});
     });
 
     socket.on("rejoinRoom", ({ roomID }) => {
@@ -73,7 +73,7 @@ const initializeSocket = (server) => {
         return;
       }
       socket.join(roomID);
-      console.log(`User rejoined room: ${roomID}`);
+      console.log(User rejoined room: ${roomID});
     });
 
     socket.on("sendMessage", async (data) => {
@@ -118,34 +118,49 @@ const initializeSocket = (server) => {
         const receiverSocketId = onlineUsers.get(receiver);
         if (!receiverSocketId) {
           // Receiver is offline, handle notification logic here
-          console.log(`User ${receiver} is offline. Sending notification.`);
+          console.log(User ${receiver} is offline. Sending notification.);
 
-          const receiver_data = await Users.findById({ _id: receiver });
-          const sender_data = await Users.findById({ _id: sender });
-          if (sender_data || receiver_data) {
-            const { fcm_token: receiver_token } = receiver_data;
-            if (seller_token) {
-              let sellerMessage;
-              let firebase_data = {
-                roomId: roomID,
-                screen: "chat",
-                receiverId: receiver,
-                receiverName: receiver_data.username,
-                receiverPhone: receiver_data.phone,
-                receiverMail: receiver_data.email,
-              };
-              sellerMessage = `${sender_data.username} sent you message`;
-              const response_from_firebase = await sendNotificationFromFirebase(
-                receiver_token,
-                sellerMessage,
-                content,
-                firebase_data
-              );
-              console.log(
-                "in return from firebase -->",
-                response_from_firebase
-              );
+          try {
+            // Fetch receiver and sender data in parallel
+            const [receiver_data, sender_data] = await Promise.all([
+              Users.findById({ _id: receiver }),
+              Users.findById({ _id: sender }),
+            ]);
+
+            if (!receiver_data || !sender_data) {
+              console.error("Receiver or sender data not found.");
+              return;
             }
+
+            const { fcm_token: receiver_token } = receiver_data;
+            if (!receiver_token) {
+              console.error("Receiver does not have a valid FCM token.");
+              return;
+            }
+
+            let firebase_data = {
+              roomId: roomID,
+              screen: "chat",
+              receiverId: receiver,
+              receiverName: receiver_data.username,
+              receiverPhone: receiver_data.phone,
+              receiverMail: receiver_data.email,
+            };
+            let sellerMessage = ${sender_data.username} sent you a message;
+
+            // Send notification
+            const response_from_firebase = await sendNotificationFromFirebase(
+              receiver_token,
+              sellerMessage,
+              content,
+              firebase_data
+            );
+            console.log(
+              "Notification sent successfully:",
+              response_from_firebase
+            );
+          } catch (err) {
+            console.error("Error handling offline notification:", err);
           }
         }
       } catch (err) {
