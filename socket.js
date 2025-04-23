@@ -49,7 +49,7 @@ const initializeSocket = (server) => {
         socket.join(roomID);
         onlineUsers.set(userId, socket.id);
         io.to(roomID).emit("total_clients", onlineUsers.size);
-        console.log("User ${userId} joined room: ${roomID}");
+        console.log(`User ${userId} joined room: ${roomID}`);
       } catch (err) {
         console.error("Error joining room:", err);
         socket.emit("error", {
@@ -66,7 +66,7 @@ const initializeSocket = (server) => {
       socket.leave(roomID);
       onlineUsers.delete(userId);
       io.to(roomID).emit("total_clients", onlineUsers.size);
-      console.log("User ${userId} left room: ${roomID}");
+      console.log(`User ${userId} left room: ${roomID}`);
     });
 
     socket.on("rejoinRoom", ({ roomID }) => {
@@ -75,7 +75,7 @@ const initializeSocket = (server) => {
         return;
       }
       socket.join(roomID);
-      console.log("User rejoined room: ${roomID}");
+      console.log(`User rejoined room: ${roomID}`);
     });
 
     socket.on("sendMessage", async (data) => {
@@ -120,7 +120,7 @@ const initializeSocket = (server) => {
         const receiverSocketId = onlineUsers.get(receiver);
         try {
             if (!receiverSocketId) {
-          console.log("User ${receiver} is offline. Sending notification.");
+          console.log(`User ${receiver} is offline. Sending notification.`);
 
           try {
               // Fetch receiver and sender data in parallel
