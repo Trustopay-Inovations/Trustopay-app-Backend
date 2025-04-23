@@ -105,7 +105,7 @@ const initializeSocket = (server) => {
         await Room.findOneAndUpdate(
           { roomID },
           {
-            $addToSet: { users: [user1Id, user2Id] },
+            $addToSet: { users: [sender, receiver] },
             last_updated: istTimeFormatted,
             last_message: content,
           },
