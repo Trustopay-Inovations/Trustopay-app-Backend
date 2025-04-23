@@ -47,7 +47,7 @@ const initializeSocket = (server) => {
         socket.join(roomID);
         onlineUsers.set(userId, socket.id);
         io.to(roomID).emit("total_clients", onlineUsers.size);
-        console.log(User ${userId} joined room: ${roomID});
+        console.log("User ${userId} joined room: ${roomID}");
       } catch (err) {
         console.error("Error joining room:", err);
         socket.emit("error", {
@@ -64,7 +64,7 @@ const initializeSocket = (server) => {
       socket.leave(roomID);
       onlineUsers.delete(userId);
       io.to(roomID).emit("total_clients", onlineUsers.size);
-      console.log(User ${userId} left room: ${roomID});
+      console.log("User ${userId} left room: ${roomID}");
     });
 
     socket.on("rejoinRoom", ({ roomID }) => {
@@ -73,7 +73,7 @@ const initializeSocket = (server) => {
         return;
       }
       socket.join(roomID);
-      console.log(User rejoined room: ${roomID});
+      console.log("User rejoined room: ${roomID}");
     });
 
     socket.on("sendMessage", async (data) => {
@@ -118,7 +118,7 @@ const initializeSocket = (server) => {
         const receiverSocketId = onlineUsers.get(receiver);
         if (!receiverSocketId) {
           // Receiver is offline, handle notification logic here
-          console.log(User ${receiver} is offline. Sending notification.);
+          console.log("User ${receiver} is offline. Sending notification.");
 
           try {
             // Fetch receiver and sender data in parallel
@@ -146,7 +146,7 @@ const initializeSocket = (server) => {
               receiverPhone: receiver_data.phone,
               receiverMail: receiver_data.email,
             };
-            let sellerMessage = ${sender_data.username} sent you a message;
+            let sellerMessage ="${sender_data.username} sent you a message";
 
             // Send notification
             const response_from_firebase = await sendNotificationFromFirebase(
