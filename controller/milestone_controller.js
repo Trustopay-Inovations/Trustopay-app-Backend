@@ -729,27 +729,6 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
-
-              /*
-              sending notification to seller on milestone i confirm delivery done
-              **/
-              let sellerMessage;
-              let firebase_data = {
-                screenId: contractId,
-                screen: "milestone",
-              };
-              sellerMessage = `${buyer_details.username} confirmed Milestone ${fetched_milestone_data.milestone[request_index].title}. Withdraw your payment now.`;
-
-              const response_from_firebase = await sendNotificationFromFirebase(
-                seller_details.fcm_token,
-                fetched_contract.name,
-                sellerMessage,
-                firebase_data
-              );
-              console.log(
-                "in return from firebase -->",
-                response_from_firebase
-              );
               return res.status(200).json({
                 status: 200,
                 success: true,
