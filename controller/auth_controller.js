@@ -574,6 +574,7 @@ const createAndFetchAuthTokenOfSubspace = async (req, res) => {
       // Store the token securely
       fs.writeFileSync(SUBSPACE_TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
       console.log('Auth token updated successfully.');
+      console.log('Auth token:', authToken);
     } else {
       console.error('Failed to retrieve auth token from API.');
     }
