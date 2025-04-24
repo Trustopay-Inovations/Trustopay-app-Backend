@@ -143,10 +143,10 @@ const initializeSocket = (server) => {
               let firebase_data = {
             roomId: roomID,
             screen: "chat",
-            receiverId: receiver,
-            receiverName: receiver_data.username,
-            receiverPhone: receiver_data.phone,
-            receiverMail: receiver_data.email,
+            receiverId: sender,
+            receiverName: sender_data.username,
+            receiverPhone: sender_data.phone,
+            receiverMail: sender_data.email,
               };
               let sellerMessage = `${sender_data.username} sent you a message`;
 
