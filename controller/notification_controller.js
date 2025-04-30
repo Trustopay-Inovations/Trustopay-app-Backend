@@ -1,5 +1,5 @@
 const admin = require("firebase-admin");
-const serviceAccount = require("../new-application-2fdd1-firebase-adminsdk-17g6h-83ebc276d5.json");
+const serviceAccount = require("../ttp-flutter-firebase-adminsdk-fbsvc-7747858249.json");
 
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
