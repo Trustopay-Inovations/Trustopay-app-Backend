@@ -544,6 +544,9 @@ const checkUPIPaymentStatus = async (req, res) => {
           });
           // console.log(update_contract_payments_status);
         } else {
+
+          console.log("response data-->", response?.data);
+
           console.log("payment is pending :(");
           return res.status(200).json({
             status: 200,
