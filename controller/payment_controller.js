@@ -412,7 +412,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 };
 const checkUPIPaymentStatus = async (req, res) => {
   const errors = validationResult(req);
-  const contract_id = mongoose.Types.ObjectId(req.params.contract_id);
+  const contract_id = new mongoose.Types.ObjectId(req.params.contract_id);
   const payment_id = req.body.payment_id.trim();
   const pay_status = true;
 
