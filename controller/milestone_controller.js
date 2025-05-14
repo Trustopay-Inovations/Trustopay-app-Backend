@@ -444,6 +444,7 @@ const getContractWithMilestones = async (req, res) => {
                 console.log("Payment status"+checkingPayment.status);
                 console.log("Payment data"+checkingPayment.data);
                 console.log("Payment data"+checkingPayment.data.toString());
+                console.log("Payment data"+checkingPayment.data.status);
                 
                 if (
                   checkingPayment.status === 200 &&

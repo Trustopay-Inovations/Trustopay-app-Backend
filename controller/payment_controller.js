@@ -412,7 +412,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 };
 const checkUPIPaymentStatus = async (req, res) => {
   const errors = validationResult(req);
-  const contract_id = new mongoose.Types.ObjectId(req.params.contract_id);
+  const contract_id = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
   const payment_id = req.body.payment_id.trim();
   const pay_status = true;
 
@@ -439,8 +439,6 @@ const checkUPIPaymentStatus = async (req, res) => {
         project_name,
         seller,
         buyer,
-        sender,
-        receiver,
         project_amount,
       } = await Contract.findById({
         _id: contract_id,
@@ -474,9 +472,8 @@ const checkUPIPaymentStatus = async (req, res) => {
         if (response?.status === 200 && response?.data.status === "SUCCESS") {
           console.log("Payment made successfully:");
 
-          const update_contract_payments_status = await Contract.updateOne(
+          await Contract.updateOne(
             {
-              _id: contract_id,
               payments_to_trustopay: { $elemMatch: { payment_id } },
             },
             {
@@ -489,9 +486,8 @@ const checkUPIPaymentStatus = async (req, res) => {
             },
             { new: true }
           );
-          const update_user_payment_status = await Users.updateOne(
+          await Users.updateOne(
             {
-              _id: buyer,
               "transactions_record.pay_in_transaction_record": {
                 $elemMatch: { payment_id },
               },
