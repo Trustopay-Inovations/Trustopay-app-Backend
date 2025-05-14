@@ -412,8 +412,8 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 };
 const checkUPIPaymentStatus = async (req, res) => {
   const errors = validationResult(req);
-  const contract_id = req.params.contract_id;
-  const payment_id = req.body.payment_id;
+  const contract_id = mongoose.Types.ObjectId(req.params.contract_id);
+  const payment_id = req.body.payment_id.trim();
   const pay_status = true;
 
   console.log(
@@ -546,8 +546,6 @@ const checkUPIPaymentStatus = async (req, res) => {
         } else {
 
           console.log("response data-->", response?.data);
-
-          console.log("payment is pending :(");
           return res.status(200).json({
             status: 200,
             success: "PENDING",
