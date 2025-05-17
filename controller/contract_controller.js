@@ -3,6 +3,7 @@ const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { AI_Subscription } = require("../model/ai_subscription.model");
+const { Notification } = require("../model/notification.model");
 const { validationResult } = require("express-validator");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 const { OpenAI } = require("openai"); // Updated import for v4.x.x
@@ -170,7 +171,9 @@ const processAiResponse = (aiResponse) => {
 
   return parsedResponse;
 };
+
 // Main function to handle the milestone contract generation with AI
+
 const milestoneContractWithAi = async (req, res) => {
   const { role, description, currentDate } = req.body;
 
@@ -351,7 +354,54 @@ const updateContractAcceptanceStatus = async (req, res) => {
         { new: true }
       );
 
-      console.log("update-contract", updatedContract);
+      //notification code start
+      // This block updates the specific notification document associated with the contract invitation.
+      if (updatedContract && updatedContract.notification_id) {
+        let notificationMessageForDB;
+        let recipientId;
+        let notification_update = null; // Declare the variable here
+
+        if (action_type === "ACCEPTED") {
+          notificationMessageForDB =
+            "Your contract offer has been accepted. Please proceed with the payment.";
+          recipientId = updatedContract.buyer;
+        } else if (action_type === "DECLINED") {
+          notificationMessageForDB =
+            "contract has been declined by the receiver.";
+          recipientId = updatedContract.sender;
+        }
+
+        // Only attempt the database update if a message and recipient were determined
+        if (notificationMessageForDB && recipientId) {
+          notification_update = await Notification.findByIdAndUpdate(
+            updatedContract.notification_id,
+            {
+              $set: {
+                user_id: recipientId,
+                message: notificationMessageForDB,
+                time: Date.now(),
+                // Consider adding a 'read: false' or similar status if applicable
+              },
+            },
+            { new: true } // To get the updated document back
+          );
+        }
+
+        // Check if the database notification update was successful
+        if (!notification_update) {
+          console.warn(
+            `Notification with ID ${updatedContract.notification_id} not found or failed to update.`
+          );
+        }
+      } else {
+        // This handles the case where updatedContract or its notification_id is missing
+        console.warn(
+          "Contract or contract.notification_id is missing, skipping database notification update."
+        );
+      }
+      //notification code end
+
+      console.log("update-contract", updatedContract); // Keep this if useful for debugging
       const {
         sender,
         receiver,
@@ -394,7 +444,7 @@ const updateContractAcceptanceStatus = async (req, res) => {
               $inc: { "financial_data.receivable": project_amount },
             });
 
-            senderMessage = `${receiver_username} accepted the contract "${project_name}". Please make payment.`;
+            senderMessage = `${receiver_username} accepted the contract "${project_name}". Payment is expected from ${receiver_username}.`;
             const response_from_firebase = await sendNotificationFromFirebase(
               sender_token,
               project_name,

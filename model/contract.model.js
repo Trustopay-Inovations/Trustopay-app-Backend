@@ -2,11 +2,10 @@ const mongoose = require("mongoose");
 
 const contract_schema = new mongoose.Schema(
   {
-   
-    contract_unique_id:{
-      type:String,
-      unique:true,
-      default:""
+    contract_unique_id: {
+      type: String,
+      unique: true,
+      default: "",
     },
     trade_type: {
       type: String,
@@ -92,14 +91,18 @@ const contract_schema = new mongoose.Schema(
       type: Date,
       default: () => {
         const now = new Date();
-        return new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); // Add 5.5 hours for IST
+        return new Date(now.getTime() + 5.5 * 60 * 60 * 1000); // Add 5.5 hours for IST
       },
       get: (contract_created) => {
-        return new Date(contract_created.getTime() + (5.5 * 60 * 60 * 1000)).getTime();
+        return new Date(
+          contract_created.getTime() + 5.5 * 60 * 60 * 1000
+        ).getTime();
       },
       set: (contract_created) => {
-        return new Date(new Date(contract_created).getTime() + (5.5 * 60 * 60 * 1000));
-      }
+        return new Date(
+          new Date(contract_created).getTime() + 5.5 * 60 * 60 * 1000
+        );
+      },
     },
     new_project_notify: {
       type: Boolean,
@@ -113,11 +116,16 @@ const contract_schema = new mongoose.Schema(
       type: Array,
       default: [],
     },
-    payout_request:{
-      type:Boolean,
-      default:false
+    payout_request: {
+      type: Boolean,
+      default: false,
     },
-    milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Milestone'}
+    milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: "Milestone" },
+    notification_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Notification",
+      required: false
+    },
   },
   { versionKey: false }
 );

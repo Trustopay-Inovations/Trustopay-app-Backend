@@ -11,6 +11,7 @@ const { Contract } = require("../model/contract.model");
 const { AdminContractPayoutApproval } = require("../model/admin.model");
 const { Connection } = require("../database/connect");
 const mongoose = require("mongoose");
+const { Notification } = require("../model/notification.model");
 const URL = process.env.MONGO_CONN;
 const ADMIN_APPROVAL = process.env.ADMIN_APPROVAL;
 const ADMIN_PAYMENT_APPROVAL = process.env.ADMIN_PAYMENT_APPROVAL;
@@ -412,7 +413,9 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 };
 const checkUPIPaymentStatus = async (req, res) => {
   const errors = validationResult(req);
-  const contract_id = mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
+  const contract_id = mongoose.Types.ObjectId.createFromHexString(
+    req.params.contract_id
+  );
   const payment_id = req.body.payment_id.trim();
   const pay_status = true;
 
@@ -531,6 +534,22 @@ const checkUPIPaymentStatus = async (req, res) => {
             }
           }
 
+          //notification code start
+          notification_update = await Notification.findByIdAndUpdate(
+            contract_id.notification_id,
+            {
+              $set: {
+                user_id: seller,
+                message:
+                  "Buyer made payment to trustopay, now you can start working on project and deliver the project.",
+                time: Date.now(),
+                // Consider adding a 'read: false' or similar status if applicable
+              },
+            },
+            { new: true } // To get the updated document back
+          );
+          //notification code end
+
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,
@@ -540,7 +559,6 @@ const checkUPIPaymentStatus = async (req, res) => {
           });
           // console.log(update_contract_payments_status);
         } else {
-
           console.log("response data-->", response?.data);
           return res.status(200).json({
             status: 200,

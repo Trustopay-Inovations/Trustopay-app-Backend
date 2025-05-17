@@ -3,6 +3,7 @@ const URL = process.env.MONGO_CONN;
 const { Users } = require("../model/user.model");
 const { Contract } = require("../model/contract.model");
 const { Milestone } = require("../model/milestone.model");
+const { Notification } = require("../model/notification.model");
 const { MilestoneContract } = require("../model/milestonecontract.model");
 const { generateContractId } = require("../helpers/generate_random_id");
 const { extractUserIdAfterToken } = require("../middleware/config");
@@ -33,21 +34,21 @@ const milestoneContractCreate = async (req, res) => {
   } = req.body;
 
   if (!trade_type) {
-    console.log('Trade type is required');
+    console.log("Trade type is required");
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Trade type is required" });
   }
 
   if (!services) {
-    console.log('Services are required');
+    console.log("Services are required");
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Services are required" });
   }
 
   if (!project_name) {
-    console.log('Project name is required');
+    console.log("Project name is required");
     return res.status(400).json({
       status: 400,
       success: false,
@@ -56,7 +57,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!project_description) {
-    console.log('Project description is required');
+    console.log("Project description is required");
     return res.status(400).json({
       status: 400,
       success: false,
@@ -65,7 +66,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!receiver) {
-    console.log('Receiver is required');
+    console.log("Receiver is required");
     return res
       .status(400)
       .json({ status: 400, success: false, message: "Receiver is required" });
@@ -76,7 +77,7 @@ const milestoneContractCreate = async (req, res) => {
   const sender_exist = await Users.findById(sender);
 
   if (!receiver_exist) {
-    console.log('Receiver not found');
+    console.log("Receiver not found");
     return res.status(404).json({
       status: 404,
       success: false,
@@ -85,7 +86,7 @@ const milestoneContractCreate = async (req, res) => {
   }
 
   if (!sender_exist) {
-    console.log('Sender not found');
+    console.log("Sender not found");
     return res.status(404).json({
       status: 404,
       success: false,
@@ -100,7 +101,7 @@ const milestoneContractCreate = async (req, res) => {
   let buyer, seller;
 
   if (!milestones || !Array.isArray(milestones) || milestones.length === 0) {
-    console.log('At least one milestone should be provided');
+    console.log("At least one milestone should be provided");
     return res.status(400).json({
       status: 400,
       success: false,
@@ -118,7 +119,7 @@ const milestoneContractCreate = async (req, res) => {
       seller = new mongoose.Types.ObjectId(receiver);
       break;
     default:
-      console.log('Invalid trade type');
+      console.log("Invalid trade type");
       return res.status(400).json({
         status: 400,
         success: false,
@@ -134,8 +135,10 @@ const milestoneContractCreate = async (req, res) => {
       error: errors,
     });
   } else {
+    const session = await mongoose.startSession();
+    session.startTransaction();
     try {
-      Connection(URL);
+      // Connection(URL); // Database connection should be established once when the app starts
 
       let total = 0;
 
@@ -145,7 +148,7 @@ const milestoneContractCreate = async (req, res) => {
       );
 
       if (invalidMilestones.length > 0) {
-        console.log('Milestone amount should be a valid number');
+        console.log("Milestone amount should be a valid number");
         return res.status(400).json({
           status: 400,
           success: false,
@@ -156,7 +159,7 @@ const milestoneContractCreate = async (req, res) => {
       const validationErrors = [];
 
       // Iterate through each milestone to validate and initialize fields
-      milestones.forEach((milestone) => {
+      milestones.forEach(() => {
         // Validate milestone title
         if (
           !milestone.hasOwnProperty("title") ||
@@ -213,7 +216,7 @@ const milestoneContractCreate = async (req, res) => {
       const project_amount = total;
 
       if (project_amount < 200 || project_amount > 9900000) {
-        console.log('Project amount should be between 200 and 9900000');
+        console.log("Project amount should be between 200 and 9900000");
         validationErrors.push(
           "Project amount should be between 200 and 9900000"
         );
@@ -267,10 +270,27 @@ const milestoneContractCreate = async (req, res) => {
         milestone: milestones,
       });
 
-      const milestone_contract_create = await milestone_create.save();
+      //notification code start
+      const notification_create = new Notification({
+        contract_id: contract_create._id,
+        user_id: receiver,
+        message: "accept the contract to move forward!",
+        contract_name: project_name,
+        time: istTimeFormatted,
+      });
+      const notification_first_create = await notification_create.save({
+        session,
+      });
+      contract_create.notification_id = notification_first_create._id;
+      //notification code end
+
+      const milestone_contract_create = await milestone_create.save({
+        session,
+      });
       contract_create.milestone_id = milestone_contract_create._id;
+
       const user_contract_create = await (
-        await contract_create.save()
+        await contract_create.save({ session })
       ).populate({ path: "milestone_id" });
 
       if (user_contract_create) {
@@ -285,7 +305,7 @@ const milestoneContractCreate = async (req, res) => {
         const sender_update = Users.findByIdAndUpdate(
           { _id: sender },
           { $push: { user_contracts: user_contract_obj } },
-          { new: true }
+          { new: true, session }
         );
 
         //on receiver side
@@ -296,7 +316,8 @@ const milestoneContractCreate = async (req, res) => {
         };
         const receiver_update = Users.findByIdAndUpdate(
           { _id: receiver },
-          { $push: { user_contracts: receiver_contract_obj } }
+          { $push: { user_contracts: receiver_contract_obj } },
+          { session }
         );
 
         const [insert_contract_id, insert_on_receiver] = await Promise.all([
@@ -325,7 +346,8 @@ const milestoneContractCreate = async (req, res) => {
         }
 
         const { user_contracts } = insert_contract_id;
-        console.log('Milestone Contract created successfully');
+        await session.commitTransaction();
+        console.log("Milestone Contract created successfully");
         res.status(201).json({
           status: 201,
           success: true,
@@ -341,12 +363,15 @@ const milestoneContractCreate = async (req, res) => {
         });
       }
     } catch (err) {
+      await session.abortTransaction();
       console.log(err);
       res.status(400).json({
         status: 400,
         success: false,
         error: `${err.message}`,
       });
+    } finally {
+      session.endSession();
     }
   }
 };
@@ -441,11 +466,11 @@ const getContractWithMilestones = async (req, res) => {
                   { headers }
                 );
 
-                console.log("Payment status"+checkingPayment.status);
-                console.log("Payment data"+checkingPayment.data);
-                console.log("Payment data"+checkingPayment.data.toString());
-                console.log("Payment data"+checkingPayment.data.status);
-                
+                console.log("Payment status" + checkingPayment.status);
+                console.log("Payment data" + checkingPayment.data);
+                console.log("Payment data" + checkingPayment.data.toString());
+                console.log("Payment data" + checkingPayment.data.status);
+
                 if (
                   checkingPayment.status === 200 &&
                   checkingPayment.data.status === "SUCCESS"
@@ -733,6 +758,22 @@ const milestoneUpdate = async (req, res) => {
             );
 
             if (updated_milestone) {
+              //notification code start
+              notification_update = await Notification.findByIdAndUpdate(
+                // Assign to the declared variable
+                reqContractId.notification_id,
+                {
+                  $set: {
+                    user_id: fetched_contract.seller,
+                    message:
+                      "Delivery confirmed by buyer now you can release payment!",
+                    time: Date.now(),
+                    // Consider adding a 'read: false' or similar status if applicable
+                  },
+                },
+                { new: true } // To get the updated document back
+              );
+              //notification code end
               console.log("Milestone updated:", updated_milestone);
               return res.status(200).json({
                 status: 200,
@@ -775,6 +816,23 @@ const milestoneUpdate = async (req, res) => {
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
 
+              //notification code start
+              notification_update = await Notification.findByIdAndUpdate(
+                // Assign to the declared variable
+                reqContractId.notification_id,
+                {
+                  $set: {
+                    user_id: fetched_contract.buyer,
+                    message:
+                      "product delivered, please verify and confirm delivery!",
+                    time: Date.now(),
+                    // Consider adding a 'read: false' or similar status if applicable
+                  },
+                },
+                { new: true } // To get the updated document back
+              );
+              //notification code end
+
               /*
               sending notification to buyer on milestone 1 delivery done
               **/
@@ -795,6 +853,7 @@ const milestoneUpdate = async (req, res) => {
                 "in return from firebase -->",
                 response_from_firebase
               );
+              //firebase code done
 
               return res.status(200).json({
                 status: 200,
@@ -843,6 +902,23 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
+
+              //notification code start
+              notification_update = await Notification.findByIdAndUpdate(
+                // Assign to the declared variable
+                reqContractId.notification_id,
+                {
+                  $set: {
+                    user_id: fetched_contract.buyer,
+                    message:
+                      "product delivered, please verify and confirm delivery!",
+                    time: Date.now(),
+                    // Consider adding a 'read: false' or similar status if applicable
+                  },
+                },
+                { new: true } // To get the updated document back
+              );
+              //notification code end
 
               /*
               sending notification to buyer on milestone i delivery done
@@ -1179,6 +1255,53 @@ const milestoneUpdate = async (req, res) => {
                     response_from_firebase3
                   );
 
+                  //notification code start
+                  if (request_index === fetched_milestone_data.milestone.length - 1) {
+                    // Last milestone
+                    try {
+                      notification_update = await Notification.findByIdAndUpdate(
+                        fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
+                        {
+                          $set: {
+                            user_id: null,
+                            message: "Project completed successfully!",
+                            time: Date.now(),
+                          },
+                        },
+                        { new: true }
+                      );
+                      
+                      if (!notification_update) {
+                        console.warn("Failed to update notification for completed project");
+                      }
+                    } catch (error) {
+                      console.error("Error updating notification:", error);
+                    }
+                  } else {
+                    // Next milestone
+                    try {
+                      const nextMilestone = request_index + 1;
+                      notification_update = await Notification.findByIdAndUpdate(
+                        fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
+                        {
+                          $set: {
+                            user_id: fetched_contract.seller,
+                            message: `You can now deliver milestone ${nextMilestone + 1} to the buyer.`,
+                            time: Date.now(),
+                          },
+                        },
+                        { new: true }
+                      );
+                      
+                      if (!notification_update) {
+                        console.warn("Failed to update notification for next milestone");
+                      }
+                    } catch (error) {
+                      console.error("Error updating notification:", error);
+                    }
+                  }
+                  //notification code end
+
                   res.status(200).json({
                     status: 200,
                     success: true,
@@ -1254,6 +1377,53 @@ const milestoneUpdate = async (req, res) => {
                   "in return from firebase -->",
                   response_from_firebase
                 );
+
+                //notification code start
+                if (request_index === fetched_milestone_data.milestone.length - 1) {
+                  // Last milestone
+                  try {
+                    notification_update = await Notification.findByIdAndUpdate(
+                      fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
+                      {
+                        $set: {
+                          user_id: null,
+                          message: "Project completed successfully!",
+                          time: Date.now(),
+                        },
+                      },
+                      { new: true }
+                    );
+                    
+                    if (!notification_update) {
+                      console.warn("Failed to update notification for completed project");
+                    }
+                  } catch (error) {
+                    console.error("Error updating notification:", error);
+                  }
+                } else {
+                  // Next milestone
+                  try {
+                    const nextMilestone = request_index + 1;
+                    notification_update = await Notification.findByIdAndUpdate(
+                      fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
+                      {
+                        $set: {
+                          user_id: fetched_contract.seller,
+                          message: `You can now deliver milestone ${nextMilestone + 1} to the buyer.`,
+                          time: Date.now(),
+                        },
+                      },
+                      { new: true }
+                    );
+                    
+                    if (!notification_update) {
+                      console.warn("Failed to update notification for next milestone");
+                    }
+                  } catch (error) {
+                    console.error("Error updating notification:", error);
+                  }
+                }
+                //notification code end
 
                 return res.status(200).json({
                   status: 200,
