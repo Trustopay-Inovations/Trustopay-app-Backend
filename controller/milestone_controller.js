@@ -31,6 +31,7 @@ const milestoneContractCreate = async (req, res) => {
     map_data,
     receiver,
     milestones,
+    documentKey,
   } = req.body;
 
   if (!trade_type) {
@@ -135,11 +136,7 @@ const milestoneContractCreate = async (req, res) => {
       error: errors,
     });
   } else {
-    const session = await mongoose.startSession();
-    session.startTransaction();
     try {
-      // Connection(URL); // Database connection should be established once when the app starts
-
       let total = 0;
 
       const invalidMilestones = milestones.filter(
@@ -159,7 +156,7 @@ const milestoneContractCreate = async (req, res) => {
       const validationErrors = [];
 
       // Iterate through each milestone to validate and initialize fields
-      milestones.forEach(() => {
+      milestones.forEach((milestone) => {
         // Validate milestone title
         if (
           !milestone.hasOwnProperty("title") ||
@@ -240,6 +237,12 @@ const milestoneContractCreate = async (req, res) => {
         )
       );
 
+      //document upload code
+      let documentUploaded = false;
+      if (documentKey && documentKey.trim() !== "") {
+        documentUploaded = true;
+      }
+
       const istTime = new Date().toLocaleString("en-US", {
         timeZone: "Asia/Kolkata",
         hour12: false,
@@ -262,116 +265,120 @@ const milestoneContractCreate = async (req, res) => {
         seller,
         contract_unique_id: random_contract_id,
         contract_created: istTimeFormatted,
+        document_uploaded: documentUploaded,
+        document_key: documentKey || "",
       };
 
+      // Create contract first
       const contract_create = new Contract(contract_create_query);
-      const milestone_create = new Milestone({
-        contract_id: contract_create._id,
-        milestone: milestones,
-      });
+      const saved_contract = await contract_create.save();
 
-      //notification code start
+      if (!saved_contract) {
+        throw new Error("Failed to create contract");
+      }
+
+      //document code for milestone
+      documents = [];
+      for (let i = 0; i < milestones.length; i++) {
+        documents.push({
+          document_uploaded_delivery: false,
+          document_key_delivery: "",
+          document_uploaded_confirm_delivery: false,
+          document_key_confirm_delivery: "",
+        });
+      }
+
+      // Create milestone
+      const milestone_create = new Milestone({
+        contract_id: saved_contract._id,
+        milestone: milestones,
+        documents: documents,
+      });
+      const saved_milestone = await milestone_create.save();
+
+      if (!saved_milestone) {
+        await Contract.findByIdAndDelete(saved_contract._id);
+        throw new Error("Failed to create milestone");
+      }
+
+      // Create notification
       const notification_create = new Notification({
-        contract_id: contract_create._id,
+        contract_id: saved_contract._id,
         user_id: receiver,
         message: "accept the contract to move forward!",
         contract_name: project_name,
         time: istTimeFormatted,
       });
-      const notification_first_create = await notification_create.save({
-        session,
-      });
-      contract_create.notification_id = notification_first_create._id;
-      //notification code end
 
-      const milestone_contract_create = await milestone_create.save({
-        session,
-      });
-      contract_create.milestone_id = milestone_contract_create._id;
+      const saved_notification = await notification_create.save();
 
-      const user_contract_create = await (
-        await contract_create.save({ session })
-      ).populate({ path: "milestone_id" });
-
-      if (user_contract_create) {
-        const { _id } = user_contract_create;
-
-        //on sender side
-        let user_contract_obj = {
-          contract_id: _id,
-          mutual_person: receiver,
-          trade_type,
-        };
-        const sender_update = Users.findByIdAndUpdate(
-          { _id: sender },
-          { $push: { user_contracts: user_contract_obj } },
-          { new: true, session }
-        );
-
-        //on receiver side
-        let receiver_contract_obj = {
-          contract_id: _id,
-          mutual_person: sender,
-          trade_type,
-        };
-        const receiver_update = Users.findByIdAndUpdate(
-          { _id: receiver },
-          { $push: { user_contracts: receiver_contract_obj } },
-          { session }
-        );
-
-        const [insert_contract_id, insert_on_receiver] = await Promise.all([
-          sender_update,
-          receiver_update,
-        ]);
-
-        //sending notification to receiver
-        if (receiver_token) {
-          let sellerMessage;
-          let firebase_data = {
-            screenId: user_contract_create.id,
-            screen: "milestone",
-          };
-          sellerMessage = `${sender_name} wants to create a project ${project_name}. Please review the contract.`;
-          const response_from_firebase = await sendNotificationFromFirebase(
-            receiver_token,
-            project_name,
-            sellerMessage,
-            firebase_data
-          );
-          console.log(
-            "in return from firebase --------------------------------------->",
-            response_from_firebase
-          );
-        }
-
-        const { user_contracts } = insert_contract_id;
-        await session.commitTransaction();
-        console.log("Milestone Contract created successfully");
-        res.status(201).json({
-          status: 201,
-          success: true,
-          message: "Milestone Contract created successfully",
-          data: user_contract_create,
-        });
-      } else {
-        console.log("contract is not created");
-        res.status(401).json({
-          status: 401,
-          success: false,
-          message: "Contract not created :(",
-        });
+      if (!saved_notification) {
+        await Milestone.findByIdAndDelete(saved_milestone._id);
+        await Contract.findByIdAndDelete(saved_contract._id);
+        throw new Error("Failed to create notification");
       }
+
+      // Update contract with notification and milestone IDs
+      saved_contract.notification_id = saved_notification._id;
+      saved_contract.milestone_id = saved_milestone._id;
+      await saved_contract.save();
+
+      // Update users' contract lists
+      const user_contract_obj = {
+        contract_id: saved_contract._id,
+        mutual_person: receiver,
+        trade_type,
+      };
+
+      const receiver_contract_obj = {
+        contract_id: saved_contract._id,
+        mutual_person: sender,
+        trade_type,
+      };
+
+      await Users.findByIdAndUpdate(sender, {
+        $push: { user_contracts: user_contract_obj },
+      });
+
+      await Users.findByIdAndUpdate(receiver, {
+        $push: { user_contracts: receiver_contract_obj },
+      });
+
+      // Send notification if receiver has FCM token
+      if (receiver_token) {
+        let sellerMessage;
+        let firebase_data = {
+          screenId: saved_contract.id,
+          screen: "milestone",
+        };
+        sellerMessage =
+          sender_name +
+          "wants to create a project" +
+          project_name +
+          ". Please review the contract.";
+        const response_from_firebase = await sendNotificationFromFirebase(
+          receiver_token,
+          project_name,
+          sellerMessage,
+          firebase_data
+        );
+        console.log("Firebase response:", response_from_firebase);
+      }
+
+      console.log("Milestone Contract created successfully");
+      res.status(201).json({
+        status: 201,
+        success: true,
+        message: "Milestone Contract created successfully",
+        data: saved_contract,
+      });
     } catch (err) {
-      await session.abortTransaction();
       console.log(err);
       res.status(400).json({
         status: 400,
         success: false,
-        error: `${err.message}`,
+        error: err.message,
       });
-    } finally {
-      session.endSession();
     }
   }
 };
@@ -577,6 +584,9 @@ const milestoneUpdate = async (req, res) => {
   const request_index = req.body.milestone_index;
   const Operation = req.body.operation;
   const bank_id = req.body.bank_id;
+  const document_key = req.body.document_key;
+  let notification_update = null; // Initialize here once for the whole function
+
   // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
   if (
     Operation != "DELIVERED" &&
@@ -628,7 +638,13 @@ const milestoneUpdate = async (req, res) => {
       { path: "seller", model: Users, select: "username email phone" },
     ]);
 
-    // console.log("====================Fetched Contract: ", fetched_contract);
+    // Add debug logging right after contract is fetched
+    console.log("Contract structure:", {
+      id: fetched_contract?._id,
+      notification_id: fetched_contract?.notification_id,
+      buyer_id: fetched_contract?.buyer?._id,
+      seller_id: fetched_contract?.seller?._id,
+    });
 
     if (!contractId) {
       return res.status(400).json({
@@ -732,6 +748,18 @@ const milestoneUpdate = async (req, res) => {
       });
     }
 
+    // After fetching the milestone contract, get the corresponding Contract model which has notification_id
+    let contractWithNotification = null;
+    try {
+      contractWithNotification = await Contract.findById(contractId);
+      console.log("Contract with notification:", {
+        id: contractWithNotification?._id,
+        notification_id: contractWithNotification?.notification_id,
+      });
+    } catch (error) {
+      console.error("Error fetching contract with notification:", error);
+    }
+
     switch (role) {
       case "BUYER":
         // Buyer can only update delivery_confirmed_by_buyer
@@ -747,11 +775,20 @@ const milestoneUpdate = async (req, res) => {
               message: "Milestone is not delivered by the seller yet.",
             });
           } else {
+            //document check
+            document_uploaded = false;
+            if (document_key != null) {
+              document_uploaded = true;
+            }
             const updated_milestone = await Milestone.findOneAndUpdate(
               { _id: milestone_id },
               {
                 $set: {
                   [`milestone.${request_index}.delivery_confirmed_by_buyer`]: true,
+                  [`documents.${request_index}.document_uploaded_confirm_delivery`]:
+                    document_uploaded,
+                  [`documents.${request_index}.document_key_confirm_delivery`]:
+                    document_key,
                 },
               }, // Update the element at request_index
               { new: true } // Return the updated document
@@ -759,20 +796,40 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               //notification code start
-              notification_update = await Notification.findByIdAndUpdate(
-                // Assign to the declared variable
-                reqContractId.notification_id,
-                {
-                  $set: {
-                    user_id: fetched_contract.seller,
-                    message:
-                      "Delivery confirmed by buyer now you can release payment!",
-                    time: Date.now(),
-                    // Consider adding a 'read: false' or similar status if applicable
-                  },
-                },
-                { new: true } // To get the updated document back
+              console.log("Attempting notification update in BUYER block");
+              console.log(
+                "Using notification_id:",
+                fetched_contract.notification_id
               );
+              try {
+                if (contractWithNotification?.notification_id) {
+                  notification_update = await Notification.findByIdAndUpdate(
+                    contractWithNotification.notification_id,
+                    {
+                      $set: {
+                        user_id: fetched_contract.seller,
+                        message:
+                          "Delivery confirmed by buyer now you can release payment!",
+                        time: Date.now(),
+                      },
+                    },
+                    { new: true } // To get the updated document back
+                  );
+                  console.log(
+                    "Notification update result:",
+                    notification_update ? "Success" : "Failed"
+                  );
+                } else {
+                  console.error(
+                    "No notification ID found in the corresponding Contract model"
+                  );
+                }
+              } catch (error) {
+                console.error(
+                  "Error updating notification in BUYER block:",
+                  error
+                );
+              }
               //notification code end
               console.log("Milestone updated:", updated_milestone);
               return res.status(200).json({
@@ -805,32 +862,64 @@ const milestoneUpdate = async (req, res) => {
       case "SELLER":
         // seller can update deleverd_by_seller && release Payment
         if (Operation == "DELIVERED") {
+          //document check
+          document_uploaded = false;
+          if (document_key != null) {
+            document_uploaded = true;
+          }
           //check 1st milestone then direct delivered for the seller
           if (request_index === 0) {
             const updated_milestone = await Milestone.findOneAndUpdate(
               { _id: milestone_id },
-              { $set: { "milestone.0.delivered_by_seller": true } }, // Update the first element
+              {
+                $set: { "milestone.0.delivered_by_seller": true },
+                "documents.0.document_uploaded_delivery": document_uploaded,
+                "documents.0.document_key_delivery": document_key,
+              }, // Update the first element
               { new: true } // Return the updated document
             );
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
+              console.log("if block------------------------------------->");
 
               //notification code start
-              notification_update = await Notification.findByIdAndUpdate(
-                // Assign to the declared variable
-                reqContractId.notification_id,
-                {
-                  $set: {
-                    user_id: fetched_contract.buyer,
-                    message:
-                      "product delivered, please verify and confirm delivery!",
-                    time: Date.now(),
-                    // Consider adding a 'read: false' or similar status if applicable
-                  },
-                },
-                { new: true } // To get the updated document back
+              console.log(
+                "Attempting notification update in SELLER DELIVERED block"
               );
+              console.log(
+                "Using notification_id:",
+                fetched_contract.notification_id
+              );
+              try {
+                if (contractWithNotification?.notification_id) {
+                  notification_update = await Notification.findByIdAndUpdate(
+                    contractWithNotification.notification_id,
+                    {
+                      $set: {
+                        user_id: fetched_contract.buyer,
+                        message:
+                          "product delivered, please verify and confirm delivery!",
+                        time: Date.now(),
+                      },
+                    },
+                    { new: true } // To get the updated document back
+                  );
+                  console.log(
+                    "Notification update result:",
+                    notification_update ? "Success" : "Failed"
+                  );
+                } else {
+                  console.error(
+                    "No notification ID found in the corresponding Contract model"
+                  );
+                }
+              } catch (error) {
+                console.error(
+                  "Error updating notification in SELLER DELIVERED block:",
+                  error
+                );
+              }
               //notification code end
 
               /*
@@ -895,6 +984,10 @@ const milestoneUpdate = async (req, res) => {
               {
                 $set: {
                   [`milestone.${request_index}.delivered_by_seller`]: true,
+                  [`documents.${request_index}.document_uploaded_delivery`]:
+                    document_uploaded,
+                  [`documents.${request_index}.document_key_delivery`]:
+                    document_key,
                 },
               }, // Update the element at request_index
               { new: true } // Return the updated document
@@ -902,22 +995,29 @@ const milestoneUpdate = async (req, res) => {
 
             if (updated_milestone) {
               console.log("Milestone updated:", updated_milestone);
+              console.log(
+                "else if block------------------------------------->"
+              );
 
               //notification code start
-              notification_update = await Notification.findByIdAndUpdate(
-                // Assign to the declared variable
-                reqContractId.notification_id,
-                {
-                  $set: {
-                    user_id: fetched_contract.buyer,
-                    message:
-                      "product delivered, please verify and confirm delivery!",
-                    time: Date.now(),
-                    // Consider adding a 'read: false' or similar status if applicable
+              if (contractWithNotification?.notification_id) {
+                notification_update = await Notification.findByIdAndUpdate(
+                  contractWithNotification.notification_id,
+                  {
+                    $set: {
+                      user_id: fetched_contract.buyer,
+                      message:
+                        "product delivered, please verify and confirm delivery!",
+                      time: Date.now(),
+                    },
                   },
-                },
-                { new: true } // To get the updated document back
-              );
+                  { new: true } // To get the updated document back
+                );
+              } else {
+                console.error(
+                  "No notification ID found in the corresponding Contract model"
+                );
+              }
               //notification code end
 
               /*
@@ -1256,48 +1356,93 @@ const milestoneUpdate = async (req, res) => {
                   );
 
                   //notification code start
-                  if (request_index === fetched_milestone_data.milestone.length - 1) {
+                  if (
+                    request_index ===
+                    fetched_milestone_data.milestone.length - 1
+                  ) {
                     // Last milestone
                     try {
-                      notification_update = await Notification.findByIdAndUpdate(
-                        fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
-                        {
-                          $set: {
-                            user_id: null,
-                            message: "Project completed successfully!",
-                            time: Date.now(),
-                          },
-                        },
-                        { new: true }
+                      console.log(
+                        "Project completion notification update attempt"
                       );
-                      
+
+                      if (contractWithNotification?.notification_id) {
+                        notification_update =
+                          await Notification.findByIdAndUpdate(
+                            contractWithNotification.notification_id,
+                            {
+                              $set: {
+                                user_id: null,
+                                message: "Project completed successfully!",
+                                time: Date.now(),
+                              },
+                            },
+                            { new: true }
+                          );
+
+                        console.log(
+                          "Completion notification result:",
+                          notification_update ? "Success" : "Failed"
+                        );
+                      } else {
+                        console.error(
+                          "No notification ID found in the corresponding Contract model"
+                        );
+                      }
+
                       if (!notification_update) {
-                        console.warn("Failed to update notification for completed project");
+                        console.warn(
+                          "Failed to update notification for completed project"
+                        );
                       }
                     } catch (error) {
-                      console.error("Error updating notification:", error);
+                      console.error(
+                        "Error updating completion notification:",
+                        error
+                      );
                     }
                   } else {
                     // Next milestone
                     try {
-                      const nextMilestone = request_index + 1;
-                      notification_update = await Notification.findByIdAndUpdate(
-                        fetched_contract.notification_id, // Use contract's notification_id instead of reqContractId.notification_id
-                        {
-                          $set: {
-                            user_id: fetched_contract.seller,
-                            message: `You can now deliver milestone ${nextMilestone + 1} to the buyer.`,
-                            time: Date.now(),
-                          },
-                        },
-                        { new: true }
-                      );
-                      
+                      console.log("Next milestone notification update attempt");
+
+                      if (contractWithNotification?.notification_id) {
+                        const nextMilestone = request_index + 1;
+                        notification_update =
+                          await Notification.findByIdAndUpdate(
+                            contractWithNotification.notification_id,
+                            {
+                              $set: {
+                                user_id: fetched_contract.seller,
+                                message: `You can now deliver milestone ${
+                                  nextMilestone + 1
+                                } to the buyer.`,
+                                time: Date.now(),
+                              },
+                            },
+                            { new: true }
+                          );
+
+                        console.log(
+                          "Next milestone notification result:",
+                          notification_update ? "Success" : "Failed"
+                        );
+                      } else {
+                        console.error(
+                          "No notification ID found in the corresponding Contract model"
+                        );
+                      }
+
                       if (!notification_update) {
-                        console.warn("Failed to update notification for next milestone");
+                        console.warn(
+                          "Failed to update notification for next milestone"
+                        );
                       }
                     } catch (error) {
-                      console.error("Error updating notification:", error);
+                      console.error(
+                        "Error updating next milestone notification:",
+                        error
+                      );
                     }
                   }
                   //notification code end
@@ -1379,7 +1524,10 @@ const milestoneUpdate = async (req, res) => {
                 );
 
                 //notification code start
-                if (request_index === fetched_milestone_data.milestone.length - 1) {
+                if (
+                  request_index ===
+                  fetched_milestone_data.milestone.length - 1
+                ) {
                   // Last milestone
                   try {
                     notification_update = await Notification.findByIdAndUpdate(
@@ -1393,9 +1541,11 @@ const milestoneUpdate = async (req, res) => {
                       },
                       { new: true }
                     );
-                    
+
                     if (!notification_update) {
-                      console.warn("Failed to update notification for completed project");
+                      console.warn(
+                        "Failed to update notification for completed project"
+                      );
                     }
                   } catch (error) {
                     console.error("Error updating notification:", error);
@@ -1409,15 +1559,19 @@ const milestoneUpdate = async (req, res) => {
                       {
                         $set: {
                           user_id: fetched_contract.seller,
-                          message: `You can now deliver milestone ${nextMilestone + 1} to the buyer.`,
+                          message: `You can now deliver milestone ${
+                            nextMilestone + 1
+                          } to the buyer.`,
                           time: Date.now(),
                         },
                       },
                       { new: true }
                     );
-                    
+
                     if (!notification_update) {
-                      console.warn("Failed to update notification for next milestone");
+                      console.warn(
+                        "Failed to update notification for next milestone"
+                      );
                     }
                   } catch (error) {
                     console.error("Error updating notification:", error);

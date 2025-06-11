@@ -1,20 +1,17 @@
-const { Server } = require("socket.io");
-const { Message } = require("./model/message.js");
-const Room = require("./model/room.js");
-const { Users } = require("./model/user.model.js");
-const { sendNotificationFromFirebase } = require("./controller/notification_controller.js");
-
+const { Message } = require("../model/message.js");
+const Room = require("../model/room.js");
+const { Users } = require("../model/user.model.js");
+const {
+  sendNotificationFromFirebase,
+} = require("../controller/notification_controller.js");
 
 // Use a Map for efficient user management
 let onlineUsers = new Map();
 
-const initializeSocket = (server) => {
-  const io = new Server(server, {
-    transports: ["websocket", "polling"],
-    cors: {
-      origin: "*",
-      methods: ["GET", "POST"],
-    },
+const initializeSocket = (io) => {
+  // Set up CORS and other socket.io configurations
+  io.engine.on("connection_error", (err) => {
+    console.log("Connection error:", err);
   });
 
   io.on("connection", (socket) => {
@@ -119,55 +116,66 @@ const initializeSocket = (server) => {
         // Check if the receiver is online
         const receiverSocketId = onlineUsers.get(receiver);
         try {
-            if (!receiverSocketId) {
-          console.log(`User ${receiver} is offline. Sending notification.`);
+          if (!receiverSocketId) {
+            console.log(`User ${receiver} is offline. Sending notification.`);
 
-          try {
+            try {
               // Fetch receiver and sender data in parallel
               const [receiver_data, sender_data] = await Promise.all([
-            Users.findById({ _id: receiver }),
-            Users.findById({ _id: sender }),
-              ]).catch(error => {
-            throw new Error('Failed to fetch user data: ' + error.message);
+                Users.findById({ _id: receiver }),
+                Users.findById({ _id: sender }),
+              ]).catch((error) => {
+                throw new Error("Failed to fetch user data: " + error.message);
               });
 
               if (!receiver_data || !sender_data) {
-            throw new Error("Receiver or sender data not found.");
+                throw new Error("Receiver or sender data not found.");
               }
 
               const { fcm_token: receiver_token } = receiver_data;
               if (!receiver_token) {
-            throw new Error("Receiver does not have a valid FCM token.");
+                throw new Error("Receiver does not have a valid FCM token.");
               }
 
               let firebase_data = {
-            roomId: roomID,
-            screen: "chat",
-            receiverId: sender,
-            receiverName: sender_data.username,
-            receiverPhone: sender_data.phone,
-            receiverMail: sender_data.email,
+                roomId: roomID,
+                screen: "chat",
+                receiverId: sender,
+                receiverName: sender_data.username,
+                receiverPhone: sender_data.phone,
+                receiverMail: sender_data.email,
               };
               let sellerMessage = `${sender_data.username} sent you a message`;
 
               // Send notification with error handling
               const response_from_firebase = await sendNotificationFromFirebase(
-            receiver_token,
-            sellerMessage,
-            content,
-            firebase_data
-              ).catch(error => {
-            throw new Error('Failed to send notification: ' + error.message);
+                receiver_token,
+                sellerMessage,
+                content,
+                firebase_data
+              ).catch((error) => {
+                throw new Error(
+                  "Failed to send notification: " + error.message
+                );
               });
 
-              console.log("Notification sent successfully:", response_from_firebase);
-          } catch (innerError) {
-              console.error("Error in notification process:", innerError.message);
-          }
+              console.log(
+                "Notification sent successfully:",
+                response_from_firebase
+              );
+            } catch (innerError) {
+              console.error(
+                "Error in notification process:",
+                innerError.message
+              );
             }
+          }
         } catch (outerError) {
-            console.error("Critical error in message handling:", outerError.message);
-            socket.emit("error", { message: "Failed to process message" });
+          console.error(
+            "Critical error in message handling:",
+            outerError.message
+          );
+          socket.emit("error", { message: "Failed to process message" });
         }
       } catch (err) {
         console.error("Error saving message to database:", err);

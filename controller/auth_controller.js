@@ -1,38 +1,41 @@
-const axios = require('axios');
-const fs = require('fs');
+const axios = require("axios");
+const fs = require("fs");
 
-const { Connection} = require("../database/connect");
+const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
-const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
+const DECRYPTED_ACCESS_TOKEN_SECRET_KEY =
+  process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 
 const SUBSPACE_CLIENT_ID = process.env.SUBSPACE_CLIENT_ID;
 const SUBSPACE_CLIENT_SECRET = process.env.SUBSPACE_CLIENT_SECRET;
-const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE = process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
+const API_URL_FOR_CREATE_AUTH_OF_SUBSPACE =
+  process.env.API_URL_FOR_CREATE_AUTH_OF_SUBSPACE;
 const SUBSPACE_TOKEN_FILE = process.env.SUBSPACE_TOKEN_FILE; // File to store the token
 
-const FAST_TWO_SMS_POST_API_URL = process.env.FAST_TWO_SMS_POST_API_URL
-const FAST_TWO_SMS_DLT_SMS_API_KEY = process.env.FAST_TWO_SMS_DLT_SMS_API_KEY
-const FAST_TWO_SMS_DLT_SMS_SENDER_ID = process.env.FAST_TWO_SMS_DLT_SMS_SENDER_ID
-const FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE = process.env.FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE
-const FAST_TWO_SMS_DLT_SMS_ROUTE = process.env.FAST_TWO_SMS_DLT_SMS_ROUTE
+const FAST_TWO_SMS_POST_API_URL = process.env.FAST_TWO_SMS_POST_API_URL;
+const FAST_TWO_SMS_DLT_SMS_API_KEY = process.env.FAST_TWO_SMS_DLT_SMS_API_KEY;
+const FAST_TWO_SMS_DLT_SMS_SENDER_ID =
+  process.env.FAST_TWO_SMS_DLT_SMS_SENDER_ID;
+const FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE =
+  process.env.FAST_TWO_SMS_DLT_SMS_CONTENT_TEMPLATE_MESSAGE_CODE;
+const FAST_TWO_SMS_DLT_SMS_ROUTE = process.env.FAST_TWO_SMS_DLT_SMS_ROUTE;
 
 const { Users } = require("../model/user.model");
 const { Version } = require("../model/versions.model");
-const { AI_Subscription } = require('../model/ai_subscription.model');
-const { validationResult} = require("express-validator");
+const { AI_Subscription } = require("../model/ai_subscription.model");
+const { validationResult, body } = require("express-validator");
 const { otpVerification } = require("../helpers/otp.validate");
 const passwordValidator = require("password-validator");
 const uuid = require("uuid");
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 const COOLDOWN_PERIOD_SENDING_MESSAGE = 60 * 1000; // 1 minute cooldown period in milliseconds
-
 
 const {
   signToken,
   generateOTP,
-  encryptWithCryptoJs
+  encryptWithCryptoJs,
 } = require("../middleware/config");
-const { version } = require('os');
+const { version } = require("os");
 
 var password_schema = new passwordValidator();
 password_schema
@@ -60,7 +63,12 @@ const userSignupFromFastTwoSms = async (req, res) => {
 
   // Test users array
   const test_users = [
-    { email: "mady@gmail.com", phone: "+918828768148", username: "mady", otp: "989898" },
+    {
+      email: "mady@gmail.com",
+      phone: "+918828768148",
+      username: "mady",
+      otp: "989898",
+    },
     { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
     { email: "sumitjr3@gmail.com", phone: "+919767023077", otp: "989898" },
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
@@ -71,13 +79,19 @@ const userSignupFromFastTwoSms = async (req, res) => {
   ];
 
   // Check if the user is a test user
-  const test_user_email = test_users.find(user => user.email === req.body.email);
-  const test_user_phone = test_users.find(user => user.phone === req.body.phone);
-  const email = test_user_email ? test_user_email.email.toLowerCase() : (req.body.email || '').toLowerCase();
+  const test_user_email = test_users.find(
+    (user) => user.email === req.body.email
+  );
+  const test_user_phone = test_users.find(
+    (user) => user.phone === req.body.phone
+  );
+  const email = test_user_email
+    ? test_user_email.email.toLowerCase()
+    : (req.body.email || "").toLowerCase();
   // const email = (req.body.email || '').toLowerCase();
 
   // const password = req.body.password;
-  const username = req.body.username;
+  const username = req.body. ew ;
   const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
 
   console.log("signup for phone_no->", phone_no);
@@ -88,9 +102,8 @@ const userSignupFromFastTwoSms = async (req, res) => {
     return res.status(400).json({
       status: 400,
       success: false,
-      message: 'Please enter a valid username.',
+      message: "Please enter a valid username.",
     });
-
   }
 
   // Check if the phone number is valid
@@ -106,9 +119,9 @@ const userSignupFromFastTwoSms = async (req, res) => {
   let phone_no_for_fast_two_sms = phone_no;
 
   // Check if the phone number starts with +91 or 91
-  if (phone_no_for_fast_two_sms.startsWith('+91')) {
+  if (phone_no_for_fast_two_sms.startsWith("+91")) {
     phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(3); // Remove the first three characters (+91)
-  } else if (phone_no_for_fast_two_sms.startsWith('91')) {
+  } else if (phone_no_for_fast_two_sms.startsWith("91")) {
     phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(2); // Remove the first two characters (91)
   }
 
@@ -122,9 +135,8 @@ const userSignupFromFastTwoSms = async (req, res) => {
   try {
     Connection(URL);
     const exist_user = await Users.findOne({
-      $or: [{ email }, { phone: phone_no }]
+      $or: [{ email }, { phone: phone_no }],
     });
-
 
     console.log("exist user", exist_user, `${exist_user?.phone === phone_no}`);
 
@@ -132,7 +144,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: 'Email or mobile number is already registered.',
+        message: "Email or mobile number is already registered.",
       });
     }
     const user_id = uuid.v4().split("-")[0]; // Using the first part of a UUID
@@ -140,7 +152,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
     // let otp = (await generateOTP(6)).toString();
     // console.log("otp before->", otp);
     // Check if the user is a test user
-    const test_user_otp = test_users.find(user => user.phone === phone_no);
+    const test_user_otp = test_users.find((user) => user.phone === phone_no);
     let otp;
     const current_date = new Date();
 
@@ -151,10 +163,10 @@ const userSignupFromFastTwoSms = async (req, res) => {
         type: subscriptionType, // Set the subscription type
         subscription_start_date: Date.now(),
         subscription_end_date: null, // For free-tier, this might not be needed
-        billing_cycle: subscriptionType === 'paid' ? 'monthly' : null, // Set billing cycle for paid tier
-        next_billing_date: subscriptionType === 'paid' ? null : null, // No billing for free tier
+        billing_cycle: subscriptionType === "paid" ? "monthly" : null, // Set billing cycle for paid tier
+        next_billing_date: subscriptionType === "paid" ? null : null, // No billing for free tier
         free_tier_usage: {
-          status: subscriptionType === 'free' ? 'active' : 'inactive',
+          status: subscriptionType === "free" ? "active" : "inactive",
           request_limit: 100, // Default for free tier
           character_limit: 1000, // Default for free tier
           requests_made: 0,
@@ -162,20 +174,21 @@ const userSignupFromFastTwoSms = async (req, res) => {
           monthly_reset_date: Date.now(), // This should be checked to reset usage monthly
         },
         paid_tier_usage: {
-          status: subscriptionType === 'paid' ? 'active' : 'inactive',
-          request_limit: subscriptionType === 'paid' ? 1000 : 0, // Set appropriate limits for paid tier
-          character_limit: subscriptionType === 'paid' ? 10000 : 0, // Set appropriate limits for paid tier
+          status: subscriptionType === "paid" ? "active" : "inactive",
+          request_limit: subscriptionType === "paid" ? 1000 : 0, // Set appropriate limits for paid tier
+          character_limit: subscriptionType === "paid" ? 10000 : 0, // Set appropriate limits for paid tier
           requests_made: 0,
           character_used: 0,
-        }
+        },
       });
 
       // Save the subscription document
       const new_subscription_id = await new_subscription.save();
       // Update the user document with the new subscription ID
-      await Users.findByIdAndUpdate(userId, { $set: { "ai_subscription_id": new_subscription_id._id } });
-
-    }
+      await Users.findByIdAndUpdate(userId, {
+        $set: { ai_subscription_id: new_subscription_id._id },
+      });
+    };
 
     if (test_user_otp) {
       otp = test_user_otp.otp; // Use the predefined OTP for the test user
@@ -195,7 +208,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
       );
       // Check if the user already has an ai_subscription_id
       if (!new_user_signup.ai_subscription_id) {
-        aiSubscriptionAdding(new_user_signup._id, 'free');
+        aiSubscriptionAdding(new_user_signup._id, "free");
       }
       // console.log(`new signup- ${new_user_signup}`);
       return res.status(200).json({
@@ -208,7 +221,6 @@ const userSignupFromFastTwoSms = async (req, res) => {
     }
 
     try {
-
       const fast_two_dlt_sms_request_body = {
         route: FAST_TWO_SMS_DLT_SMS_ROUTE,
         sender_id: FAST_TWO_SMS_DLT_SMS_SENDER_ID,
@@ -216,20 +228,23 @@ const userSignupFromFastTwoSms = async (req, res) => {
         variables_values: otp,
         schedule_time: 0,
         flash: 0,
-        numbers: phone_no_for_fast_two_sms
+        numbers: phone_no_for_fast_two_sms,
       };
       // Make the POST request with axios
-      const response = await axios.post(FAST_TWO_SMS_POST_API_URL, fast_two_dlt_sms_request_body, {
-        headers: {
-          'Content-Type': "application/json",
-          "Authorization": FAST_TWO_SMS_DLT_SMS_API_KEY
-        },
-      });
+      const response = await axios.post(
+        FAST_TWO_SMS_POST_API_URL,
+        fast_two_dlt_sms_request_body,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: FAST_TWO_SMS_DLT_SMS_API_KEY,
+          },
+        }
+      );
 
       // Log the response from the API
       // console.log('Response Data:', response.data);
       if (response.data.return === true) {
-
         const new_user_signup = await Users.findOneAndUpdate(
           { phone: phone_no, email },
           {
@@ -246,7 +261,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
 
         // Check if the user already has an ai_subscription_id
         if (!new_user_signup.ai_subscription_id) {
-          aiSubscriptionAdding(new_user_signup._id, 'free');
+          aiSubscriptionAdding(new_user_signup._id, "free");
         }
         return res.status(200).json({
           status: 200,
@@ -262,16 +277,14 @@ const userSignupFromFastTwoSms = async (req, res) => {
       }
     } catch (error) {
       // Log any errors that occur during the request
-      console.error('Error making POST request:', error);
+      console.error("Error making POST request:", error);
       return res.status(400).json({
         status: 400,
         success: false,
         message: `${error.message}`,
       });
-    };
-
-  }
-  catch (err) {
+    }
+  } catch (err) {
     console.log("err in catch block", err);
     res.status(400).json({
       status: 400,
@@ -279,7 +292,6 @@ const userSignupFromFastTwoSms = async (req, res) => {
       err: `${err}`,
     });
   }
-
 };
 
 /**
@@ -307,7 +319,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
  */
 const loginWithFastTwoSms = async (req, res) => {
   console.log("login with phone_no->", req.body.phone);
-  
+
   const errors = validationResult(req);
 
   // Test users configuration
@@ -317,7 +329,7 @@ const loginWithFastTwoSms = async (req, res) => {
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
     { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },
     { email: "yc@trustopay.com", phone: "+919879879879", otp: "989898" },
-    { email: "test@trustopay.com", phone: "+919999988888", otp: "989898" }
+    { email: "test@trustopay.com", phone: "+919999988888", otp: "989898" },
   ];
 
   // Validate request
@@ -331,9 +343,11 @@ const loginWithFastTwoSms = async (req, res) => {
 
   try {
     // Handle phone number formatting
-    const test_user_phone = test_users.find(user => user.phone === req.body.phone);
+    const test_user_phone = test_users.find(
+      (user) => user.phone === req.body.phone
+    );
     const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
-    let phone_no_for_fast_two_sms = phone_no.replace(/^\+91|^91/, '');
+    let phone_no_for_fast_two_sms = phone_no.replace(/^\+91|^91/, "");
 
     // Connect to database and find user
     await Connection(URL);
@@ -350,8 +364,10 @@ const loginWithFastTwoSms = async (req, res) => {
 
     // Handle OTP generation
     const current_date = new Date();
-    const test_user_otp = test_users.find(user => user.phone === phone_no);
-    const otp = test_user_otp ? test_user_otp.otp : (await generateOTP(6)).toString();
+    const test_user_otp = test_users.find((user) => user.phone === phone_no);
+    const otp = test_user_otp
+      ? test_user_otp.otp
+      : (await generateOTP(6)).toString();
 
     // For test users, update directly without SMS
     if (test_user_otp) {
@@ -361,7 +377,7 @@ const loginWithFastTwoSms = async (req, res) => {
 
     // Send OTP via SMS for non-test users
     const sms_response = await sendOtpViaSms(phone_no_for_fast_two_sms, otp);
-    
+
     if (sms_response.data.return === true) {
       const update_result = await updateUserOtp(phone_no, otp, current_date);
       return handleUpdateResult(update_result, res);
@@ -372,7 +388,6 @@ const loginWithFastTwoSms = async (req, res) => {
       success: false,
       message: `OTP not sent: ${sms_response.data.errors[0].message}`,
     });
-
   } catch (error) {
     console.error("Error in loginWithFastTwoSms:", error);
     return res.status(400).json({
@@ -405,14 +420,14 @@ async function sendOtpViaSms(phone, otp) {
     variables_values: otp,
     schedule_time: 0,
     flash: 0,
-    numbers: phone
+    numbers: phone,
   };
 
   return axios.post(FAST_TWO_SMS_POST_API_URL, sms_request, {
     headers: {
       "Content-Type": "application/json",
-      "Authorization": FAST_TWO_SMS_DLT_SMS_API_KEY
-    }
+      Authorization: FAST_TWO_SMS_DLT_SMS_API_KEY,
+    },
   });
 }
 
@@ -432,7 +447,6 @@ function handleUpdateResult(update_result, res) {
   });
 }
 const verifyOtpWithFastTwoSms = async (req, res) => {
-
   const errors = validationResult(req);
   const { otp, phone } = req.body;
 
@@ -448,7 +462,6 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
     });
   }
 
-
   // Check if the phone number is valid
   if (phone.length < 10) {
     console.log("Phone number is invalid");
@@ -461,9 +474,9 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
 
   let phone_no_for_fast_two_sms = phone;
 
-  if (phone_no_for_fast_two_sms.startsWith('+91')) {
+  if (phone_no_for_fast_two_sms.startsWith("+91")) {
     phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(3); // Remove the first three characters (+91)
-  } else if (phone_no_for_fast_two_sms.startsWith('91')) {
+  } else if (phone_no_for_fast_two_sms.startsWith("91")) {
     phone_no_for_fast_two_sms = phone_no_for_fast_two_sms.slice(2); // Remove the first two characters (91)
   }
   if (!errors.isEmpty()) {
@@ -494,13 +507,24 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
           success: false,
           message: `Your Otp is Expired!`,
         });
-      };
+      }
 
-      const access_token_from_sign_token = await signToken(user_data.role, user_data.id, user_data.email);
+      const access_token_from_sign_token = await signToken(
+        user_data.role,
+        user_data.id,
+        user_data.email
+      );
 
-      const user_data_update = await Users.findOneAndUpdate({ phone }, { verified: true, otp: "" });
-      const access_token_with_user_id = access_token_from_sign_token + "_@!_" + user_data_update._id;
-      const encrypted_access_token = encryptWithCryptoJs(access_token_with_user_id, DECRYPTED_ACCESS_TOKEN_SECRET_KEY)
+      const user_data_update = await Users.findOneAndUpdate(
+        { phone },
+        { verified: true, otp: "" }
+      );
+      const access_token_with_user_id =
+        access_token_from_sign_token + "_@!_" + user_data_update._id;
+      const encrypted_access_token = encryptWithCryptoJs(
+        access_token_with_user_id,
+        DECRYPTED_ACCESS_TOKEN_SECRET_KEY
+      );
 
       user_data_update.access_token = undefined;
 
@@ -509,7 +533,7 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
         success: true,
         message: `OTP verified successfully & User Logged-In successfully:)`,
         data: user_data_update,
-        access_token: encrypted_access_token
+        access_token: encrypted_access_token,
       });
     } catch (err) {
       console.log("err in catch block", err);
@@ -521,7 +545,6 @@ const verifyOtpWithFastTwoSms = async (req, res) => {
     }
   }
 };
-
 
 /**
  * Verifies if the provided app version is whitelisted
@@ -542,21 +565,21 @@ const versionVerify = async (req, res) => {
       return res.status(400).json({
         status: 400,
         success: false,
-        message: 'Please update your app to the latest version',
+        message: "Please update your app to the latest version",
       });
     }
 
     return res.status(200).json({
       status: 200,
       success: true,
-      message: 'App version verified successfully',
+      message: "App version verified successfully",
     });
   } catch (err) {
     console.error("Error verifying version:", err);
     return res.status(500).json({
       status: 500,
       success: false,
-      message: 'Error verifying version',
+      message: "Error verifying version",
       error: err.message,
     });
   }
@@ -567,7 +590,7 @@ const createAndFetchAuthTokenOfSubspace = async (req, res) => {
   try {
     const response = await axios.post(API_URL_FOR_CREATE_AUTH_OF_SUBSPACE, {
       clientId: SUBSPACE_CLIENT_ID,
-      clientSecret: SUBSPACE_CLIENT_SECRET
+      clientSecret: SUBSPACE_CLIENT_SECRET,
     });
     // console.log(response);
     const authToken = response.data.authToken; // Adjust according to API response structure
@@ -575,26 +598,24 @@ const createAndFetchAuthTokenOfSubspace = async (req, res) => {
     if (authToken) {
       // Store the token securely
       fs.writeFileSync(SUBSPACE_TOKEN_FILE, authToken, { mode: 0o600 }); // Restrict file permissions
-      console.log('Auth token updated successfully.');
+      console.log("Auth token updated successfully.");
     } else {
-      console.error('Failed to retrieve auth token from API.');
+      console.error("Failed to retrieve auth token from API.");
     }
   } catch (error) {
-    console.error('Error fetching auth token:', error.message);
+    console.error("Error fetching auth token:", error.message);
   }
-}
+};
 
 // Function to retrieve the auth token from the file
 const getAuthToken = async (req, res) => {
-
   try {
-    return fs.readFileSync(SUBSPACE_TOKEN_FILE, 'utf8').trim();
+    return fs.readFileSync(SUBSPACE_TOKEN_FILE, "utf8").trim();
   } catch (error) {
-    console.error('Error reading auth token file:', error.message);
+    console.error("Error reading auth token file:", error.message);
     return null;
   }
-
-}
+};
 module.exports = {
   createAndFetchAuthTokenOfSubspace,
   getAuthToken,

@@ -10,7 +10,7 @@ const notificationSchema = new mongoose.Schema(
     user_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: false,
     },
 
     message: {
@@ -38,4 +38,4 @@ const notificationSchema = new mongoose.Schema(
 );
 const Notification = mongoose.model("Notification", notificationSchema);
 
-module.exports = Notification;
+module.exports = { Notification };

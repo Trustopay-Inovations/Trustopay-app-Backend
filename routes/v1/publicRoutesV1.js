@@ -3,6 +3,7 @@ const router = express.Router();
 const { body } = require("express-validator");
 const authController = require("../../controller/auth_controller");
 const formsController = require("../../controller/form_controller");
+const s3Routes = require("./s3Routes");
 
 // Validation Schemas
 const validations = {
@@ -29,5 +30,8 @@ router.post('/version-verify' , authController.versionVerify);
 // Form Routes
 router.post('/create-form', formsController.createForm);
 router.get('/fetch-form/:service_name', formsController.getForm);
+
+// S3 Upload Routes
+router.use('/s3', s3Routes);
 
 module.exports = router;

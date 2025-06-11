@@ -11,6 +11,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.821.0",
+    "@aws-sdk/s3-request-presigner": "^3.821.0",
     "axios": "^1.7.2",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
@@ -25,6 +27,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.4.0",
     "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2",
     "openai": "^4.76.3",
     "otpless-node-js-auth-sdk": "^1.0.8",
     "password-validator": "^5.3.0",

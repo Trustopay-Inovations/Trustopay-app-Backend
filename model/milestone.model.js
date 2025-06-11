@@ -2,7 +2,11 @@ const mongoose = require("mongoose");
 
 const milestone_schema = new mongoose.Schema(
   {
-    contract_id:  { type: mongoose.Schema.Types.ObjectId, ref: 'Contract',required:true },
+    contract_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Contract",
+      required: true,
+    },
     milestone: {
       type: Array,
       default: [
@@ -17,14 +21,18 @@ const milestone_schema = new mongoose.Schema(
           delivery_confirmed_by_buyer: false, // Default confirmation status
           payment_released: false, // Default payment status
           payment_released_date: null, // Default payment release date
-          milestone_completed_status:false
-        }
-      ]
-    }
+          milestone_completed_status: false,
+        },
+      ],
+    },
+    documents: {
+      type: Array,
+      default: [],
+    },
   },
-  { versionKey: false });
+  { versionKey: false }
+);
 
 const Milestone = mongoose.model("Milestone", milestone_schema);
 
 module.exports = { Milestone };
-

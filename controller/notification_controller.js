@@ -3,50 +3,48 @@ const serviceAccount = require("../ttp-flutter-firebase-adminsdk-fbsvc-774785824
 const { Notification } = require("../model/notification.model"); // Import Notification model
 const mongoose = require("mongoose"); // For ObjectId validation if needed
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
+// Check if Firebase app is already initialized to prevent duplicate initialization errors
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+  });
+}
 
 const sendNotificationFromFirebase = async (token, title, body, data) => {
-  if (!token) {
-    console.warn("No FCM token provided for notification");
-    return {
-      status: 400,
-      success: false,
-      message: "FCM token is required",
-    };
-  }
+  // Ensure all values in the data object are strings
+  const stringifiedData = Object.keys(data).reduce((acc, key) => {
+    acc[key] = String(data[key]); // Convert each value to a string
+    return acc;
+  }, {});
 
+  const message = {
+    data: {
+      ...stringifiedData,
+    },
+    notification: {
+      title: title,
+      body: body,
+    },
+    token: token,
+  };
+
+  let response_from_firebase = {};
   try {
-    // Ensure all values in the data object are strings
-    const stringifiedData = Object.keys(data || {}).reduce((acc, key) => {
-      acc[key] = String(data[key]); // Convert each value to a string
-      return acc;
-    }, {});
-
-    const message = {
-      data: stringifiedData,
-      notification: {
-        title: title || "",
-        body: body || "",
-      },
-      token: token,
-    };
-
     const response = await admin.messaging().send(message);
-    return {
+    response_from_firebase = {
       status: 200,
       success: true,
       message: "Notification sent successfully",
       response,
     };
+    return response_from_firebase;
   } catch (error) {
     console.error("Error sending notification:", error);
-    return {
-      status: error.code === 'messaging/invalid-argument' ? 400 : 500,
+    response_from_firebase = {
+      status: 500,
       success: false,
-      message: error.message || "Failed to send notification",
-      error: error.code,
+      message: "Notification sended failed :(",
+      error,
     };
   }
 };

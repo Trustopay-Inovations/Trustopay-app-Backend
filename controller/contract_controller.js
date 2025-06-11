@@ -16,6 +16,7 @@ const openai = new OpenAI({
 
 // ----------------------------------------------------------------------------------------------------------------------
 // Function to generate AI response using OpenAI
+
 const milestone_generate_with_openai = async (
   role,
   description,
@@ -45,9 +46,9 @@ const milestone_generate_with_openai = async (
     - **Trade Type:** Determine whether the project involves "Selling" or "Buying" based on the role and work description.
     - **Services:** Identify the type of service being offered or requested.
     - **Project Name:** Generate a suitable name for the project based on the work description.
-    - **Project Deadline:** Specify the deadline for the project in ISO 8601 format.
+    - **Project Deadline:** First check if there's a specific deadline mentioned in the work description. If found, use that exact date. Otherwise, specify a reasonable deadline in ISO 8601 format.
     - **Description:** Provide a detailed description of the project.
-    - **Project Budget:** Determine the "project_budget" in Paisa. If the user provides a budget, convert it to Paisa (if necessary) and **clamp it between 200 and 9900000 (inclusive).**  If the user-provided budget is outside this range, adjust it to the nearest limit (e.g., a budget of 1 would become 200, and a budget of 10000000 would become 9900000). If no budget is provided, estimate a *reasonable* budget within this range based on the project scope and complexity.  Be realistic and avoid extreme values. Express the budget in whole Paisa (no decimals).
+    - **Project Budget:** Determine the "project_budget" in Paisa. IMPORTANT: If the user provides a budget in rupees, you MUST multiply it by 100 to convert to Paisa (e.g., 1000 rupees = 100000 Paisa). After conversion, clamp between 200 and 9900000 Paisa. If no budget is provided, estimate a reasonable budget within this range. Express the budget in whole Paisa (no decimals).
     - **Milestone Generation:**
       - Generate between 1 and 10 milestones.
       - Each milestone must have:
@@ -114,7 +115,7 @@ const milestone_generate_with_openai = async (
         { role: "user", content: prompt.trim() },
         {
           role: "system",
-          content: `You are a helpful assistant specializing in generating project proposals. Pay close attention to budget calculations and ensure the milestone amounts add up to the total project budget. Prioritize accuracy and completeness in your responses.`,
+          content: `You are a helpful assistant specializing in generating project proposals. Pay close attention to budget calculations and ensure the milestone amounts add up to the total project budget. When user provides budget in rupees, always multiply by 100 to convert to Paisa. Prioritize accuracy and completeness in your responses.`,
         },
       ],
     });
@@ -125,7 +126,10 @@ const milestone_generate_with_openai = async (
     throw new Error("Failed to generate AI response. Please try again later.");
   }
 };
+
+// ----------------------------------------------------------------------------------------------------------------------
 // Function to process and validate AI response
+
 const processAiResponse = (aiResponse) => {
   let parsedResponse;
   try {
@@ -139,11 +143,33 @@ const processAiResponse = (aiResponse) => {
   if (
     !parsedResponse ||
     !parsedResponse.project_budget ||
-    !Array.isArray(parsedResponse.milestones)
+    !Array.isArray(parsedResponse.milestones) ||
+    parsedResponse.milestones.length === 0
   ) {
     console.error("Invalid AI response structure:", parsedResponse);
     throw new Error("Invalid AI response structure. Please try again later.");
   }
+
+  // Validate and adjust dates if needed
+  const currentDate = new Date();
+
+  // Validate milestone dates
+  parsedResponse.milestones = parsedResponse.milestones.map((milestone) => {
+    const dueDate = new Date(milestone.milestone_due_date);
+    if (dueDate < currentDate) {
+      const diffDays = Math.ceil(
+        (currentDate - dueDate) / (1000 * 60 * 60 * 24)
+      );
+      dueDate.setDate(currentDate.getDate() + diffDays);
+      milestone.milestone_due_date = dueDate.toISOString().split("T")[0];
+    }
+    return milestone;
+  });
+
+  // Set project deadline to the last milestone's due date
+  const lastMilestone =
+    parsedResponse.milestones[parsedResponse.milestones.length - 1];
+  parsedResponse.project_deadline = lastMilestone.milestone_due_date;
 
   // Check if milestone amounts add up to the project budget
   const totalMilestoneAmount = parsedResponse.milestones.reduce(
@@ -154,7 +180,7 @@ const processAiResponse = (aiResponse) => {
     if (totalMilestoneAmount <= 9900000 && totalMilestoneAmount >= 200) {
       parsedResponse.project_budget = totalMilestoneAmount;
       console.log(
-        "milestone ammount is not matching up but it is in range of 200 to 9900000------>",
+        "milestone amount is not matching up but it is in range of 200 to 9900000------>",
         totalMilestoneAmount
       );
       return parsedResponse;
@@ -172,11 +198,10 @@ const processAiResponse = (aiResponse) => {
   return parsedResponse;
 };
 
-// Main function to handle the milestone contract generation with AI
+// ----------------------------------------------------------------------------------------------------------------------
 
 const milestoneContractWithAi = async (req, res) => {
   const { role, description, currentDate } = req.body;
-
   // Check if req.user is available
   if (!req.user || !req.user._id) {
     return res.status(401).json({
@@ -185,11 +210,8 @@ const milestoneContractWithAi = async (req, res) => {
       message: "User authentication required. Please log in.",
     });
   }
-
   const userId = req.user._id; // Assuming user ID is available in req.user
-
   console.log("Generating contract with AI for user ID:", userId);
-
   // Input validation and sanitization
   if (!role?.trim() || !description?.trim()) {
     return res.status(400).json({
@@ -198,7 +220,6 @@ const milestoneContractWithAi = async (req, res) => {
         'Both "role" and "description" fields are required and cannot be empty.',
     });
   }
-
   // Check description length for free tier
   if (description.length > 300) {
     return res.status(400).json({
@@ -207,9 +228,7 @@ const milestoneContractWithAi = async (req, res) => {
       error: "For free tier, you have only 300 character limits.",
     });
   }
-
   Connection(URL);
-
   // Fetch user subscription details
   const subscription = await AI_Subscription.findOne({ user_owned_id: userId });
   if (!subscription) {
@@ -218,12 +237,10 @@ const milestoneContractWithAi = async (req, res) => {
       error: "User subscription not found.",
     });
   }
-
   const { type, free_tier_usage, paid_tier_usage } = subscription;
   const is_free_tier = type === "free";
   const is_paid_tier = type === "paid";
   const active_status = "active";
-
   // Check usage limits
   if (
     (is_free_tier &&
@@ -241,11 +258,9 @@ const milestoneContractWithAi = async (req, res) => {
       } tier limits exceeded. Please upgrade your subscription.`,
     });
   }
-
   let parsedResponse;
   let attempts = 0;
   const maxAttempts = 3;
-
   // Loop to handle retries if processing fails
   while (attempts < maxAttempts) {
     try {
@@ -270,7 +285,6 @@ const milestoneContractWithAi = async (req, res) => {
       }
     }
   }
-
   // Update usage statistics
   if (is_free_tier) {
     subscription.free_tier_usage.requests_made += 1;
@@ -282,13 +296,13 @@ const milestoneContractWithAi = async (req, res) => {
     subscription.paid_tier_usage.requests_made += 1;
   }
   await subscription.save();
-
   res.status(200).json({
     status: 200,
     success: true,
     generatedResponse: parsedResponse,
   });
 };
+
 // ----------------------------------------------------------------------------------------------------------------------
 
 const updateContractAcceptanceStatus = async (req, res) => {
@@ -485,6 +499,8 @@ const updateContractAcceptanceStatus = async (req, res) => {
     }
   }
 };
+
+// ----------------------------------------------------------------------------------------------------------------------
 
 module.exports = {
   updateContractAcceptanceStatus,
