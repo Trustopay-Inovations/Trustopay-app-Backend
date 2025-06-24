@@ -1,4 +1,8 @@
-const { getPresignedUploadUrl, uploadDataToPresignedUrl } = require('../s3/preSignedUrl');
+const {
+  getPresignedUploadUrl,
+  uploadDataToPresignedUrl,
+  getPresignedDownloadUrl,
+} = require("../s3/preSignedUrl");
 
 /**
  * Generate a presigned URL for file upload
@@ -13,7 +17,7 @@ const generateUploadUrl = async (req, res) => {
     if (!fileName || !fileType) {
       return res.status(400).json({
         success: false,
-        message: 'fileName and fileType are required'
+        message: "fileName and fileType are required",
       });
     }
 
@@ -21,7 +25,7 @@ const generateUploadUrl = async (req, res) => {
     const { presignedUrl, key } = await getPresignedUploadUrl({
       fileName,
       fileType,
-      fileSize
+      fileSize,
     });
 
     res.status(200).json({
@@ -30,16 +34,15 @@ const generateUploadUrl = async (req, res) => {
         presignedUrl,
         key,
         fileName,
-        fileType
+        fileType,
       },
-      message: 'Presigned URL generated successfully'
+      message: "Presigned URL generated successfully",
     });
-
   } catch (error) {
-    console.error('Error generating presigned URL:', error);
+    console.error("Error generating presigned URL:", error);
     res.status(500).json({
       success: false,
-      message: error.message || 'Failed to generate presigned URL'
+      message: error.message || "Failed to generate presigned URL",
     });
   }
 };
@@ -56,7 +59,7 @@ const confirmUpload = async (req, res) => {
     if (!key) {
       return res.status(400).json({
         success: false,
-        message: 'key is required'
+        message: "key is required",
       });
     }
 
@@ -74,21 +77,20 @@ const confirmUpload = async (req, res) => {
         key,
         eTag,
         fileUrl,
-        message: 'File upload confirmed successfully'
-      }
+        message: "File upload confirmed successfully",
+      },
     });
-
   } catch (error) {
-    console.error('Error confirming upload:', error);
+    console.error("Error confirming upload:", error);
     res.status(500).json({
       success: false,
-      message: error.message || 'Failed to confirm upload'
+      message: error.message || "Failed to confirm upload",
     });
   }
 };
 
 /**
- * Get public URL for an uploaded file
+ * Get a presigned download URL for an uploaded file
  * @param {Object} req - Express request object
  * @param {Object} res - Express response object
  */
@@ -99,25 +101,28 @@ const getFileUrl = async (req, res) => {
     if (!key) {
       return res.status(400).json({
         success: false,
-        message: 'File key is required'
+        message: "File key is required",
       });
     }
 
-    const fileUrl = `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    // Generate a presigned download URL (valid for 60 seconds)
+    const presignedDownloadUrl = await getPresignedDownloadUrl({
+      key,
+      expiresIn: 60,
+    });
 
     res.status(200).json({
       success: true,
       data: {
         key,
-        fileUrl
-      }
+        fileUrl: presignedDownloadUrl,
+      },
     });
-
   } catch (error) {
-    console.error('Error getting file URL:', error);
+    console.error("Error getting file URL:", error);
     res.status(500).json({
       success: false,
-      message: error.message || 'Failed to get file URL'
+      message: error.message || "Failed to get file URL",
     });
   }
 };
@@ -125,5 +130,5 @@ const getFileUrl = async (req, res) => {
 module.exports = {
   generateUploadUrl,
   confirmUpload,
-  getFileUrl
-}; 
+  getFileUrl,
+};

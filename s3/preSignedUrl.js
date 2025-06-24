@@ -1,6 +1,8 @@
 const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 // Using built-in fetch available in Node.js 18+
+const AWS = require("aws-sdk");
+const s3 = new AWS.S3();
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION, // Explicitly set region or let SDK derive it
@@ -46,7 +48,9 @@ async function getPresignedUploadUrl({ fileName, fileType, fileSize }) {
 
   // Optional file size validation
   if (fileSize && fileSize > MAX_FILE_SIZE) {
-    throw new Error(`File size exceeds maximum allowed size of ${MAX_FILE_SIZE} bytes.`);
+    throw new Error(
+      `File size exceeds maximum allowed size of ${MAX_FILE_SIZE} bytes.`
+    );
   }
 
   try {
@@ -154,4 +158,17 @@ async function uploadDataToPresignedUrl(presignedUrl, fileData, fileType) {
   }
 }
 
-module.exports = { getPresignedUploadUrl, uploadDataToPresignedUrl };
+const getPresignedDownloadUrl = async ({ key, expiresIn = 60 }) => {
+  const params = {
+    Bucket: process.env.S3_BUCKET_NAME,
+    Key: key,
+    Expires: expiresIn, // seconds
+  };
+  return s3.getSignedUrlPromise("getObject", params);
+};
+
+module.exports = {
+  getPresignedUploadUrl,
+  uploadDataToPresignedUrl,
+  getPresignedDownloadUrl,
+};
