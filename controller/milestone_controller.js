@@ -32,6 +32,7 @@ const milestoneContractCreate = async (req, res) => {
     receiver,
     milestones,
     documentKey,
+    document_size,
   } = req.body;
 
   if (!trade_type) {
@@ -267,6 +268,7 @@ const milestoneContractCreate = async (req, res) => {
         contract_created: istTimeFormatted,
         document_uploaded: documentUploaded,
         document_key: documentKey || "",
+        document_size: document_size || "",
       };
 
       // Create contract first
@@ -585,6 +587,7 @@ const milestoneUpdate = async (req, res) => {
   const Operation = req.body.operation;
   const bank_id = req.body.bank_id;
   const document_key = req.body.document_key;
+  const document_size = req.body.document_size;
   let notification_update = null; // Initialize here once for the whole function
 
   // Checking: Operation should be DELIVERED or CONFIRMED or RELEASEPAYMENT
@@ -789,6 +792,8 @@ const milestoneUpdate = async (req, res) => {
                     document_uploaded,
                   [`documents.${request_index}.document_key_confirm_delivery`]:
                     document_key,
+                  [`documents.${request_index}.document_size_confirm_delivery`]:
+                    document_size,
                 },
               }, // Update the element at request_index
               { new: true } // Return the updated document
@@ -875,6 +880,7 @@ const milestoneUpdate = async (req, res) => {
                 $set: { "milestone.0.delivered_by_seller": true },
                 "documents.0.document_uploaded_delivery": document_uploaded,
                 "documents.0.document_key_delivery": document_key,
+                "documents.0.document_size_delivery": document_size,
               }, // Update the first element
               { new: true } // Return the updated document
             );
@@ -988,6 +994,8 @@ const milestoneUpdate = async (req, res) => {
                     document_uploaded,
                   [`documents.${request_index}.document_key_delivery`]:
                     document_key,
+                  [`documents.${request_index}.document_size_delivery`]:
+                    document_size,
                 },
               }, // Update the element at request_index
               { new: true } // Return the updated document
