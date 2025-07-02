@@ -34,9 +34,9 @@ const sendUPIPaymentRequestIntentOfSubspace = async (req, res) => {
 
   console.log(
     "sending intent based payment request to subspace for contract id" +
-      contract_id +
-      " and user id " +
-      req.user.id
+    contract_id +
+    " and user id " +
+    req.user.id
   );
 
   // Validate contract_id
@@ -244,9 +244,9 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
 
   console.log(
     "sending payment request to subspace for contract id" +
-      contract_id +
-      " and user id " +
-      req.user.id
+    contract_id +
+    " and user id " +
+    req.user.id
   );
 
   metadata.contract_id = contract_id;
@@ -418,11 +418,11 @@ const checkUPIPaymentStatus = async (req, res) => {
 
   console.log(
     "checking payment status for contract id" +
-      contract_id +
-      " and user id " +
-      req.user.id +
-      " and payment id " +
-      payment_id
+    contract_id +
+    " and user id " +
+    req.user.id +
+    " and payment id " +
+    payment_id
   );
 
   if (!errors.isEmpty()) {
@@ -1039,64 +1039,72 @@ const updatePayoutRequestFromUser = async (req, res) => {
                                 const seller_data = await Users.findById({
                                   _id: seller,
                                 });
-                                //firebase-notification
-                                if (
-                                  sender_data ||
-                                  receiver_data ||
-                                  seller_data
-                                ) {
-                                  const {
-                                    fcm_token: sender_token,
-                                    username: sender_username,
-                                  } = sender_data;
-                                  const {
-                                    fcm_token: receiver_token,
-                                    username: receiver_username,
-                                  } = receiver_data;
-                                  const {
-                                    fcm_token: seller_token,
-                                    username: seller_username,
-                                  } = seller_data;
 
+                                try {
+
+                                  //firebase-notification
                                   if (
-                                    sender_token ||
-                                    receiver_token ||
-                                    seller_token
+                                    sender_data ||
+                                    receiver_data ||
+                                    seller_data
                                   ) {
-                                    // console.log("pres pres");
-                                    let firebase_data = {
-                                      screenId: contract_id,
-                                      screen: "ContractScreen",
-                                    };
-                                    // Notification messages
-                                    const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
-                                    const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
+                                    const {
+                                      fcm_token: sender_token,
+                                      username: sender_username,
+                                    } = sender_data;
+                                    const {
+                                      fcm_token: receiver_token,
+                                      username: receiver_username,
+                                    } = receiver_data;
+                                    const {
+                                      fcm_token: seller_token,
+                                      username: seller_username,
+                                    } = seller_data;
 
-                                    // Send notifications
-                                    const response_from_firebase =
-                                      await Promise.all([
-                                        sendNotificationFromFirebase(
-                                          sender_token,
+                                    if (
+                                      sender_token ||
+                                      receiver_token ||
+                                      seller_token
+                                    ) {
+                                      // console.log("pres pres");
+                                      let firebase_data = {
+                                        screenId: contract_id,
+                                        screen: "ContractScreen",
+                                      };
+                                      // Notification messages
+                                      const project_complete_congrats_message = `Congratulations! on completing Project on trustopay`;
+                                      const seller_message = `You have successfully received your payment for "${project_name}" in your bank account.`;
+
+                                      // Send notifications
+                                      const response_from_firebase =
+                                        await Promise.all([
+                                          sendNotificationFromFirebase(
+                                            sender_token,
+                                            project_name,
+                                            project_complete_congrats_message,
+                                            firebase_data
+                                          ),
+                                          sendNotificationFromFirebase(
+                                            receiver_token,
+                                            project_name,
+                                            project_complete_congrats_message,
+                                            firebase_data
+                                          ),
+                                        ]);
+                                      const response_from_firebase_for_seller =
+                                        await sendNotificationFromFirebase(
+                                          seller_token,
                                           project_name,
-                                          project_complete_congrats_message,
+                                          seller_message,
                                           firebase_data
-                                        ),
-                                        sendNotificationFromFirebase(
-                                          receiver_token,
-                                          project_name,
-                                          project_complete_congrats_message,
-                                          firebase_data
-                                        ),
-                                      ]);
-                                    const response_from_firebase_for_seller =
-                                      await sendNotificationFromFirebase(
-                                        seller_token,
-                                        project_name,
-                                        seller_message,
-                                        firebase_data
-                                      );
+                                        );
+                                    }
                                   }
                                 }
+                                catch (error) {
+                                  console.error("Error sending notifications:", error);
+                                }
+
                                 return res.status(200).json({
                                   status: 200,
                                   success: true,
