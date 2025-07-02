@@ -252,6 +252,12 @@ router.get(
   customRole("admin", "personal"),
   userController.verifyOtpAadharKyc
 );
+router.post(
+  "/verify-aadhar-otp/:user_id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  userController.verifyOtpAadharKyc
+);
 router.get(
   "/fetch-pan-card-details/:user_id",
   verifyAccessToken,
