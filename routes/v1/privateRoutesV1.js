@@ -246,6 +246,12 @@ router.get(
   customRole("admin", "personal"),
   userController.sendOtpAadharKyc
 );
+router.post(
+  "/send-aadhar-otp/:user_id",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  userController.sendOtpAadharKyc
+);
 router.get(
   "/verify-aadhar-otp/:user_id",
   verifyAccessToken,
