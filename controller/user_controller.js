@@ -344,14 +344,17 @@ const sendOtpAadharKyc = async (req, res) => {
 
       const get_auth_token_of_subspace = await getAuthToken();
 
-      const headers = {
-        Authorization: `Bearer ${get_auth_token_of_subspace}`,
-        "Content-Type": "application/json",
-      };
-
+      // const headers = {
+      //   Authorization: `Bearer ${get_auth_token_of_subspace}`,
+      //   "Content-Type": "application/json",
+      // };
       const response = await axios.get(
         `${API_URL_FOR_SEND_OTP_FOR_AADHAR_FROM_SUBSPACE}?aadhaarNumber=${aadhar_number}`,
-        { headers }
+        {
+          headers: {
+        Authorization: `Bearer ${get_auth_token_of_subspace}`,
+          },
+        }
       );
       console.log("aadhar otp request sent successfully");
 
