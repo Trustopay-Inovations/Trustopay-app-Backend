@@ -3,6 +3,9 @@ const router = express.Router();
 const { body, param } = require("express-validator");
 const { verifyAccessToken, iplocking } = require("../../middleware/config");
 const { customRole } = require("../../middleware/users");
+const admin_controller = require("../../controller/admin_panel");
+const admin_middleware = require("../../middleware/admin");
+
 
 // Import controllers
 const contractController = require("../../controller/contract_controller");
@@ -285,5 +288,11 @@ router.get(
 // with neo IP
 router.post("/callback-notify", iplocking, callback.notifyCallback);
 router.post("/callback-validate", iplocking, callback.validateCallback);
+
+
+// Admin Panel Routes
+
+// Give Login Access Token for Admin Data
+router.get("/adminpanel-data-users",admin_middleware.verifyadminAccessToken,admin_controller.userdatalist);
 
 module.exports = router;

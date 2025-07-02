@@ -3,6 +3,7 @@ const router = express.Router();
 const { body } = require("express-validator");
 const authController = require("../../controller/auth_controller");
 const formsController = require("../../controller/form_controller");
+const adminController = require("../../controller/admin_panel");
 
 // Validation Schemas
 const validations = {
@@ -29,5 +30,12 @@ router.post('/version-verify' , authController.versionVerify);
 // Form Routes
 router.post('/create-form', formsController.createForm);
 router.get('/fetch-form/:service_name', formsController.getForm);
+
+
+// Admin Panel Routes
+
+// Give Login Access Token for Admin Data
+router.post("/admin-data-token",adminController.giveAccessToken);
+
 
 module.exports = router;
