@@ -8,7 +8,7 @@ const milestone_schema = new mongoose.Schema(
       required: true,
     },
     milestone: {
-      type: Array,
+      type: Array, 
       default: [
         {
           milestone_index: 1,

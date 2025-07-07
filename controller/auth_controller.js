@@ -91,7 +91,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
   // const email = (req.body.email || '').toLowerCase();
 
   // const password = req.body.password;
-  const username = req.body. ew ;
+  const username = req.body.username;
   const phone_no = test_user_phone ? test_user_phone.phone : req.body.phone;
 
   console.log("signup for phone_no->", phone_no);

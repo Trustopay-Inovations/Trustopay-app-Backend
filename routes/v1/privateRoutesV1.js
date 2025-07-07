@@ -11,6 +11,9 @@ const paymentController = require("../../controller/payment_controller");
 const milestoneController = require("../../controller/milestone_controller");
 const chatlistController = require("../../controller/chatlist_controller");
 const callback = require("../../controller/callback_controller");
+const {
+  getNotificationsForUser,
+} = require("../../controller/notification_controller");
 
 //const adminController = require('../../controller/admin_controller');
 
@@ -279,6 +282,14 @@ router.get(
   verifyAccessToken,
   customRole("admin", "personal"),
   chatlistController.getChatList
+);
+
+//notification routes
+router.get(
+  "/get-notification",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  getNotificationsForUser
 );
 
 // Callbacks
