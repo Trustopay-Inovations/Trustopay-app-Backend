@@ -372,9 +372,9 @@ const getContractWithMilestones = async (req, res) => {
 
     console.log(
       "getting contract with milestones for user" +
-        userid +
-        "for contract" +
-        contractId
+      userid +
+      "for contract" +
+      contractId
     );
 
     // Fetch milestone contract data with a single populate operation
@@ -441,11 +441,11 @@ const getContractWithMilestones = async (req, res) => {
                   { headers }
                 );
 
-                console.log("Payment status"+checkingPayment.status);
-                console.log("Payment data"+checkingPayment.data);
-                console.log("Payment data"+checkingPayment.data.toString());
-                console.log("Payment data"+checkingPayment.data.status);
-                
+                console.log("Payment status" + checkingPayment.status);
+                console.log("Payment data" + checkingPayment.data);
+                console.log("Payment data" + checkingPayment.data.toString());
+                console.log("Payment data" + checkingPayment.data.status);
+
                 if (
                   checkingPayment.status === 200 &&
                   checkingPayment.data.status === "SUCCESS"
@@ -570,13 +570,13 @@ const milestoneUpdate = async (req, res) => {
 
   console.log(
     "Milestone update hitted by" +
-      req.user._id +
-      " for contract " +
-      reqContractId +
-      " for milestone " +
-      request_index +
-      " for operation " +
-      Operation
+    req.user._id +
+    " for contract " +
+    reqContractId +
+    " for milestone " +
+    request_index +
+    " for operation " +
+    Operation
   );
 
   try {
@@ -995,9 +995,8 @@ const milestoneUpdate = async (req, res) => {
                   bankAccountNumber: bank_data_details.bank_account_number,
                   bankIFSC: bank_data_details.bank_ifsc_number,
                   pan: ADMIN_PAN_ID,
-                  purpose: `Payment from trustopay for milestone ${
-                    request_index + 1
-                  }`,
+                  purpose: `Payment from trustopay for milestone ${request_index + 1
+                    }`,
                   amount: -new_amount_after_trustopay_commision,
                   metadata: {
                     contract_id: _id,
@@ -1130,54 +1129,58 @@ const milestoneUpdate = async (req, res) => {
                   }
 
                   console.log("Payment released successfully :)");
-                  /*
-                  sending notification to buyer on milestone i payment done
-                  **/
 
-                  let sellerMessage;
-                  let firebase_data = {
-                    screenId: contractId,
-                    screen: "milestone",
-                  };
-                  sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} has been released to the ${seller_details.username}.`;
+                  // sending notification to buyer on milestone i payment done
+                  try {
+                    let sellerMessage;
+                    let firebase_data = {
+                      screenId: contractId,
+                      screen: "milestone",
+                    };
+                    sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} has been released to the ${seller_details.username}.`;
 
-                  const response_from_firebase =
-                    await sendNotificationFromFirebase(
-                      buyer_details.fcm_token,
-                      fetched_contract.name,
-                      sellerMessage,
-                      firebase_data
+                    const response_from_firebase =
+                      await sendNotificationFromFirebase(
+                        buyer_details.fcm_token,
+                        fetched_contract.name,
+                        sellerMessage,
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase
-                  );
 
-                  //project complete notification buyer
-                  const response_from_firebase2 =
-                    await sendNotificationFromFirebase(
-                      buyer_details.fcm_token,
-                      fetched_contract.name,
-                      "Project completed successfully!",
-                      firebase_data
+                    //project complete notification buyer
+                    const response_from_firebase2 =
+                      await sendNotificationFromFirebase(
+                        buyer_details.fcm_token,
+                        fetched_contract.name,
+                        "Project completed successfully!",
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase2
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase2
-                  );
 
-                  //project complete notification seller
-                  const response_from_firebase3 =
-                    await sendNotificationFromFirebase(
-                      seller_details.fcm_token,
-                      fetched_contract.name,
-                      "Project completed successfully!",
-                      firebase_data
+                    //project complete notification seller
+                    const response_from_firebase3 =
+                      await sendNotificationFromFirebase(
+                        seller_details.fcm_token,
+                        fetched_contract.name,
+                        "Project completed successfully!",
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase3
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase3
-                  );
+                  }
+                  catch (err) {
+                    console.error("Error sending payout notification:", err);
+                  }
+
 
                   res.status(200).json({
                     status: 200,
@@ -1231,29 +1234,47 @@ const milestoneUpdate = async (req, res) => {
                 const db = mongoose.connection.db;
                 const collection = db.collection("admin_payout_approvals");
                 await collection.insertOne(adminPayoutRequest);
-
-                /*
-                  sending notification to buyer on milestone i payment done
-                  **/
-
-                let sellerMessage;
-                let firebase_data = {
-                  screenId: contractId,
-                  screen: "milestone",
-                };
-                sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} will be released within 24 hrs to ${seller_details.username}.`;
-
-                const response_from_firebase =
-                  await sendNotificationFromFirebase(
-                    buyer_details.fcm_token,
-                    fetched_contract.name,
-                    sellerMessage,
-                    firebase_data
+                
+                try {
+                  const updated_milestone = await Milestone.updateOne(
+                    { _id: milestone_object_id },
+                    {
+                      $set: {
+                        [`milestone.${request_index}.payment_released`]: true,
+                        [`milestone.${request_index}.payment_released_date`]:
+                          istTimeFormatted,
+                      },
+                    }
                   );
-                console.log(
-                  "in return from firebase -->",
-                  response_from_firebase
-                );
+                }
+                catch (err) {
+                  console.error("Error updating milestone:", err);
+                }
+
+                // sending notification to buyer on milestone i payment done
+                try {
+                  let sellerMessage;
+                  let firebase_data = {
+                    screenId: contractId,
+                    screen: "milestone",
+                  };
+                  sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} will be released within 24 hrs to ${seller_details.username}.`;
+
+                  const response_from_firebase =
+                    await sendNotificationFromFirebase(
+                      buyer_details.fcm_token,
+                      fetched_contract.name,
+                      sellerMessage,
+                      firebase_data
+                    );
+                  console.log(
+                    "in return from firebase -->",
+                    response_from_firebase
+                  );
+                }
+                catch (err) {
+                  console.error("Error sending payout notification:", err);
+                }
 
                 return res.status(200).json({
                   status: 200,
