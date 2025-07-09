@@ -1,6 +1,5 @@
 const express = require("express");
 const cors = require("cors");
-const helmet = require("helmet");
 const cron = require("node-cron");
 const { createServer } = require("http");
 const chatRoutes = require('./routes/chat.js');
@@ -16,8 +15,11 @@ console.log("Server Created Successfully..............................");
 const app = express();
 app.use(express.json());
 app.set('trust proxy', true);
-app.use(cors({ origin: '*' }));
-app.use(helmet());
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
 
 const publicRoutesV1 = require("./routes/v1/publicRoutesV1");
 const privateRoutesV1 = require("./routes/v1/privateRoutesV1");
