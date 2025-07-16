@@ -14,7 +14,9 @@ const callback = require("../../controller/callback_controller");
 const {
   getNotificationsForUser,
 } = require("../../controller/notification_controller");
-
+const {
+  payinWebhookSubpaisa,
+} = require("../../controller/sabpaisa_payment_controller");
 //const adminController = require('../../controller/admin_controller');
 
 // Validation Schemas
@@ -296,5 +298,8 @@ router.get(
 // with neo IP
 router.post("/callback-notify", iplocking, callback.notifyCallback);
 router.post("/callback-validate", iplocking, callback.validateCallback);
+
+//sabpaisa webhook endpoint
+router.post("/webhook/response", payinWebhookSubpaisa);
 
 module.exports = router;

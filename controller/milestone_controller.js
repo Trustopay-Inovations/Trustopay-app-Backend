@@ -307,7 +307,7 @@ const milestoneContractCreate = async (req, res) => {
       const notification_create = new Notification({
         contract_id: saved_contract._id,
         user_id: receiver,
-        message: "accept the contract to move forward!",
+        message: `${sender_name} has created contract with you. Please review and respond.`,
         contract_name: project_name,
         time: istTimeFormatted,
       });

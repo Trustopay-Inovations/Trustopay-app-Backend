@@ -43,7 +43,7 @@ const initializeSocket = (io) => {
         //   { upsert: true, new: true }
         // );
 
-        socket.join(roomID);
+        socket.join(roomID); 
         onlineUsers.set(userId, socket.id);
         io.to(roomID).emit("total_clients", onlineUsers.size);
         console.log(`User ${userId} joined room: ${roomID}`);
