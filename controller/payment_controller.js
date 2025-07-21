@@ -573,9 +573,9 @@ const checkUPIPaymentStatus = async (req, res) => {
               }
             );
 
-            if (authResponse.status === 200 && authResponse.body.accessToken) {
+            if (authResponse.status === 200 && authResponse.data.accessToken) {
               const dashboardHeaders = {
-                'Authorization': `Bearer ${authResponse.body.accessToken}`,
+                'Authorization': `Bearer ${authResponse.data.accessToken}`,
                 'Content-Type': 'application/json'
               };
 
@@ -585,6 +585,8 @@ const checkUPIPaymentStatus = async (req, res) => {
                 { headers: dashboardHeaders }
               );
               console.log('Wallet update notification sent:', walletUpdateResponse.data);
+            } else {
+              console.error('Failed to get access token from auth response');
             }
           } catch (error) {
             console.error('Failed to send wallet update notification:', error.message);

@@ -513,21 +513,22 @@ const getContractWithMilestones = async (req, res) => {
                 password: DASHBOARD_SECRET
               };
 
-              const authResponse = await axios.post(
-                'https://app.subspace.digital/api/auth',
-                authPayload,
-                {
-                  headers: {
-                    'Content-Type': 'application/json'
-                  }
-                }
-              );
+                      const authResponse = await axios.post(
+                      'https://app.subspace.digital/api/auth',
+                      authPayload,
+                      {
+                        headers: {
+                        'Content-Type': 'application/json'
+                        }
+                      }
+                      );
 
-              if (authResponse.status === 200 && authResponse.body.accessToken) {
-                const dashboardHeaders = {
-                  'Authorization': `Bearer ${authResponse.body.accessToken}`,
-                  'Content-Type': 'application/json'
-                };
+                      if (authResponse.status === 200 && authResponse.data.accessToken) {
+                      const dashboardHeaders = {
+                        'Authorization': `Bearer ${authResponse.data.accessToken}`,
+                        'Content-Type': 'application/json'
+                      };
+
 
                 const walletUpdateResponse = await axios.patch(
                   'https://app.subspace.digital/api/data',
