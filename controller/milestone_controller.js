@@ -372,9 +372,9 @@ const getContractWithMilestones = async (req, res) => {
 
     console.log(
       "getting contract with milestones for user" +
-        userid +
-        "for contract" +
-        contractId
+      userid +
+      "for contract" +
+      contractId
     );
 
     // Fetch milestone contract data with a single populate operation
@@ -413,10 +413,7 @@ const getContractWithMilestones = async (req, res) => {
 
     // Verify payment status if needed
 
-    if (
-      milestone_contract_data.project_milestone_timeline
-        .payment_made_to_trustopay === false
-    ) {
+    if (milestone_contract_data.project_milestone_timeline.payment_made_to_trustopay === false) {
       if (milestone_contract_data.payments_to_trustopay.length > 0) {
         const authToken = await getAuthToken(); // Get auth token once for all payment requests
         const headers = {
@@ -440,12 +437,6 @@ const getContractWithMilestones = async (req, res) => {
                   payload,
                   { headers }
                 );
-
-                console.log("Payment status"+checkingPayment.status);
-                console.log("Payment data"+checkingPayment.data);
-                console.log("Payment data"+checkingPayment.data.toString());
-                console.log("Payment data"+checkingPayment.data.status);
-                
                 if (
                   checkingPayment.status === 200 &&
                   checkingPayment.data.status === "SUCCESS"
@@ -491,15 +482,9 @@ const getContractWithMilestones = async (req, res) => {
             await MilestoneContract.bulkWrite(updateOperations);
 
             // Re-fetch the contract data if we updated payments
-            milestone_contract_data = await MilestoneContract.findById(
-              contractId
-            ).populate([
+            milestone_contract_data = await MilestoneContract.findById(contractId).populate([
               { path: "sender", model: Users, select: "email phone username" },
-              {
-                path: "receiver",
-                model: Users,
-                select: "email phone username",
-              },
+              { path: "receiver", model: Users, select: "email phone username" },
               { path: "buyer", model: Users, select: "email phone username" },
               { path: "seller", model: Users, select: "email phone username" },
               { path: "milestone_id" },
@@ -570,13 +555,13 @@ const milestoneUpdate = async (req, res) => {
 
   console.log(
     "Milestone update hitted by" +
-      req.user._id +
-      " for contract " +
-      reqContractId +
-      " for milestone " +
-      request_index +
-      " for operation " +
-      Operation
+    req.user._id +
+    " for contract " +
+    reqContractId +
+    " for milestone " +
+    request_index +
+    " for operation " +
+    Operation
   );
 
   try {
@@ -995,9 +980,8 @@ const milestoneUpdate = async (req, res) => {
                   bankAccountNumber: bank_data_details.bank_account_number,
                   bankIFSC: bank_data_details.bank_ifsc_number,
                   pan: ADMIN_PAN_ID,
-                  purpose: `Payment from trustopay for milestone ${
-                    request_index + 1
-                  }`,
+                  purpose: `Payment from trustopay for milestone ${request_index + 1
+                    }`,
                   amount: -new_amount_after_trustopay_commision,
                   metadata: {
                     contract_id: _id,
