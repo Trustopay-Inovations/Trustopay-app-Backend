@@ -1086,6 +1086,10 @@ const milestoneUpdate = async (req, res) => {
                 });
                 const istTimeFormatted = new Date(istTime).toISOString();
 
+                console.log("-------------------------------------------------------------------------------");
+                console.log(response?.data);
+                console.log("-------------------------------------------------------------------------------");
+
                 if (response?.status === 200) {
                   const transaction_record_pay_out = {
                     // payment_id:payment_object_update.payment_id,
@@ -1176,43 +1180,55 @@ const milestoneUpdate = async (req, res) => {
                   };
                   sellerMessage = `Payment for Milestone ${fetched_milestone_data.milestone[request_index].title} has been released to the ${seller_details.username}.`;
 
-                  const response_from_firebase =
-                    await sendNotificationFromFirebase(
-                      buyer_details.fcm_token,
-                      fetched_contract.name,
-                      sellerMessage,
-                      firebase_data
+                  try {
+                    const response_from_firebase =
+                      await sendNotificationFromFirebase(
+                        buyer_details.fcm_token,
+                        fetched_contract.name,
+                        sellerMessage,
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase
-                  );
+                  } catch (error) {
+                    console.error("Error sending payment release notification to buyer:", error);
+                  }
 
                   //project complete notification buyer
-                  const response_from_firebase2 =
-                    await sendNotificationFromFirebase(
-                      buyer_details.fcm_token,
-                      fetched_contract.name,
-                      "Project completed successfully!",
-                      firebase_data
+                  try {
+                    const response_from_firebase2 =
+                      await sendNotificationFromFirebase(
+                        buyer_details.fcm_token,
+                        fetched_contract.name,
+                        "Project completed successfully!",
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase2
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase2
-                  );
+                  } catch (error) {
+                    console.error("Error sending project completion notification to buyer:", error);
+                  }
 
                   //project complete notification seller
-                  const response_from_firebase3 =
-                    await sendNotificationFromFirebase(
-                      seller_details.fcm_token,
-                      fetched_contract.name,
-                      "Project completed successfully!",
-                      firebase_data
+                  try {
+                    const response_from_firebase3 =
+                      await sendNotificationFromFirebase(
+                        seller_details.fcm_token,
+                        fetched_contract.name,
+                        "Project completed successfully!",
+                        firebase_data
+                      );
+                    console.log(
+                      "in return from firebase -->",
+                      response_from_firebase3
                     );
-                  console.log(
-                    "in return from firebase -->",
-                    response_from_firebase3
-                  );
+                  } catch (error) {
+                    console.error("Error sending project completion notification to seller:", error);
+                  }
 
                   res.status(200).json({
                     status: 200,
