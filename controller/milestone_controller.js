@@ -493,17 +493,17 @@ const getContractWithMilestones = async (req, res) => {
             // Send wallet update notification
             const walletUpdatePayload = {
               id: verifiedPayments[0].paymentId,
-              amount: milestone_contract_data.project_amount,
+              amount: parseFloat((milestone_contract_data.project_amount + (0.5 * milestone_contract_data.project_amount)).toFixed(2)),
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
               type: "paid_via_zwitch",
               purpose: "Added to wallet",
               metadata: {
-                wallet: "whatsub",
-                user_id: milestone_contract_data.buyer._id.toString(),
-                extraData: milestone_contract_data.buyer.username,
-                contract_id: contractId.toString(),
-                merchant_reference_id: verifiedPayments[0].paymentId.replace(/-/g, '')
+              wallet: "whatsub",
+              user_id: milestone_contract_data.buyer._id.toString(),
+              extraData: milestone_contract_data.buyer.username,
+              contract_id: contractId.toString(),
+              merchant_reference_id: verifiedPayments[0].paymentId.replace(/-/g, '')
               }
             };
 

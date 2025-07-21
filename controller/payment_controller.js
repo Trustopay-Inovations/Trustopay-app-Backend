@@ -541,21 +541,21 @@ const checkUPIPaymentStatus = async (req, res) => {
           }
 
           // Send wallet update notification
-          const walletUpdatePayload = {
-            id: payment_id,
-            amount: project_amount,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            type: "paid_via_zwitch",
-            purpose: "Added to wallet",
-            metadata: {
-              wallet: "whatsub",
-              user_id: buyer.toString(),
-              extraData: buyer_data.username,
-              contract_id: contract_id.toString(),
-              merchant_reference_id: payment_id.replace(/-/g, '')
-            }
-          };
+            const walletUpdatePayload = {
+              id: payment_id,
+              amount: parseFloat((project_amount + (0.5 * project_amount)).toFixed(2)),
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              type: "paid_via_zwitch",
+              purpose: "Added to wallet",
+              metadata: {
+                wallet: "whatsub",
+                user_id: buyer.toString(),
+                extraData: buyer_data.username,
+                contract_id: contract_id.toString(),
+                merchant_reference_id: payment_id.replace(/-/g, '')
+              }
+            };
 
           try {
             const authPayload = {
