@@ -813,8 +813,7 @@ const milestoneUpdate = async (req, res) => {
                     {
                       $set: {
                         user_id: fetched_contract.seller,
-                        message:
-                          "Delivery confirmed by buyer now you can release payment!",
+                        message: `${buyer_details.username} has confirmed the delivery. You can now release milestone payment.`,
                         time: Date.now(),
                       },
                     },
@@ -904,8 +903,7 @@ const milestoneUpdate = async (req, res) => {
                     {
                       $set: {
                         user_id: fetched_contract.buyer,
-                        message:
-                          "product delivered, please verify and confirm delivery!",
+                        message: `Milestone 1 has been delivered by ${seller_details.username}. Please review and confirm`,
                         time: Date.now(),
                       },
                     },
@@ -1014,8 +1012,11 @@ const milestoneUpdate = async (req, res) => {
                   {
                     $set: {
                       user_id: fetched_contract.buyer,
-                      message:
-                        "product delivered, please verify and confirm delivery!",
+                      message: `Milestone ${
+                        request_index + 1
+                      } has been delivered by ${
+                        seller_details.username
+                      }. Please review and confirm`,
                       time: Date.now(),
                     },
                   },

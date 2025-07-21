@@ -540,8 +540,7 @@ const checkUPIPaymentStatus = async (req, res) => {
             {
               $set: {
                 user_id: seller,
-                message:
-                  "Buyer made payment to trustopay, now you can start working on project and deliver the project.",
+                message: `Payment received from ${buyer_data.username}, you can now start working on itject.`,
                 time: Date.now(),
                 // Consider adding a 'read: false' or similar status if applicable
               },

@@ -1,6 +1,11 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const { generateUploadUrl, confirmUpload, getFileUrl } = require('../../controller/s3Controller');
+const {
+  generateUploadUrl,
+  confirmUpload,
+  getFileUrl,
+} = require("../../controller/s3Controller");
+const { verifyAccessToken } = require("../../middleware/config");
 
 /**
  * @route   POST /upload-url
@@ -8,7 +13,7 @@ const { generateUploadUrl, confirmUpload, getFileUrl } = require('../../controll
  * @access  Public/Private (depending on your auth setup)
  * @body    { fileName: string, fileType: string, fileSize?: number }
  */
-router.post('/upload-url', generateUploadUrl);
+router.post("/upload-url", verifyAccessToken, generateUploadUrl);
 
 /**
  * @route   POST /confirm-upload
@@ -16,7 +21,7 @@ router.post('/upload-url', generateUploadUrl);
  * @access  Public/Private (depending on your auth setup)
  * @body    { key: string, eTag?: string }
  */
-router.post('/confirm-upload', confirmUpload);
+router.post("/confirm-upload", verifyAccessToken, confirmUpload);
 
 /**
  * @route   GET /file-url/:key
@@ -24,6 +29,6 @@ router.post('/confirm-upload', confirmUpload);
  * @access  Public/Private (depending on your auth setup)
  * @param   key - S3 object key
  */
-router.get('/file-url/:key(*)', getFileUrl);
+router.get("/file-url/:key(*)", verifyAccessToken, getFileUrl);
 
-module.exports = router; 
+module.exports = router;
