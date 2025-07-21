@@ -24,8 +24,10 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
 const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
-  const DASHBOARD_ID = process.env.DASHBOARD_ID;
-  const DASHBOARD_SECRET = process.env.DASHBOARD_SECRET;
+const DASHBOARD_ID = process.env.DASHBOARD_ID;
+const DASHBOARD_SECRET = process.env.DASHBOARD_SECRET;
+const DASHBOARD_DATA_URL = process.env.DASHBOARD_DATA_URL;
+const DASHBOARD_AUTH_URL = process.env.DASHBOARD_AUTH_URL;
 
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
@@ -536,26 +538,26 @@ const checkUPIPaymentStatus = async (req, res) => {
               }
             }
           }
-          catch (err){
+          catch (err) {
             console.error("Error sending notification:", err);
           }
 
           // Send wallet update notification
-            const walletUpdatePayload = {
-              id: payment_id,
-              amount: parseFloat((project_amount + (0.5 * project_amount)).toFixed(2)),
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-              type: "paid_via_zwitch",
-              purpose: "Added to wallet",
-              metadata: {
-                wallet: "whatsub",
-                user_id: buyer.toString(),
-                extraData: buyer_data.username,
-                contract_id: contract_id.toString(),
-                merchant_reference_id: payment_id.replace(/-/g, '')
-              }
-            };
+          const walletUpdatePayload = {
+            id: payment_id,
+            amount: parseFloat((project_amount + (0.5 * project_amount)).toFixed(2)),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            type: "paid_via_zwitch",
+            purpose: "Added to wallet",
+            metadata: {
+              wallet: "whatsub",
+              user_id: buyer.toString(),
+              extraData: buyer_data.username,
+              contract_id: contract_id.toString(),
+              merchant_reference_id: payment_id.replace(/-/g, '')
+            }
+          };
 
           try {
             const authPayload = {
@@ -564,7 +566,7 @@ const checkUPIPaymentStatus = async (req, res) => {
             };
 
             const authResponse = await axios.post(
-              'https://app.subspace.digital/api/auth',
+              DASHBOARD_AUTH_URL,
               authPayload,
               {
                 headers: {
@@ -580,7 +582,7 @@ const checkUPIPaymentStatus = async (req, res) => {
               };
 
               const walletUpdateResponse = await axios.patch(
-                'https://app.subspace.digital/api/data',
+                DASHBOARD_DATA_URL,
                 walletUpdatePayload,
                 { headers: dashboardHeaders }
               );
