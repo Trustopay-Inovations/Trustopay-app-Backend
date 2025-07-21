@@ -24,6 +24,9 @@ const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
 const API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE =
   process.env.API_URL_FOR_PAYMENT_REQUEST_INTENT_OF_SUBSPACE;
 
+  const DASHBOARD_ID = process.env.DASHBOARD_ID;
+  const DASHBOARD_SECRET = process.env.DASHBOARD_SECRET;
+
 const { extractUserIdAfterToken } = require("../middleware/config");
 const { sendNotificationFromFirebase } = require("./notification_controller");
 
@@ -508,29 +511,84 @@ const checkUPIPaymentStatus = async (req, res) => {
 
           const seller_data = await Users.findById({ _id: seller });
           const buyer_data = await Users.findById({ _id: buyer });
-          if (seller_data || buyer_data) {
-            const { fcm_token: seller_token } = seller_data;
-            const { username: buyer_username } = buyer_data;
-            if (seller_token) {
-              let sellerMessage;
-              let firebase_data = {
-                screenId: contract_id,
-                screen: "milestone",
-              };
-              sellerMessage = `${buyer_username} sent payment to Trustopay. You can now begin work.`;
-              const response_from_firebase = await sendNotificationFromFirebase(
-                seller_token,
-                project_name,
-                sellerMessage,
-                firebase_data
-              );
-              console.log(
-                "in return from firebase -->",
-                response_from_firebase
-              );
+
+          try {
+            if (seller_data || buyer_data) {
+              const { fcm_token: seller_token } = seller_data;
+              const { username: buyer_username } = buyer_data;
+              if (seller_token) {
+                let sellerMessage;
+                let firebase_data = {
+                  screenId: contract_id,
+                  screen: "milestone",
+                };
+                sellerMessage = `${buyer_username} sent payment to Trustopay. You can now begin work.`;
+                const response_from_firebase = await sendNotificationFromFirebase(
+                  seller_token,
+                  project_name,
+                  sellerMessage,
+                  firebase_data
+                );
+                console.log(
+                  "in return from firebase -->",
+                  response_from_firebase
+                );
+              }
             }
           }
+          catch (err){
+            console.error("Error sending notification:", err);
+          }
 
+          // Send wallet update notification
+          const walletUpdatePayload = {
+            id: payment_id,
+            amount: project_amount,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            type: "paid_via_zwitch",
+            purpose: "Added to wallet",
+            metadata: {
+              wallet: "whatsub",
+              user_id: buyer.toString(),
+              extraData: buyer_data.username,
+              contract_id: contract_id.toString(),
+              merchant_reference_id: payment_id.replace(/-/g, '')
+            }
+          };
+
+          try {
+            const authPayload = {
+              username: DASHBOARD_ID,
+              password: DASHBOARD_SECRET
+            };
+
+            const authResponse = await axios.post(
+              'https://app.subspace.digital/api/auth',
+              authPayload,
+              {
+                headers: {
+                  'Content-Type': 'application/json'
+                }
+              }
+            );
+
+            if (authResponse.status === 200 && authResponse.body.accessToken) {
+              const dashboardHeaders = {
+                'Authorization': `Bearer ${authResponse.body.accessToken}`,
+                'Content-Type': 'application/json'
+              };
+
+              const walletUpdateResponse = await axios.patch(
+                'https://app.subspace.digital/api/data',
+                walletUpdatePayload,
+                { headers: dashboardHeaders }
+              );
+              console.log('Wallet update notification sent:', walletUpdateResponse.data);
+            }
+          } catch (error) {
+            console.error('Failed to send wallet update notification:', error.message);
+          }
           // console.log(update_contract_payments_status);
           return res.status(200).json({
             status: 200,

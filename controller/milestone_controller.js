@@ -20,6 +20,9 @@ const API_URL_FOR_BANK_PAYOUT_REQUEST_OF_SUBSPACE =
 const API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE =
   process.env.API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE;
 
+const DASHBOARD_ID = process.env.DASHBOARD_ID;
+const DASHBOARD_SECRET = process.env.DASHBOARD_SECRET;
+
 const milestoneContractCreate = async (req, res) => {
   const errors = validationResult(req);
   const {
@@ -437,10 +440,7 @@ const getContractWithMilestones = async (req, res) => {
                   payload,
                   { headers }
                 );
-                if (
-                  checkingPayment.status === 200 &&
-                  checkingPayment.data.status === "SUCCESS"
-                ) {
+                if (checkingPayment.status === 200 && checkingPayment.data.status === "SUCCESS") {
                   return {
                     paymentId: paymentReq.payment_id,
                     verified: true,
@@ -489,11 +489,60 @@ const getContractWithMilestones = async (req, res) => {
               { path: "seller", model: Users, select: "email phone username" },
               { path: "milestone_id" },
             ]);
+
+            // Send wallet update notification
+            const walletUpdatePayload = {
+              id: verifiedPayments[0].paymentId,
+              amount: milestone_contract_data.project_amount,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              type: "paid_via_zwitch",
+              purpose: "Added to wallet",
+              metadata: {
+                wallet: "whatsub",
+                user_id: milestone_contract_data.buyer._id.toString(),
+                extraData: milestone_contract_data.buyer.username,
+                contract_id: contractId.toString(),
+                merchant_reference_id: verifiedPayments[0].paymentId.replace(/-/g, '')
+              }
+            };
+
+            try {
+              const authPayload = {
+                username: DASHBOARD_ID,
+                password: DASHBOARD_SECRET
+              };
+
+              const authResponse = await axios.post(
+                'https://app.subspace.digital/api/auth',
+                authPayload,
+                {
+                  headers: {
+                    'Content-Type': 'application/json'
+                  }
+                }
+              );
+
+              if (authResponse.status === 200 && authResponse.body.accessToken) {
+                const dashboardHeaders = {
+                  'Authorization': `Bearer ${authResponse.body.accessToken}`,
+                  'Content-Type': 'application/json'
+                };
+
+                const walletUpdateResponse = await axios.patch(
+                  'https://app.subspace.digital/api/data',
+                  walletUpdatePayload,
+                  { headers: dashboardHeaders }
+                );
+                console.log('Wallet update notification sent:', walletUpdateResponse.data);
+              }
+            } catch (error) {
+              console.error('Failed to send wallet update notification:', error.message);
+            }
           }
         }
       }
     }
-
     // Extract milestone data
     const milestone_data = milestone_contract_data.milestone_id?.milestone;
 
