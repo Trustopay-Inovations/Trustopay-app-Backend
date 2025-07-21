@@ -495,7 +495,7 @@ const getContractWithMilestones = async (req, res) => {
             // Send wallet update notification
             const walletUpdatePayload = {
               id: verifiedPayments[0].paymentId,
-              amount: parseFloat((milestone_contract_data.project_amount + (0.05 * milestone_contract_data.project_amount)).toFixed(2)),
+              amount: parseFloat((milestone_contract_data.project_amount + (0.005 * milestone_contract_data.project_amount)).toFixed(2)),
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
               type: "paid_via_zwitch",
