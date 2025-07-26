@@ -1,7 +1,10 @@
+
+const SabpaisaResponse = require('../model/sabpaisa_response.model');
+
 const payinWebhookSubpaisa = async (req, res) => {
   try {
-    console.log("payment webhook request data", JSON.stringify(req.body));
-    // TODO: Process req.body as needed
+    // Save the webhook request body to MongoDB
+    await SabpaisaResponse.create({ data: req.body });
 
     return res.status(200).json({
       status: 200,
