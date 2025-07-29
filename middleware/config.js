@@ -1,4 +1,4 @@
-const { Connection, Disconnection } = require("../database/connect");
+const { Connection } = require("../database/connect");
 const URL = process.env.MONGO_CONN;
 const jwt = require('jsonwebtoken')
 const crypto = require('crypto');
@@ -6,130 +6,148 @@ const CryptoJS = require('crypto-js');
 const bcrypt = require("bcrypt")
 const saltRounds = 10
 const Mongoose = require('mongoose');
+const NodeCache = require("node-cache");
 const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 const { Users } = require("../model/user.model");
-const { connect } = require("net");
-// const {Users} = require('../model/utility.model');
 
-// Replace these with your own secret key and initialization vector (IV)
-const key = crypto.randomBytes(32);  // 256-bit key
-const iv = crypto.randomBytes(16); // 128-bit IV
+// Performance optimizations
+const userCache = new NodeCache({ stdTTL: 300 }); // 5 minutes cache
+const tokenCache = new NodeCache({ stdTTL: 1800 }); // 30 minutes cache
+const decryptionCache = new NodeCache({ stdTTL: 3600 }); // 1 hour cache
+let isConnected = false;
+
+// Use environment variables for consistent keys
+const key = process.env.CRYPTO_KEY ? Buffer.from(process.env.CRYPTO_KEY, 'hex') : crypto.randomBytes(32);
+const iv = process.env.CRYPTO_IV ? Buffer.from(process.env.CRYPTO_IV, 'hex') : crypto.randomBytes(16);
+
+// Ensure database connection (cached)
+const ensureConnection = async () => {
+  if (!isConnected) {
+    await Connection(URL);
+    isConnected = true;
+  }
+};
 
 
-const signToken = (role,id,email) => {
-  return new Promise((resolve, reject) => {
-    try {
-      let payload = {
-        role: role,
-        user_id: id,
-        email: email,
-      }
+const signToken = async (role, id, email) => {
+  try {
+    const payload = {
+      role,
+      user_id: id,
+      email,
+    };
 
-      const options = {
-        expiresIn: '30d',
-        audience: ''
-      }
+    const options = {
+      expiresIn: '30d',
+      audience: ''
+    };
 
-      jwt.sign(payload, ACCESS_SECRET_KEY, options, (err, token) => {
-        if (!err) {
-          // console.log('token->', token)
-          resolve(token)
-        }
-        else {
-          // console.log('err.message->',err.message)
-          // resolve()
-          console.log('error1->', err)
-        }
-      })
-    }
-    catch (error) {
-      console.log('error->', error);
-    }
-  })
+    return jwt.sign(payload, ACCESS_SECRET_KEY, options);
+  } catch (error) {
+    console.error('Token signing error:', error);
+    throw error;
+  }
 };
 
 const verifyAccessToken = async (req, res, next) => {
-  // const token = req.body.token || req.query.token || req.headers["x-access-token"]
   const authHeader = req.headers['authorization'];
-  // console.log(authHeader);
   
   if (!authHeader) {
-    //return res.status(403).send("A token is required for authentication");
-    // reponse.missingTokenResponse(res, "A token is required for authentication")
-    res.status(401).send({
+    return res.status(401).send({
       status: 401,
       success: false,
       message: 'A token is required for authentication'
     });
   }
-  else {
-    try {
-      const bearerToken = authHeader.split(' ')
-      const token = bearerToken[1];
-      const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-      const delimiter = "_@!_";
 
-      req.dec_token = getSubstringAccessTokenBefore(decypted_access_token, delimiter);
-
-      const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
-
-      Connection(URL);
-      
-      req.user = await Users.findById(result_id).select("-password");
-
-      return next();
-
-    } catch (err) {
-      //return res.status(401).send("Invalid Token");
-      // reponse.unauthorizedResponse(res, "Token expired or Invalid Token");
-      console.log("err in verifying access-token", err);
-      res.status(401).send({
+  try {
+    const bearerToken = authHeader.split(' ');
+    const token = bearerToken[1];
+    
+    if (!token) {
+      return res.status(401).send({
         status: 401,
         success: false,
-        message: `Token expired or Invalid Token ${err} `
-      })
+        message: 'Invalid token format'
+      });
     }
-  }
 
+    // Level 1: Check complete token cache
+    const tokenCacheKey = `verified_${token}`;
+    let cachedResult = tokenCache.get(tokenCacheKey);
+    
+    if (cachedResult) {
+      req.dec_token = cachedResult.dec_token;
+      req.user = cachedResult.user;
+      return next();
+    }
 
-};
+    // Level 2: Check decryption cache
+    const decryptCacheKey = `decrypt_${token}`;
+    let decryptedData = decryptionCache.get(decryptCacheKey);
+    
+    if (!decryptedData) {
+      const decrypted_access_token = decryptWithCryptoJs(token, DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
+      const delimiter = "_@!_";
+      
+      const dec_token = getSubstringAccessTokenBefore(decrypted_access_token, delimiter);
+      const result_id = getSubstringUserIdAfter(decrypted_access_token, delimiter);
+      
+      decryptedData = { dec_token, result_id };
+      decryptionCache.set(decryptCacheKey, decryptedData);
+    }
 
-const signEmailToken = (email, secret) => {
-  return new Promise((resolve, reject) => {
-    try {
-      let payload = {
-        email
+    const { dec_token, result_id } = decryptedData;
+
+    if (!result_id) {
+      return res.status(401).send({
+        status: 401,
+        success: false,
+        message: 'Invalid token structure'
+      });
+    }
+
+    // Level 3: Check user cache
+    const userCacheKey = `user_${result_id}`;
+    let user = userCache.get(userCacheKey);
+    
+    if (!user) {
+      await ensureConnection();
+      user = await Users.findById(result_id).select("-password");
+      
+      if (user) {
+        userCache.set(userCacheKey, user);
       }
-      jwt.sign(payload, secret, (err, token) => {
-        if (!err) {
-          resolve(token)
-        }
-        else {
-          console.log(err.message)
-          resolve()
-        }
-      })
     }
-    catch (error) {
-      console.log(error.message)
-      resolve()
+    
+    if (!user) {
+      return res.status(401).send({
+        status: 401,
+        success: false,
+        message: 'User not found'
+      });
     }
-  })
-};
 
-const verifyEmailToken = (token, secret) => {
-  return new Promise(async (resolve, reject) => {
-    try {
-      console.log('hereeeeeeeeeeeeeeee');
-      const verify_bool = await jwt.verify(token, secret);
-      console.log('verify_bool->', verify_bool);
-      resolve(true)
+    // Cache the complete verification result
+    tokenCache.set(tokenCacheKey, {
+      dec_token,
+      user,
+      result_id
+    });
 
-    } catch (err) {
-      resolve(false)
-    }
-  });
+    req.dec_token = dec_token;
+    req.user = user;
+    return next();
+
+  } catch (err) {
+    console.error("Error in verifying access-token:", err.message);
+    return res.status(401).send({
+      status: 401,
+      success: false,
+      message: 'Token expired or invalid'
+    });
+  }
 };
 
 function getSubstringAccessTokenBefore(searchStr, delimiter) {
@@ -144,6 +162,7 @@ function getSubstringAccessTokenBefore(searchStr, delimiter) {
   // Return the substring before the delimiter
   return searchStr.substring(0, index);
 };
+
 const getSubstringUserIdAfter = (searchStr, delimiter) => {
   const index = searchStr.indexOf(delimiter);
   if (index === -1) {
@@ -233,35 +252,24 @@ const decryptWithCrypto = async (text) => {
 
 //password encrypt
 const encryptPassword = async (pwd) => {
-  return bcrypt.hash(pwd, saltRounds, (err, hash) => {
-    if (err) {
-      console.error('Password hashing error:', err);
-      return undefined;
-    }
-    // Store the 'hash' value in your database
-    console.log('Hashed Password:', hash);
+  try {
+    const hash = await bcrypt.hash(pwd, saltRounds);
     return hash;
-  });
+  } catch (err) {
+    console.error('Password hashing error:', err);
+    throw err;
+  }
 };
 
 //compare password
-const comparePassword = async (enteredPassword) => {
-  return bcrypt.compare(enteredPassword, storedHash, (err, result) => {
-    if (err) {
-      console.error('Password comparison error:', err);
-      return false
-    }
-
-    if (result) {
-      // Passwords match, allow access
-      console.log('Password is correct.');
-      return true
-    } else {
-      // Passwords do not match, deny access
-      console.log('Password is incorrect.');
-      return false
-    }
-  })
+const comparePassword = async (enteredPassword, storedHash) => {
+  try {
+    const result = await bcrypt.compare(enteredPassword, storedHash);
+    return result;
+  } catch (err) {
+    console.error('Password comparison error:', err);
+    return false;
+  }
 };
 
 
@@ -319,13 +327,14 @@ const extractUserIdAfterToken = (req,res) =>{
   const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
   return result_id;
 }
-const whitelist = [
+// Convert to Set for O(1) lookup
+const whitelist = new Set([
   '13.232.19.60',
   '15.206.98.227',  
   '43.204.44.231',
   '52.223.61.3',
   '35.71.164.88'
-];
+]);
 
 // Specific IP address to whitelist
   const iplocking = async (req, res, next) => {
@@ -333,7 +342,9 @@ const whitelist = [
       // Get client IP from various possible headers
       const clientIp = 
       req.headers['x-forwarded-for']?.split(',')[0].trim() ||
-      req.headers['x-real-ip'];
+      req.headers['x-real-ip'] ||
+      req.connection.remoteAddress ||
+      req.socket.remoteAddress;
       
       // Normalize IP address (handle IPv6 formats) 
       const normalizedIp = clientIp?.replace(/^::ffff:/, '');
@@ -347,10 +358,11 @@ const whitelist = [
 
       console.log('iplocking middleware called from ip:', normalizedIp);
       
-      if (whitelist.includes(normalizedIp)) {
+      // O(1) lookup instead of O(n)
+      if (whitelist.has(normalizedIp)) {
         // Log successful access
         // add into mongodb this ip as neocred ip
-        await Connection(URL);
+        await ensureConnection();
         
         // Create schema for IPs if not already defined in your models
         const ipSchema = new Mongoose.Schema({
