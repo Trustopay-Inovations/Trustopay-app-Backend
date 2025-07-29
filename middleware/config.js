@@ -11,7 +11,11 @@ const ACCESS_SECRET_KEY = process.env.ACCESS_SECRET_KEY;
 const DECRYPTED_ACCESS_TOKEN_SECRET_KEY = process.env.DECRYPTED_ACCESS_TOKEN_SECRET_KEY;
 const { Users } = require("../model/user.model");
 
-// Performance optimizations
+// =================================================================
+// CONFIGURATION & SETUP
+// =================================================================
+
+// Performance optimizations - Cache setup
 const userCache = new NodeCache({ stdTTL: 300 }); // 5 minutes cache
 const tokenCache = new NodeCache({ stdTTL: 1800 }); // 30 minutes cache
 const decryptionCache = new NodeCache({ stdTTL: 3600 }); // 1 hour cache
@@ -21,6 +25,33 @@ let isConnected = false;
 const key = process.env.CRYPTO_KEY ? Buffer.from(process.env.CRYPTO_KEY, 'hex') : crypto.randomBytes(32);
 const iv = process.env.CRYPTO_IV ? Buffer.from(process.env.CRYPTO_IV, 'hex') : crypto.randomBytes(16);
 
+// Convert to Set for O(1) lookup
+const whitelist = new Set([
+  '13.232.19.60',
+  '15.206.98.227',  
+  '43.204.44.231',
+  '52.223.61.3',
+  '35.71.164.88'
+]);
+
+// =================================================================
+// CUSTOM ERROR CLASS
+// =================================================================
+
+class CustomError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.statusCode = statusCode;
+    this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
+    this.isOperational = true;
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+// =================================================================
+// DATABASE CONNECTION UTILITIES
+// =================================================================
+
 // Ensure database connection (cached)
 const ensureConnection = async () => {
   if (!isConnected) {
@@ -29,7 +60,11 @@ const ensureConnection = async () => {
   }
 };
 
+// =================================================================
+// TOKEN MANAGEMENT FUNCTIONS
+// =================================================================
 
+// Main JWT token signing function
 const signToken = async (role, id, email) => {
   try {
     const payload = {
@@ -49,6 +84,38 @@ const signToken = async (role, id, email) => {
     throw error;
   }
 };
+
+// Helper functions for token processing
+function getSubstringAccessTokenBefore(searchStr, delimiter) {
+  const index = searchStr.indexOf(delimiter);
+  if (index === -1) {
+    return null; // Delimiter not found
+  }
+  return searchStr.substring(0, index);
+}
+
+const getSubstringUserIdAfter = (searchStr, delimiter) => {
+  const index = searchStr.indexOf(delimiter);
+  if (index === -1) {
+    return null;
+  }
+  return searchStr.substring(index + delimiter.length);
+};
+
+const extractUserIdAfterToken = (req, res) => {
+  const authHeader = req.headers['authorization'];
+  const bearerToken = authHeader.split(' ');
+  const token = bearerToken[1];
+
+  const decrypted_access_token = decryptWithCryptoJs(token, DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
+  const delimiter = "_@!_";
+  const result_id = getSubstringUserIdAfter(decrypted_access_token, delimiter);
+  return result_id;
+};
+
+// =================================================================
+// MAIN AUTHENTICATION MIDDLEWARE
+// =================================================================
 
 const verifyAccessToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
@@ -73,14 +140,29 @@ const verifyAccessToken = async (req, res, next) => {
       });
     }
 
+    // Token length validation for security
+    if (token.length < 10 || token.length > 2048) {
+      return res.status(401).send({
+        status: 401,
+        success: false,
+        message: 'Invalid token length'
+      });
+    }
+
     // Level 1: Check complete token cache
     const tokenCacheKey = `verified_${token}`;
     let cachedResult = tokenCache.get(tokenCacheKey);
     
     if (cachedResult) {
-      req.dec_token = cachedResult.dec_token;
-      req.user = cachedResult.user;
-      return next();
+      // Cache timestamp validation
+      const now = Date.now();
+      if (cachedResult.cachedAt && (now - cachedResult.cachedAt) > 1800000) { // 30 minutes
+        tokenCache.del(tokenCacheKey);
+      } else {
+        req.dec_token = cachedResult.dec_token;
+        req.user = cachedResult.user;
+        return next();
+      }
     }
 
     // Level 2: Check decryption cache
@@ -88,14 +170,51 @@ const verifyAccessToken = async (req, res, next) => {
     let decryptedData = decryptionCache.get(decryptCacheKey);
     
     if (!decryptedData) {
-      const decrypted_access_token = decryptWithCryptoJs(token, DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-      const delimiter = "_@!_";
-      
-      const dec_token = getSubstringAccessTokenBefore(decrypted_access_token, delimiter);
-      const result_id = getSubstringUserIdAfter(decrypted_access_token, delimiter);
-      
-      decryptedData = { dec_token, result_id };
-      decryptionCache.set(decryptCacheKey, decryptedData);
+      try {
+        const decrypted_access_token = decryptWithCryptoJs(token, DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
+        
+        // Validate decrypted token format
+        if (!decrypted_access_token || typeof decrypted_access_token !== 'string') {
+          return res.status(401).send({
+            status: 401,
+            success: false,
+            message: 'Token decryption failed'
+          });
+        }
+
+        const delimiter = "_@!_";
+        
+        const dec_token = getSubstringAccessTokenBefore(decrypted_access_token, delimiter);
+        const result_id = getSubstringUserIdAfter(decrypted_access_token, delimiter);
+        
+        // Validate extracted data
+        if (!dec_token || !result_id) {
+          return res.status(401).send({
+            status: 401,
+            success: false,
+            message: 'Invalid token structure'
+          });
+        }
+
+        // Validate result_id format (MongoDB ObjectId)
+        if (!result_id.match(/^[0-9a-fA-F]{24}$/)) {
+          return res.status(401).send({
+            status: 401,
+            success: false,
+            message: 'Invalid user ID format'
+          });
+        }
+        
+        decryptedData = { dec_token, result_id };
+        decryptionCache.set(decryptCacheKey, decryptedData);
+      } catch (decryptError) {
+        console.error("Token decryption error:", decryptError.message);
+        return res.status(401).send({
+          status: 401,
+          success: false,
+          message: 'Invalid token'
+        });
+      }
     }
 
     const { dec_token, result_id } = decryptedData;
@@ -113,11 +232,29 @@ const verifyAccessToken = async (req, res, next) => {
     let user = userCache.get(userCacheKey);
     
     if (!user) {
-      await ensureConnection();
-      user = await Users.findById(result_id).select("-password");
-      
-      if (user) {
-        userCache.set(userCacheKey, user);
+      try {
+        await ensureConnection();
+        user = await Users.findById(result_id).select("-password -secret -__v");
+        
+        if (user) {
+          // User status validation
+          if (user.status === 'inactive' || user.status === 'banned') {
+            return res.status(401).send({
+              status: 401,
+              success: false,
+              message: 'Account is inactive'
+            });
+          }
+          
+          userCache.set(userCacheKey, user);
+        }
+      } catch (dbError) {
+        console.error("Database error during user lookup:", dbError.message);
+        return res.status(500).send({
+          status: 500,
+          success: false,
+          message: 'Internal server error'
+        });
       }
     }
     
@@ -129,11 +266,12 @@ const verifyAccessToken = async (req, res, next) => {
       });
     }
 
-    // Cache the complete verification result
+    // Cache the complete verification result with timestamp
     tokenCache.set(tokenCacheKey, {
       dec_token,
       user,
-      result_id
+      result_id,
+      cachedAt: Date.now()
     });
 
     req.dec_token = dec_token;
@@ -142,48 +280,19 @@ const verifyAccessToken = async (req, res, next) => {
 
   } catch (err) {
     console.error("Error in verifying access-token:", err.message);
+    
+    // Don't expose internal error details
     return res.status(401).send({
       status: 401,
       success: false,
-      message: 'Token expired or invalid'
+      message: 'Authentication failed'
     });
   }
 };
 
-function getSubstringAccessTokenBefore(searchStr, delimiter) {
-  // Find the index of the delimiter
-  const index = searchStr.indexOf(delimiter);
-  
-  // Check if the delimiter is found in the string
-  if (index === -1) {
-    return null; // Delimiter not found
-  }
-  
-  // Return the substring before the delimiter
-  return searchStr.substring(0, index);
-};
-
-const getSubstringUserIdAfter = (searchStr, delimiter) => {
-  const index = searchStr.indexOf(delimiter);
-  if (index === -1) {
-    return null;
-  }
-  return searchStr.substring(index + delimiter.length);
-};
-
-function encryptWithCryptoJs(text, passphrase) {
-  return CryptoJS.AES.encrypt(text, passphrase).toString();
-}
-
-// Simple decryption function
-function decryptWithCryptoJs(ciphertext, passphrase) {
-  // console.log("ciphtertext and passphrase-->",ciphertext,passphrase);
-  
-  let bytes = CryptoJS.AES.decrypt(ciphertext, passphrase);
-  // let bytes_extracted=bytes.toString(CryptoJS.enc.Utf8)
-  // console.log("decrypt in cryptjs-->",bytes_extracted);
-  return bytes.toString(CryptoJS.enc.Utf8);
-};
+// =================================================================
+// AUTHORIZATION MIDDLEWARE
+// =================================================================
 
 const verifyUser = async (...roles) => {
   return (req, res, next) => {
@@ -195,52 +304,93 @@ const verifyUser = async (...roles) => {
   }
 };
 
-const encodePassword = async (password, salt) => {
-  // Generate a random salt if none is provided
+// =================================================================
+// IP SECURITY MIDDLEWARE
+// =================================================================
 
-  // Create a hash from the password and salt
-  const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha256');
+const iplocking = async (req, res, next) => {
+  try {
+    // Get client IP from various possible headers
+    const clientIp = 
+    req.headers['x-forwarded-for']?.split(',')[0].trim() ||
+    req.headers['x-real-ip'] ||
+    req.connection.remoteAddress ||
+    req.socket.remoteAddress;
+    
+    // Normalize IP address (handle IPv6 formats) 
+    const normalizedIp = clientIp?.replace(/^::ffff:/, '');
+    
+    if (!normalizedIp) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Could not determine client IP'
+      });
+    }
 
-  // Return the encoded password
-  return `${salt}:${hash}`;
-};
+    console.log('iplocking middleware called from ip:', normalizedIp);
+    
+    // O(1) lookup instead of O(n)
+    if (whitelist.has(normalizedIp)) {
+      // Log successful access
+      // add into mongodb this ip as neocred ip
+      await ensureConnection();
+      
+      // Create schema for IPs if not already defined in your models
+      const ipSchema = new Mongoose.Schema({
+        name: String,
+        ip: String
+      });
 
-const decodePassword = async (encodedPassword) => {
-  // Split the encoded password into the salt and hash
-  const [salt, hash] = encodedPassword.split(':');
+      // Create model if not exists
+      const IPs = Mongoose.models.IPs || Mongoose.model('IPs', ipSchema);
 
-  // Create a new hash from the password and salt
-  const newHash = crypto.pbkdf2Sync(password, salt, 10000, 64);
+      // Add IP to database
+      await IPs.findOneAndUpdate(
+        { ip: normalizedIp },
+        { name: 'neocred', ip: normalizedIp },
+        { upsert: true, new: true }
+      );
+      return next();
+    }
 
-  // Compare the new hash to the stored hash
-  if (newHash === hash) {
-    // The passwords match
-    return password;
-  } else {
-    // The passwords do not match
-    return null;
+    // Log unauthorized attempts  
+    console.warn(`Unauthorized access attempt from IP: ${normalizedIp}`);
+    return res.status(403).json({
+      status: 'error', 
+      message: 'Access denied'
+    });
+
+  } catch (error) {
+    console.error('IP verification error:', error);
+    return res.status(500).json({
+      status: 'error',
+      message: 'Internal server error during IP verification'
+    });
   }
 };
 
-const generateOTP = async (otpLength) => {
-  let digits = '0123456789';
-  let OTP = '';
-  for (let i = 0; i < otpLength; i++) {
-    OTP += digits[Math.floor(Math.random() * digits.length)];
-  }
-  return OTP;
-};
+// =================================================================
+// CRYPTOGRAPHY FUNCTIONS
+// =================================================================
 
-//Encrypting text
+// CryptoJS encryption/decryption
+function encryptWithCryptoJs(text, passphrase) {
+  return CryptoJS.AES.encrypt(text, passphrase).toString();
+}
+
+function decryptWithCryptoJs(ciphertext, passphrase) {
+  let bytes = CryptoJS.AES.decrypt(ciphertext, passphrase);
+  return bytes.toString(CryptoJS.enc.Utf8);
+}
+
+// Native crypto encryption/decryption
 const encryptWithCrypto = async (text) => {
   let cipher = crypto.createCipheriv('aes-256-cbc', Buffer.from(key), iv);
   let encrypted = cipher.update(text);
   encrypted = Buffer.concat([encrypted, cipher.final()]);
   return { iv: iv.toString('hex'), encryptedData: encrypted.toString('hex') };
-  // return encrypted.toString('hex')
 };
 
-// Decrypting text
 const decryptWithCrypto = async (text) => {
   let iv = Buffer.from(text.iv, 'hex');
   let encryptedText = Buffer.from(text.encryptedData, 'hex');
@@ -250,7 +400,11 @@ const decryptWithCrypto = async (text) => {
   return decrypted.toString();
 };
 
-//password encrypt
+// =================================================================
+// PASSWORD MANAGEMENT FUNCTIONS
+// =================================================================
+
+// bcrypt password functions
 const encryptPassword = async (pwd) => {
   try {
     const hash = await bcrypt.hash(pwd, saltRounds);
@@ -261,7 +415,6 @@ const encryptPassword = async (pwd) => {
   }
 };
 
-//compare password
 const comparePassword = async (enteredPassword, storedHash) => {
   try {
     const result = await bcrypt.compare(enteredPassword, storedHash);
@@ -272,148 +425,129 @@ const comparePassword = async (enteredPassword, storedHash) => {
   }
 };
 
-
-const verifyToken = async (req, res, next) => {
-  const authHeader = req.headers['authorization']
-  if (!authHeader) {
-    //return res.status(403).send("A token is required for authentication");
-    // reponse.missingTokenResponse(res, "A token is required for authentication");
-    res.send({
-      status: 201,
-      message: 'A token is required for authentication'
-    })
-  }
-  try {
-    const bearerToken = authHeader.split(' ')
-    const token = bearerToken[1]
-    const user_id = req.body.user_id
-    Mongoose.connect(process.env.MONGO_CONN, {
-      useNewUrlParser: true, useUnifiedTopology: true
-    })
-
-    Users.findById({ _id: Mongoose.Types.ObjectId(user_id) }, function (user_error, user_result) {
-      if (user_error) {
-        res.send({
-          status: 201,
-          message: 'Something went wrong!',
-          error: user_error
-        })
-      }
-      else {
-        const secret = user_result.secret
-        secret = decrypt(secret)
-        if (token == secret) {
-          console.log('successfully verified access token');
-          return next();
-        }
-        else {
-          console.log("Failed to verify access token");
-        }
-      }
-    })
-
-  }
-  catch (error) {
-
-  };
+// PBKDF2 password functions
+const encodePassword = async (password, salt) => {
+  const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha256');
+  return `${salt}:${hash.toString('hex')}`;
 };
-const extractUserIdAfterToken = (req,res) =>{
-  const authHeader = req.headers['authorization'];
-  const bearerToken = authHeader.split(' ')
-  const token = bearerToken[1];
 
-  const decypted_access_token = decryptWithCryptoJs(token,DECRYPTED_ACCESS_TOKEN_SECRET_KEY);
-  const delimiter = "_@!_";
-  const result_id = getSubstringUserIdAfter(decypted_access_token, delimiter);
-  return result_id;
-}
-// Convert to Set for O(1) lookup
-const whitelist = new Set([
-  '13.232.19.60',
-  '15.206.98.227',  
-  '43.204.44.231',
-  '52.223.61.3',
-  '35.71.164.88'
-]);
+const decodePassword = async (encodedPassword, password) => {
+  const [salt, hash] = encodedPassword.split(':');
+  const newHash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha256');
+  
+  if (newHash.toString('hex') === hash) {
+    return true;
+  } else {
+    return false;
+  }
+};
 
-// Specific IP address to whitelist
-  const iplocking = async (req, res, next) => {
-    try {
-      // Get client IP from various possible headers
-      const clientIp = 
-      req.headers['x-forwarded-for']?.split(',')[0].trim() ||
-      req.headers['x-real-ip'] ||
-      req.connection.remoteAddress ||
-      req.socket.remoteAddress;
-      
-      // Normalize IP address (handle IPv6 formats) 
-      const normalizedIp = clientIp?.replace(/^::ffff:/, '');
-      
-      if (!normalizedIp) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'Could not determine client IP'
-        });
-      }
+// =================================================================
+// UTILITY FUNCTIONS
+// =================================================================
 
-      console.log('iplocking middleware called from ip:', normalizedIp);
-      
-      // O(1) lookup instead of O(n)
-      if (whitelist.has(normalizedIp)) {
-        // Log successful access
-        // add into mongodb this ip as neocred ip
-        await ensureConnection();
-        
-        // Create schema for IPs if not already defined in your models
-        const ipSchema = new Mongoose.Schema({
-          name: String,
-          ip: String
-        });
+const generateOTP = async (otpLength) => {
+  let digits = '0123456789';
+  let OTP = '';
+  for (let i = 0; i < otpLength; i++) {
+    OTP += digits[Math.floor(Math.random() * digits.length)];
+  }
+  return OTP;
+};
 
-        // Create model if not exists
-        const IPs = Mongoose.models.IPs || Mongoose.model('IPs', ipSchema);
+// =================================================================
+// CACHE MANAGEMENT FUNCTIONS
+// =================================================================
 
-        // Add IP to database
-        await IPs.findOneAndUpdate(
-          { ip: normalizedIp },
-          { name: 'neocred', ip: normalizedIp },
-          { upsert: true, new: true }
-        );
-        return next();
-      }
+const invalidateUserCache = (userId) => {
+  const userCacheKey = `user_${userId}`;
+  userCache.del(userCacheKey);
+  
+  // Also invalidate related token caches
+  const tokenKeys = tokenCache.keys();
+  tokenKeys.forEach(key => {
+    const cached = tokenCache.get(key);
+    if (cached && cached.result_id === userId) {
+      tokenCache.del(key);
+    }
+  });
+  
+  console.log(`Cache invalidated for user: ${userId}`);
+};
 
-      // Log unauthorized attempts  
-      console.warn(`Unauthorized access attempt from IP: ${normalizedIp}`);
-      return res.status(403).json({
-        status: 'error', 
-        message: 'Access denied'
-      });
+const invalidateTokenCache = (token) => {
+  const tokenCacheKey = `verified_${token}`;
+  const decryptCacheKey = `decrypt_${token}`;
+  
+  tokenCache.del(tokenCacheKey);
+  decryptionCache.del(decryptCacheKey);
+  
+  console.log('Token cache invalidated');
+};
 
-    } catch (error) {
-      console.error('IP verification error:', error);
-      return res.status(500).json({
-        status: 'error',
-        message: 'Internal server error during IP verification'
-      });
+const getCacheStats = () => {
+  return {
+    userCache: {
+      keys: userCache.keys().length,
+      stats: userCache.getStats()
+    },
+    tokenCache: {
+      keys: tokenCache.keys().length,
+      stats: tokenCache.getStats()
+    },
+    decryptionCache: {
+      keys: decryptionCache.keys().length,
+      stats: decryptionCache.getStats()
     }
   };
+};
+
+const clearAllCaches = () => {
+  userCache.flushAll();
+  tokenCache.flushAll();
+  decryptionCache.flushAll();
+  console.log('All caches cleared');
+};
+
+// =================================================================
+// MODULE EXPORTS
+// =================================================================
 
 module.exports = {
-   verifyAccessToken,
-   signToken,
-   encryptWithCrypto, 
-   decryptWithCrypto, 
-   verifyToken,
-   comparePassword, 
-   encryptPassword, 
-   generateOTP, 
-   verifyUser, 
-   encryptWithCryptoJs,
-   decryptWithCryptoJs,
-   encodePassword, 
-   decodePassword,
-   getSubstringAccessTokenBefore,
-   getSubstringUserIdAfter,
-   extractUserIdAfterToken ,
-   iplocking,
-  }
+  // Main authentication functions
+  verifyAccessToken,
+  signToken,
+  verifyUser,
+  
+  // Security middleware
+  iplocking,
+  
+  // Cryptography functions
+  encryptWithCrypto,
+  decryptWithCrypto,
+  encryptWithCryptoJs,
+  decryptWithCryptoJs,
+  
+  // Password management
+  encryptPassword,
+  comparePassword,
+  encodePassword,
+  decodePassword,
+  
+  // Token utilities
+  getSubstringAccessTokenBefore,
+  getSubstringUserIdAfter,
+  extractUserIdAfterToken,
+  
+  // Utility functions
+  generateOTP,
+  
+  // Cache management
+  invalidateUserCache,
+  invalidateTokenCache,
+  getCacheStats,
+  clearAllCaches,
+  
+  // Error handling
+  CustomError
+};
