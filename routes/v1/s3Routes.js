@@ -1,6 +1,5 @@
 const express = require("express");
 const router = express.Router();
-const { verifyAccessToken, iplocking } = require("../../middleware/config");
 const {
   generateUploadUrl,
   confirmUpload,
@@ -13,7 +12,7 @@ const {
  * @access  Public/Private (depending on your auth setup)
  * @body    { fileName: string, fileType: string, fileSize?: number }
  */
-router.post("/upload-url", verifyAccessToken, generateUploadUrl);
+router.post("/upload-url", generateUploadUrl);
 
 /**
  * @route   POST /confirm-upload
@@ -21,7 +20,7 @@ router.post("/upload-url", verifyAccessToken, generateUploadUrl);
  * @access  Public/Private (depending on your auth setup)
  * @body    { key: string, eTag?: string }
  */
-router.post("/confirm-upload", verifyAccessToken, confirmUpload);
+router.post("/confirm-upload", confirmUpload);
 
 /**
  * @route   GET /file-url/:key
@@ -29,6 +28,6 @@ router.post("/confirm-upload", verifyAccessToken, confirmUpload);
  * @access  Public/Private (depending on your auth setup)
  * @param   key - S3 object key
  */
-router.get("/file-url/:key(*)", verifyAccessToken, getFileUrl);
+router.get("/file-url/:key(*)", getFileUrl);
 
 module.exports = router;
