@@ -10,6 +10,7 @@ const userController = require("../../controller/user_controller");
 const paymentController = require("../../controller/payment_controller");
 const milestoneController = require("../../controller/milestone_controller");
 const chatlistController = require("../../controller/chatlist_controller");
+const createListing = require("../../controller/listing_controller");
 const callback = require("../../controller/callback_controller");
 const {
   getNotificationsForUser,
@@ -301,5 +302,15 @@ router.post("/callback-validate", iplocking, callback.validateCallback);
 
 //sabpaisa webhook endpoint
 router.post("/webhook/response", payinWebhookSubpaisa);
+
+// Listing Routes
+
+// POST /api/private/v1/create-listing - To create a new listing
+router.post(
+  "/create-listing",
+  verifyAccessToken,
+  customRole("admin", "personal"),
+  createListing.createListing
+);
 
 module.exports = router;
