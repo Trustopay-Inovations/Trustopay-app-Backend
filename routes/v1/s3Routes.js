@@ -1,5 +1,11 @@
 const express = require("express");
+const { verifyAccessToken, iplocking } = require("../../middleware/config");
+// const createUserRateLimiter = require("../../rateLimiter"); // Adjust the path as necessary
+const createUserRateLimiter = require("../../middleware/limiter"); // Adjust the path as necessary
+
 const router = express.Router();
+// Create the rate limiter
+const userRateLimiter = createUserRateLimiter();
 const {
   generateUploadUrl,
   confirmUpload,
@@ -12,7 +18,12 @@ const {
  * @access  Public/Private (depending on your auth setup)
  * @body    { fileName: string, fileType: string, fileSize?: number }
  */
-router.post("/upload-url", generateUploadUrl);
+router.post(
+  "/upload-url",
+  verifyAccessToken,
+  userRateLimiter,
+  generateUploadUrl
+);
 
 /**
  * @route   POST /confirm-upload
@@ -20,7 +31,7 @@ router.post("/upload-url", generateUploadUrl);
  * @access  Public/Private (depending on your auth setup)
  * @body    { key: string, eTag?: string }
  */
-router.post("/confirm-upload", confirmUpload);
+router.post("/confirm-upload", verifyAccessToken, confirmUpload);
 
 /**
  * @route   GET /file-url/:key
@@ -28,6 +39,6 @@ router.post("/confirm-upload", confirmUpload);
  * @access  Public/Private (depending on your auth setup)
  * @param   key - S3 object key
  */
-router.get("/file-url/:key(*)", getFileUrl);
+router.get("/file-url/:key(*)", verifyAccessToken, getFileUrl);
 
 module.exports = router;
