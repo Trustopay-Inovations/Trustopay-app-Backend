@@ -155,12 +155,12 @@ const milestoneContractCreate = async (req, res) => {
 
   switch (trade_type.toLowerCase()) {
     case "selling":
-      buyer = mongoose.Types.ObjectId.createFromHexString(receiver);
-      seller = mongoose.Types.ObjectId.createFromHexString(sender);
+      buyer = new mongoose.Types.ObjectId(receiver);
+      seller = new mongoose.Types.ObjectId(sender);
       break;
     case "buying":
-      buyer = mongoose.Types.ObjectId.createFromHexString(sender);
-      seller = mongoose.Types.ObjectId.createFromHexString(receiver);
+      buyer = new mongoose.Types.ObjectId(sender);
+      seller = new mongoose.Types.ObjectId(receiver);
       break;
     default:
       console.log("Invalid trade type");
@@ -302,8 +302,8 @@ const milestoneContractCreate = async (req, res) => {
         project_deadline: project_deadline_in_date_format,
         project_description,
         map_data,
-        sender: mongoose.Types.ObjectId.createFromHexString(sender),
-        receiver: mongoose.Types.ObjectId.createFromHexString(receiver),
+        sender: new mongoose.Types.ObjectId(sender),
+        receiver: new mongoose.Types.ObjectId(receiver),
         buyer,
         seller,
         contract_unique_id: random_contract_id,
@@ -462,10 +462,15 @@ const getContractWithMilestones = async (req, res) => {
     // Convert string ID to ObjectId with validation
     let contractId;
     try {
+      // Check if the contract_id is a valid ObjectId format
       if (!mongoose.Types.ObjectId.isValid(req.params.contract_id)) {
-        throw new Error("Invalid ObjectId format");
+        return res.status(400).json({
+          status: 400,
+          success: false,
+          message: "Invalid contract ID format",
+        });
       }
-      contractId = new mongoose.Types.ObjectId.createFromHexString(req.params.contract_id);
+      contractId = new mongoose.Types.ObjectId(req.params.contract_id);
     } catch (error) {
       return res.status(400).json({
         status: 400,
@@ -513,9 +518,9 @@ const getContractWithMilestones = async (req, res) => {
     const sellerId = milestone_contract_data.seller._id || milestone_contract_data.seller;
 
     // Convert to ObjectId for comparison if they're strings
-    const userIdObj = mongoose.Types.ObjectId.createFromHexString(userid);
-    const buyerIdObj = typeof buyerId === 'string' ? mongoose.Types.ObjectId.createFromHexString(buyerId) : buyerId;
-    const sellerIdObj = typeof sellerId === 'string' ? mongoose.Types.ObjectId.createFromHexString(sellerId) : sellerId;
+    const userIdObj = new mongoose.Types.ObjectId(userid);
+    const buyerIdObj = typeof buyerId === 'string' ? new mongoose.Types.ObjectId(buyerId) : buyerId;
+    const sellerIdObj = typeof sellerId === 'string' ? new mongoose.Types.ObjectId(sellerId) : sellerId;
 
     if (!buyerIdObj.equals(userIdObj) && !sellerIdObj.equals(userIdObj)) {
       return res.status(403).json({
@@ -589,7 +594,7 @@ const getContractWithMilestones = async (req, res) => {
             if (verifiedPayments.length > 0) {
               // Use MongoDB session for transaction consistency
               const session = await mongoose.startSession();
-              
+
               try {
                 await session.withTransaction(async () => {
                   const updateOperations = verifiedPayments.map((payment) => ({
@@ -2136,7 +2141,7 @@ const getContractsBetweenUsers = async (req, res) => {
 
   // Extract user ID from token
   const user_id = req.user._id;
-  
+
   // Check if user is trying to fetch contracts with themselves
   if (user_id.toString() === other_user_id.toString()) {
     return res.status(400).json({
@@ -2172,8 +2177,8 @@ const getContractsBetweenUsers = async (req, res) => {
     Connection(URL);
 
     // Convert to ObjectId for better performance
-    const userObjectId = mongoose.Types.ObjectId.createFromHexString(user_id);
-    const otherUserObjectId = mongoose.Types.ObjectId.createFromHexString(other_user_id);
+    const userObjectId = new mongoose.Types.ObjectId(user_id);
+    const otherUserObjectId = new mongoose.Types.ObjectId(other_user_id);
 
     // Get total count for pagination with optimized query
     const query = {
@@ -2223,8 +2228,8 @@ const getContractsBetweenUsers = async (req, res) => {
         pages: total_pages,
         has_more,
       },
-      message: contracts && contracts.length > 0 
-        ? "Contracts fetched successfully" 
+      message: contracts && contracts.length > 0
+        ? "Contracts fetched successfully"
         : "No contracts found between the users",
     });
 

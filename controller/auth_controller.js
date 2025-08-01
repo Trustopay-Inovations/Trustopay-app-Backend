@@ -70,6 +70,7 @@ const userSignupFromFastTwoSms = async (req, res) => {
       otp: "989898",
     },
     { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
+    { email: "jtest@trustopay.com", phone: "+918000071238", otp: "989898" },
     { email: "sumitjr3@gmail.com", phone: "+919767023077", otp: "989898" },
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
     { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },
@@ -324,7 +325,8 @@ const loginWithFastTwoSms = async (req, res) => {
 
   // Test users configuration
   const test_users = [
-    { email: "Jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
+    { email: "jainish@trustopay.com", phone: "+917984731175", otp: "989898" },
+    { email: "jtest@trustopay.com", phone: "+918000071238", otp: "989898" },
     { email: "sumitjr3@gmail.com", phone: "+919767023077", otp: "989898" },
     { email: "tisha@trustopay.com", phone: "+919974592340", otp: "989898" },
     { email: "jyoti@trustopay.com", phone: "+919327072213", otp: "989898" },

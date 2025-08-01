@@ -253,9 +253,8 @@ const milestoneContractWithAi = async (req, res) => {
     return res.status(403).json({
       status: 403,
       success: false,
-      error: `${
-        is_free_tier ? "Free" : "Paid"
-      } tier limits exceeded. Please upgrade your subscription.`,
+      error: `${is_free_tier ? "Free" : "Paid"
+        } tier limits exceeded. Please upgrade your subscription.`,
     });
   }
   let parsedResponse;
@@ -304,6 +303,220 @@ const milestoneContractWithAi = async (req, res) => {
 };
 
 // ----------------------------------------------------------------------------------------------------------------------
+// Helper Functions for Contract Management
+
+/**
+ * Creates contract acceptance status array based on action type
+ */
+const createContractAcceptanceStatus = (action_type) => {
+  const statusMap = {
+    ACCEPTED: [
+      { contract_enum_name: "PENDING", status: false },
+      { contract_enum_name: "ACCEPTED", status: true },
+      { contract_enum_name: "DECLINED", status: false }
+    ],
+    DECLINED: [
+      { contract_enum_name: "PENDING", status: false },
+      { contract_enum_name: "ACCEPTED", status: false },
+      { contract_enum_name: "DECLINED", status: true }
+    ]
+  };
+  return statusMap[action_type] || [];
+};
+
+/**
+ * Updates contract status in database
+ */
+const updateContractStatus = async (contractId, action_type) => {
+  const contract_acceptance_status = createContractAcceptanceStatus(action_type);
+  
+  const updatedContract = await Contract.findByIdAndUpdate(
+    contractId,
+    {
+      $set: {
+        contract_acceptance_status,
+        "project_milestone_timeline.invitation_accept_by_user": true,
+      },
+    },
+    { new: true }
+  );
+  
+  console.log("Contract updated:", updatedContract?._id);
+  return updatedContract;
+};
+
+/**
+ * Updates notification in database
+ */
+const updateContractNotification = async (updatedContract, action_type) => {
+  if (!updatedContract?.notification_id) {
+    console.warn("Contract or notification_id missing, skipping database notification update");
+    return;
+  }
+
+  const notificationConfig = {
+    ACCEPTED: {
+      message: "Your contract offer has been accepted. Please proceed with the payment.",
+      recipientId: updatedContract.buyer
+    },
+    DECLINED: {
+      message: "Contract has been declined by the receiver.",
+      recipientId: updatedContract.sender
+    }
+  };
+
+  const config = notificationConfig[action_type];
+  if (!config?.message || !config?.recipientId) {
+    console.warn("Invalid notification configuration");
+    return;
+  }
+
+  try {
+    const notification_update = await Notification.findByIdAndUpdate(
+      updatedContract.notification_id,
+      {
+        $set: {
+          user_id: config.recipientId,
+          message: config.message,
+          time: Date.now(),
+        },
+      },
+      { new: true }
+    );
+
+    if (!notification_update) {
+      console.warn(`Notification with ID ${updatedContract.notification_id} not found or failed to update`);
+    }
+  } catch (error) {
+    console.error("Error updating notification:", error);
+  }
+};
+
+/**
+ * Validates essential contract data
+ */
+const validateContractData = (project_name, project_amount) => {
+  if (!project_name || !project_amount) {
+    console.warn("Contract missing essential data:", { project_name, project_amount });
+  }
+};
+
+/**
+ * Fetches user data for sender and receiver
+ */
+const getUsersData = async (sender, receiver) => {
+  try {
+    const [sender_data, receiver_data] = await Promise.all([
+      Users.findById({ _id: sender }),
+      Users.findById({ _id: receiver })
+    ]);
+    
+    return { sender_data, receiver_data };
+  } catch (error) {
+    console.error("Error fetching users data:", error);
+    return { sender_data: null, receiver_data: null };
+  }
+};
+
+/**
+ * Updates financial data for buyer and seller
+ */
+const updateFinancialData = async (buyer, seller, project_amount) => {
+  if (!buyer || !seller) {
+    throw new Error("Buyer or seller information missing in contract");
+  }
+
+  const [buyerUpdateResult, sellerUpdateResult] = await Promise.all([
+    Users.findByIdAndUpdate(buyer, {
+      $inc: { "financial_data.payable": project_amount },
+    }),
+    Users.findByIdAndUpdate(seller, {
+      $inc: { "financial_data.receivable": project_amount },
+    })
+  ]);
+
+  if (!buyerUpdateResult) {
+    throw new Error("Failed to update buyer financial data");
+  }
+
+  if (!sellerUpdateResult) {
+    throw new Error("Failed to update seller financial data");
+  }
+
+  console.log("Financial data updated successfully");
+  return { buyerUpdateResult, sellerUpdateResult };
+};
+
+/**
+ * Sends Firebase notification
+ */
+const sendFirebaseNotification = async (sender_token, project_name, message, firebase_data) => {
+  try {
+    const response = await sendNotificationFromFirebase(
+      sender_token,
+      project_name,
+      message,
+      firebase_data
+    );
+    console.log("Firebase notification sent -->", response);
+    return response;
+  } catch (error) {
+    console.error("Error sending Firebase notification:", error);
+    throw error;
+  }
+};
+
+/**
+ * Handles contract acceptance flow
+ */
+const handleContractAcceptance = async (buyer, seller, project_amount, sender_data, receiver_data, project_name, contractId) => {
+  try {
+    // Update financial data first
+    await updateFinancialData(buyer, seller, project_amount);
+
+    // Send notification after successful database updates
+    const { username: receiver_username } = receiver_data || {};
+    const { fcm_token: sender_token } = sender_data || {};
+
+    if (receiver_username && project_name) {
+      const message = `${receiver_username} accepted the contract "${project_name}". Payment is expected from ${receiver_username}.`;
+      const firebase_data = {
+        screenId: contractId,
+        screen: "milestone",
+      };
+
+      await sendFirebaseNotification(sender_token, project_name, message, firebase_data);
+    }
+  } catch (error) {
+    console.error("Error in contract acceptance:", error);
+    throw error;
+  }
+};
+
+/**
+ * Handles contract decline flow
+ */
+const handleContractDecline = async (sender_data, receiver_data, project_name, contractId) => {
+  try {
+    const { username: receiver_username } = receiver_data || {};
+    const { fcm_token: sender_token } = sender_data || {};
+
+    if (receiver_username && project_name) {
+      const message = `${receiver_username} declined the contract "${project_name}". Please revise and resubmit.`;
+      const firebase_data = {
+        screenId: contractId,
+        screen: "milestone",
+      };
+
+      await sendFirebaseNotification(sender_token, project_name, message, firebase_data);
+    }
+  } catch (error) {
+    console.error("Error in contract decline notification:", error);
+    // Don't re-throw for notification errors in declined case
+  }
+};
+
+// ----------------------------------------------------------------------------------------------------------------------
 
 const updateContractAcceptanceStatus = async (req, res) => {
   console.log("updating contract acceptance status");
@@ -311,192 +524,95 @@ const updateContractAcceptanceStatus = async (req, res) => {
   const contractId = req.params.id;
   const action_type = req.body.action_type;
 
+  // Input validation
   if (!errors.isEmpty()) {
-    res.status(400).json({
+    return res.status(400).json({
       status: 400,
-      message: "Something went wrong!",
+      success: false,
+      message: "Validation failed",
       error: errors,
     });
-  } else {
-    try {
-      // Perform update
+  }
 
-      let contract_acceptance_status = [];
+  if (!["ACCEPTED", "DECLINED"].includes(action_type)) {
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Invalid action_type. Must be 'ACCEPTED' or 'DECLINED'",
+    });
+  }
 
-      if (action_type === "ACCEPTED") {
-        contract_acceptance_status.push(
-          {
-            contract_enum_name: "PENDING",
-            status: false,
-          },
-          {
-            contract_enum_name: "ACCEPTED",
-            status: true,
-          },
-          {
-            contract_enum_name: "DECLINED",
-            status: false,
-          }
-        );
-      }
+  try {
+    Connection(URL);
 
-      if (action_type === "DECLINED") {
-        contract_acceptance_status.push(
-          {
-            contract_enum_name: "PENDING",
-            status: false,
-          },
-          {
-            contract_enum_name: "ACCEPTED",
-            status: false,
-          },
-          {
-            contract_enum_name: "DECLINED",
-            status: true,
-          }
-        );
-      }
-      Connection(URL);
-      const updatedContract = await Contract.findByIdAndUpdate(
-        contractId,
-        {
-          $set: {
-            contract_acceptance_status,
-            "project_milestone_timeline.invitation_accept_by_user": true,
-          },
-        },
-        { new: true }
-      );
-
-      //notification code start
-      // This block updates the specific notification document associated with the contract invitation.
-      if (updatedContract && updatedContract.notification_id) {
-        let notificationMessageForDB;
-        let recipientId;
-        let notification_update = null; // Declare the variable here
-
-        if (action_type === "ACCEPTED") {
-          notificationMessageForDB =
-            "Your contract offer has been accepted. Please proceed with the payment.";
-          recipientId = updatedContract.buyer;
-        } else if (action_type === "DECLINED") {
-          notificationMessageForDB =
-            "contract has been declined by the receiver.";
-          recipientId = updatedContract.sender;
-        }
-
-        // Only attempt the database update if a message and recipient were determined
-        if (notificationMessageForDB && recipientId) {
-          notification_update = await Notification.findByIdAndUpdate(
-            updatedContract.notification_id,
-            {
-              $set: {
-                user_id: recipientId,
-                message: notificationMessageForDB,
-                time: Date.now(),
-                // Consider adding a 'read: false' or similar status if applicable
-              },
-            },
-            { new: true } // To get the updated document back
-          );
-        }
-
-        // Check if the database notification update was successful
-        if (!notification_update) {
-          console.warn(
-            `Notification with ID ${updatedContract.notification_id} not found or failed to update.`
-          );
-        }
-      } else {
-        // This handles the case where updatedContract or its notification_id is missing
-        console.warn(
-          "Contract or contract.notification_id is missing, skipping database notification update."
-        );
-      }
-      //notification code end
-
-      console.log("update-contract", updatedContract); // Keep this if useful for debugging
-      const {
-        sender,
-        receiver,
-        seller,
-        buyer,
-        project_name,
-        project_amount,
-        _id,
-      } = updatedContract;
-
-      const sender_data = await Users.findById({ _id: sender });
-      const receiver_data = await Users.findById({ _id: receiver });
-      //  const seller_data  = await Users.findById({_id:seller});
-      //  const buyer_data  = await Users.findById({_id:buyer});
-
-      if (sender_data || receiver_data) {
-        const { fcm_token: sender_token, username: sender_username } =
-          sender_data;
-        const { fcm_token: receiver_token, username: receiver_username } =
-          receiver_data;
-        // const {fcm_token: seller_token,username:seller_username} = seller_data
-        // const {fcm_token: buyer_token,username:buyer_username} = buyer_data
-        if (sender_token || receiver_token) {
-          // let buyerMessage
-          // let sellerMessage;
-          // let receiverMessage;
-          let senderMessage;
-          let firebase_data = {
-            screenId: updatedContract._id,
-            screen: "milestone",
-          };
-          if (action_type === "ACCEPTED") {
-            //update payable
-            await Users.findByIdAndUpdate(buyer._id, {
-              $inc: { "financial_data.payable": project_amount },
-            });
-
-            //update receivable
-            await Users.findByIdAndUpdate(seller._id, {
-              $inc: { "financial_data.receivable": project_amount },
-            });
-
-            senderMessage = `${receiver_username} accepted the contract "${project_name}". Payment is expected from ${receiver_username}.`;
-            const response_from_firebase = await sendNotificationFromFirebase(
-              sender_token,
-              project_name,
-              senderMessage,
-              firebase_data
-            );
-            console.log("in return from firebase -->", response_from_firebase);
-          }
-          if (action_type === "DECLINED") {
-            senderMessage = `${receiver_username} declined the contract "${project_name}". Please revise and resubmit.`;
-            const response_from_firebase = await sendNotificationFromFirebase(
-              sender_token,
-              project_name,
-              senderMessage,
-              firebase_data
-            );
-            console.log("in return from firebase -->", response_from_firebase);
-          }
-        }
-      }
-
-      if (!updatedContract) {
-        return res.status(404).json({ message: "Contract not found" });
-      }
-
-      res.status(201).json({
-        status: 201,
-        message: "Contract updated successfully",
-        contract: updatedContract,
-      });
-    } catch (err) {
-      console.log(err);
-      res.status(400).json({
-        status: 400,
+    // Update contract acceptance status
+    const updatedContract = await updateContractStatus(contractId, action_type);
+    if (!updatedContract) {
+      return res.status(404).json({ 
+        status: 404,
         success: false,
-        error: `${err.message}`,
+        message: "Contract not found" 
       });
     }
+
+    // Update notification in database
+    await updateContractNotification(updatedContract, action_type);
+
+    // Extract contract data
+    const {
+      sender,
+      receiver,
+      seller,
+      buyer,
+      project_name,
+      project_amount,
+    } = updatedContract;
+
+    // Validate essential contract data
+    validateContractData(project_name, project_amount);
+
+    // Get user data for notifications
+    const { sender_data, receiver_data } = await getUsersData(sender, receiver);
+
+    if (sender_data && receiver_data) {
+      // Process based on action type
+      if (action_type === "ACCEPTED") {
+        await handleContractAcceptance(
+          buyer, 
+          seller, 
+          project_amount, 
+          sender_data, 
+          receiver_data, 
+          project_name, 
+          updatedContract._id
+        );
+      } else if (action_type === "DECLINED") {
+        await handleContractDecline(
+          sender_data, 
+          receiver_data, 
+          project_name, 
+          updatedContract._id
+        );
+      }
+    } else {
+      console.warn("Sender or receiver data not found, skipping notifications");
+    }
+
+    // Send success response
+    res.status(201).json({
+      status: 201,
+      success: true,
+      message: "Contract updated successfully",
+      contract: updatedContract,
+    });
+
+  } catch (err) {
+    console.error("Error in updateContractAcceptanceStatus:", err);
+    res.status(400).json({
+      status: 400,
+      success: false,
+      error: err.message || "An error occurred while updating contract",
+    });
   }
 };
 
