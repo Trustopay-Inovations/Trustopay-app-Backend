@@ -3,7 +3,7 @@ const rateLimit = require("express-rate-limit");
 const { ipKeyGenerator } = require("express-rate-limit");
 const { extractUserIdAfterToken } = require("../middleware/config"); // Adjust the path as necessary
 
-const createUserRateLimiter = () => {
+const s3RateLimiter = () => {
   return rateLimit({
     keyGenerator: (req) => {
       const userId = extractUserIdAfterToken(req);
@@ -17,4 +17,4 @@ const createUserRateLimiter = () => {
   });
 };
 
-module.exports = createUserRateLimiter;
+module.exports = s3RateLimiter;

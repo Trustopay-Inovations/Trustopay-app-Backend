@@ -1,11 +1,11 @@
 const express = require("express");
 const { verifyAccessToken, iplocking } = require("../../middleware/config");
 // const createUserRateLimiter = require("../../rateLimiter"); // Adjust the path as necessary
-const createUserRateLimiter = require("../../middleware/limiter"); // Adjust the path as necessary
+const createS3RateLimiter = require("../../middleware/limiter"); // Adjust the path as necessary
 
 const router = express.Router();
 // Create the rate limiter
-const userRateLimiter = createUserRateLimiter();
+const s3RateLimiter = createS3RateLimiter();
 const {
   generateUploadUrl,
   confirmUpload,
@@ -21,7 +21,7 @@ const {
 router.post(
   "/upload-url",
   verifyAccessToken,
-  userRateLimiter,
+  s3RateLimiter,
   generateUploadUrl
 );
 
