@@ -124,14 +124,18 @@ const contract_schema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    document_key: {
-      type: String,
-      default: "",
-    },
-    document_size: {
-      type: String,
-      default: "",
-    },
+    documents: [
+      {
+        document_key: {
+          type: String,
+          default: "",
+        },
+        document_size: {
+          type: String,
+          default: "",
+        },
+      },
+    ],
     milestone_id: { type: mongoose.Schema.Types.ObjectId, ref: "Milestone" },
     notification_id: {
       type: mongoose.Schema.Types.ObjectId,

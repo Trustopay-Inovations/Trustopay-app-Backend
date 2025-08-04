@@ -31,8 +31,7 @@ const milestoneContractCreate = async (req, res) => {
     map_data,
     receiver,
     milestones,
-    documentKey,
-    document_size,
+    documents,
   } = req.body;
 
   if (!trade_type) {
@@ -109,6 +108,32 @@ const milestoneContractCreate = async (req, res) => {
       success: false,
       message: "At least one milestone should be provided.",
     });
+  }
+
+  // Add this after the initial destructuring
+  if (documents) {
+    if (!Array.isArray(documents)) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Documents must be an array",
+      });
+    }
+
+    const isValidDocument = documents.every(
+      (doc) =>
+        typeof doc.document_key === "string" &&
+        typeof doc.document_size === "string"
+    );
+
+    if (!isValidDocument) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message:
+          "Invalid document structure. Each document must have document_key and document_size as strings",
+      });
+    }
   }
 
   switch (trade_type.toLowerCase()) {
@@ -240,7 +265,12 @@ const milestoneContractCreate = async (req, res) => {
 
       //document upload code
       let documentUploaded = false;
-      if (documentKey && documentKey.trim() !== "") {
+      if (
+        documents &&
+        documents.length > 0 &&
+        documents[0].document_key &&
+        documents[0].document_key.trim() !== ""
+      ) {
         documentUploaded = true;
       }
 
@@ -267,8 +297,7 @@ const milestoneContractCreate = async (req, res) => {
         contract_unique_id: random_contract_id,
         contract_created: istTimeFormatted,
         document_uploaded: documentUploaded,
-        document_key: documentKey || "",
-        document_size: document_size || "",
+        documents: documents || [],
       };
 
       // Create contract first
@@ -280,9 +309,9 @@ const milestoneContractCreate = async (req, res) => {
       }
 
       //document code for milestone
-      documents = [];
+      document = [];
       for (let i = 0; i < milestones.length; i++) {
-        documents.push({
+        document.push({
           document_uploaded_delivery: false,
           document_key_delivery: "",
           document_uploaded_confirm_delivery: false,
@@ -294,7 +323,7 @@ const milestoneContractCreate = async (req, res) => {
       const milestone_create = new Milestone({
         contract_id: saved_contract._id,
         milestone: milestones,
-        documents: documents,
+        documents: document,
       });
       const saved_milestone = await milestone_create.save();
 
