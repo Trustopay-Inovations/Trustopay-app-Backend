@@ -29,7 +29,7 @@ const payinWebhookSubpaisa = async (req, res) => {
     }
 
     const decryptedResponse = decrypt(encResponse);
-    // console.log("Decrypted response:", decryptedResponse);
+    console.log("Decrypted response:", decryptedResponse);
 
     const parsed = parseKeyValuePair(decryptedResponse);
 
