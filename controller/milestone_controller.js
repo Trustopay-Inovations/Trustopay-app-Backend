@@ -1611,6 +1611,19 @@ const milestoneUpdate = async (req, res) => {
                 const collection = db.collection("admin_payout_approvals");
                 await collection.insertOne(adminPayoutRequest);
 
+                // Update seller's financial data - increment total_earned and decrement receivable
+                await Users.findByIdAndUpdate(
+                  req.user._id,
+                  {
+                    $inc: {
+                      "financial_data.total_earned": milestone_amount,
+                      "financial_data.receivable": -milestone_amount,
+                    },
+                  },
+                  { new: true }
+                );
+
+
                 // Send notifications (wrapped in try-catch)
                 try {
                   let sellerMessage;
