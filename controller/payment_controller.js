@@ -411,245 +411,7 @@ const sendUPIPaymentRequestOfSubspace = async (req, res) => {
     }
   }
 };
-const checkUPIPaymentStatus = async (req, res) => {
-  const errors = validationResult(req);
-  const contract_id = mongoose.Types.ObjectId.createFromHexString(
-    req.params.contract_id
-  );
-  const payment_id = req.body.payment_id.trim();
-  const pay_status = true;
 
-  console.log(
-    "checking payment status for contract id" +
-      contract_id +
-      " and user id " +
-      req.user.id +
-      " and payment id " +
-      payment_id
-  );
-
-  if (!errors.isEmpty()) {
-    res.status(400).json({
-      status: 400,
-      message: "Something went wrong!",
-      error: errors,
-    });
-  } else {
-    try {
-      Connection(URL);
-      const {
-        payments_to_trustopay,
-        project_name,
-        seller,
-        buyer,
-        project_amount,
-      } = await Contract.findById({
-        _id: contract_id,
-      });
-      // const  = payment_id_from_contract;
-      const payment_id_found = payments_to_trustopay.find(
-        (payment) => payment?.payment_id === payment_id
-      );
-
-      if (
-        payment_id_found !== undefined &&
-        payment_id_found?.payment_id === payment_id
-      ) {
-        const payload = {
-          paymentId: payment_id,
-        };
-        const get_auth_token_of_subspace = await getAuthToken();
-
-        const headers = {
-          Authorization: `Bearer ${get_auth_token_of_subspace}`,
-          "Content-Type": "application/json",
-        };
-
-        const response = await axios.post(
-          API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
-          payload,
-          { headers }
-        );
-
-        console.log("axios response status-->", response?.status);
-        if (response?.status === 200 && response?.data.status === "SUCCESS") {
-          console.log("Payment made successfully:");
-
-          await Contract.updateOne(
-            {
-              payments_to_trustopay: { $elemMatch: { payment_id } },
-            },
-            {
-              $set: {
-                "payments_to_trustopay.$.payment_done_status": pay_status,
-                "project_milestone_timeline.payment_made_to_trustopay":
-                  pay_status,
-                "project_milestone_timeline.seller_started_working": true,
-              },
-            },
-            { new: true }
-          );
-          await Users.updateOne(
-            {
-              "transactions_record.pay_in_transaction_record": {
-                $elemMatch: { payment_id },
-              },
-            },
-            {
-              $set: {
-                "transactions_record.pay_in_transaction_record.$.paid_status":
-                  pay_status,
-              },
-            },
-            {
-              $inc: {
-                "financial_data.total_spent": project_amount,
-                "financial_data.payable": -project_amount,
-              },
-            }
-          );
-
-          const seller_data = await Users.findById({ _id: seller });
-          const buyer_data = await Users.findById({ _id: buyer });
-          if (seller_data || buyer_data) {
-            const { fcm_token: seller_token } = seller_data;
-            const { username: buyer_username } = buyer_data;
-            if (seller_token) {
-              let sellerMessage;
-              let firebase_data = {
-                screenId: contract_id,
-                screen: "milestone",
-              };
-              sellerMessage = `${buyer_username} sent payment to Trustopay. You can now begin work.`;
-              const response_from_firebase = await sendNotificationFromFirebase(
-                seller_token,
-                project_name,
-                sellerMessage,
-                firebase_data
-              );
-              console.log(
-                "in return from firebase -->",
-                response_from_firebase
-              );
-            }
-          }
-
-          //notification code start
-          notification_update = await Notification.findByIdAndUpdate(
-            contract_id.notification_id,
-            {
-              $set: {
-                user_id: seller,
-                message:
-                  "Buyer made payment to trustopay, now you can start working on project and deliver the project.",
-                time: Date.now(),
-                // Consider adding a 'read: false' or similar status if applicable
-              },
-            },
-            { new: true } // To get the updated document back
-          );
-          //notification code end
-
-          // console.log(update_contract_payments_status);
-          return res.status(200).json({
-            status: 200,
-            success: true,
-            message: `Payment Successfull :)`,
-            data: response.data,
-          });
-          // console.log(update_contract_payments_status);
-        } else {
-          console.log("response data-->", response?.data);
-          return res.status(200).json({
-            status: 200,
-            success: "PENDING",
-            message:
-              "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!",
-            data: response.data,
-          });
-        }
-      } else {
-        return res.status(404).json({
-          status: 404,
-          success: false,
-          message: `No payment record was found for the provided contract ID. Please verify the contract ID and try again. If you need assistance, feel free to reach out :).`,
-        });
-      }
-    } catch (error) {
-      if (error.response) {
-        // The request was made and the server responded with a status code
-        // that falls out of the range of 2xx
-        console.error("Error response data:", error.response.data);
-        console.error("Error response status:", error.response.status);
-        console.error("Error response headers:", error.response.headers);
-        let status_code, error_message;
-        // Handle specific status codes
-        switch (error.response.status) {
-          case 400:
-            // Bad Request
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error("Bad Request: ", error.response.data.message);
-
-            break;
-          case 401:
-            // Unauthorized
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error("Unauthorized: ", error.response.data.message);
-            break;
-          case 403:
-            // Forbidden
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error("Forbidden: ", error.response.data.message);
-            break;
-          case 404:
-            // Not Found
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error("Not Found: ", error.response.data.message);
-            break;
-          case 500:
-            // Internal Server Error
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error(
-              "Internal Server Error: ",
-              error.response.data.message
-            );
-            break;
-          default:
-            status_code = error.response.status;
-            error_message = error.response.data.message;
-            console.error("An error occurred: ", error.response.data.message);
-            break;
-        }
-        res.status(error.response.status).json({
-          status: status_code,
-          success: false,
-          message: error_message || "An error occurred",
-        });
-      } else if (error.request) {
-        // The request was made but no response was received
-        console.error("No response received:", error.request);
-        res.status(400).json({
-          status: 400,
-          success: false,
-          message: error.request,
-        });
-      } else {
-        // Something happened in setting up the request that triggered an Error
-        console.error("Error:", error.message);
-        res.status(400).json({
-          status: 400,
-          success: false,
-          message: error.message,
-        });
-      }
-    }
-  }
-};
 const sendBankPayoutRequest = async (req, res) => {
   const errors = validationResult(req);
   const contract_id = req.params.contract_id;
@@ -1492,6 +1254,377 @@ const updateStatusOfPayout = async (req, res) => {
         err: err.message,
       });
     }
+  }
+};
+
+/**
+ * Check UPI Payment Status
+ * 
+ * API Endpoint: POST /api/private/v1/check-payment-status/:contract_id
+ * 
+ * Request Format:
+ * URL Params: contract_id (MongoDB ObjectId)
+ * Body: { "payment_id": "uuid-format-string" }
+ * 
+ * Example:
+ * curl --location 'http://127.0.0.1:8081/api/private/v1/check-payment-status/6798ad03b7f0b46645dca472' \
+ * --header 'Content-Type: application/json' \
+ * --data '{ "payment_id":"2dca19f1-ca40-48b9-a4f9-d959ce61b525" }'
+ * 
+ * Response:
+ * - SUCCESS: Payment verified and contract updated
+ * - PENDING: Payment still processing
+ * - FAILED/CANCELLED: Payment failed
+ */
+const checkUPIPaymentStatus = async (req, res) => {
+  try {
+    // Input validation
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Validation failed",
+        errors: errors.array(),
+      });
+    }
+
+    // Validate required fields
+    if (!req.params.contract_id) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Contract ID is required",
+      });
+    }
+
+    if (!req.body.payment_id) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Payment ID is required",
+      });
+    }
+
+    // Validate contract_id format
+    if (!mongoose.Types.ObjectId.isValid(req.params.contract_id)) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid contract ID format",
+      });
+    }
+
+    const payment_id = req.body.payment_id.trim();
+    const contract_id = mongoose.Types.ObjectId.createFromHexString(
+      req.params.contract_id
+    );
+    const pay_status = true;
+
+    console.log(`Checking payment status - Contract: ${contract_id}, Payment: ${payment_id}`);
+
+    // Database connection
+    try {
+      Connection(URL);
+    } catch (connectionError) {
+      console.error("Database connection error:", connectionError);
+      return res.status(500).json({
+        status: 500,
+        success: false,
+        message: "Database connection failed",
+      });
+    }
+
+    // Find contract
+    const contract = await Contract.findById(contract_id).lean();
+    if (!contract) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "Contract not found",
+      });
+    }
+
+    const {
+      payments_to_trustopay,
+      project_name,
+      seller,
+      buyer,
+      project_amount,
+    } = contract;
+
+    // Validate required contract fields
+    if (!payments_to_trustopay || !Array.isArray(payments_to_trustopay)) {
+      return res.status(400).json({
+        status: 400,
+        success: false,
+        message: "Invalid contract data: payments_to_trustopay not found",
+      });
+    }
+
+    // Find payment record
+    const payment_id_found = payments_to_trustopay.find(
+      (payment) => payment?.payment_id === payment_id
+    );
+
+    if (!payment_id_found) {
+      return res.status(404).json({
+        status: 404,
+        success: false,
+        message: "No payment record was found for the provided contract ID. Please verify the contract ID and try again.",
+      });
+    }
+
+    // Prepare payload for payment verification
+    const payload = {
+      paymentId: payment_id,
+    };
+
+    // Get auth token
+    let get_auth_token_of_subspace;
+    try {
+      get_auth_token_of_subspace = await getAuthToken();
+      if (!get_auth_token_of_subspace) {
+        throw new Error("Failed to retrieve auth token");
+      }
+    } catch (authError) {
+      console.error("Auth token error:", authError);
+      return res.status(500).json({
+        status: 500,
+        success: false,
+        message: "Authentication failed",
+      });
+    }
+
+    const headers = {
+      Authorization: `Bearer ${get_auth_token_of_subspace}`,
+      "Content-Type": "application/json",
+    };
+
+    // Make payment verification request
+    let response;
+    try {
+      response = await axios.post(
+        API_URL_FOR_VERIFY_PAYMENT_STATUS_OF_SUBSPACE,
+        payload,
+        { headers }
+      );
+    } catch (axiosError) {
+      console.error("Payment verification request failed:", axiosError);
+      return handleAxiosError(axiosError, res);
+    }
+
+    console.log("Payment verification response status:", response?.status);
+    
+    if (response?.status === 200 && response?.data?.status === "SUCCESS") {
+      console.log("Payment verification successful");
+
+      try {
+        // Check if payment is already processed to avoid duplicate financial updates
+        if (payment_id_found.payment_done_status === false) {
+          // Update contract payment status
+          await Contract.updateOne(
+            {
+              payments_to_trustopay: { $elemMatch: { payment_id } },
+            },
+            {
+              $set: {
+                "payments_to_trustopay.$.payment_done_status": pay_status,
+                "project_milestone_timeline.payment_made_to_trustopay": pay_status,
+                "project_milestone_timeline.seller_started_working": true,
+              },
+            },
+            { new: true }
+          );
+
+          // Update user transaction record and financial data
+          await Users.updateOne(
+            {
+              "transactions_record.pay_in_transaction_record": {
+                $elemMatch: { payment_id, paid_status: false },
+              },
+            },
+            {
+              $set: {
+                "transactions_record.pay_in_transaction_record.$.paid_status": pay_status,
+              },
+              $inc: {
+                "financial_data.total_spent": project_amount,
+                "financial_data.payable": -project_amount,
+              },
+            }
+          );
+        } else {
+          console.log("Payment already processed, skipping financial data update");
+        }
+
+        // Send notifications
+        try {
+          const [seller_data, buyer_data] = await Promise.all([
+            Users.findById(seller).lean(),
+            Users.findById(buyer).lean()
+          ]);
+
+          if (seller_data && buyer_data) {
+            const { fcm_token: seller_token } = seller_data;
+            const { username: buyer_username } = buyer_data;
+            
+            if (seller_token) {
+              const firebase_data = {
+                screenId: contract_id,
+                screen: "milestone",
+              };
+              const sellerMessage = `${buyer_username} sent payment to Trustopay. You can now begin work.`;
+              
+              try {
+                await sendNotificationFromFirebase(
+                  seller_token,
+                  project_name,
+                  sellerMessage,
+                  firebase_data
+                );
+              } catch (firebaseError) {
+                console.error("Firebase notification failed:", firebaseError);
+                // Don't fail the main request for notification errors
+              }
+            }
+          }
+        } catch (notificationError) {
+          console.error("Error fetching user data for notifications:", notificationError);
+          // Don't fail the main request for notification errors
+        }
+
+        // Update notification
+        try {
+          await Notification.findByIdAndUpdate(
+            contract_id.notification_id,
+            {
+              $set: {
+                user_id: seller,
+                message: "Buyer made payment to trustopay, now you can start working on project and deliver the project.",
+                time: Date.now(),
+              },
+            },
+            { new: true }
+          );
+        } catch (notificationUpdateError) {
+          console.error("Notification update failed:", notificationUpdateError);
+          // Don't fail the main request for notification update errors
+        }
+
+        return res.status(200).json({
+          status: 200,
+          success: true,
+          message: "Payment Successful :)",
+          data: response.data,
+        });
+
+      } catch (updateError) {
+        console.error("Database update error:", updateError);
+        return res.status(500).json({
+          status: 500,
+          success: false,
+          message: "Payment verified but failed to update records",
+        });
+      }
+    } else {
+      // Handle different payment statuses
+      const paymentStatus = response?.data?.status;
+      let message;
+      let successStatus;
+      
+      switch (paymentStatus) {
+        case "PENDING":
+          message = "Your payment is currently pending. Please complete the payment process at your earliest convenience. Thank you!";
+          successStatus = "PENDING";
+          break;
+        case "FAILED":
+          message = "Payment verification failed. Please check your payment details and try again.";
+          successStatus = false;
+          break;
+        case "CANCELLED":
+          message = "Payment was cancelled. Please initiate a new payment if needed.";
+          successStatus = false;
+          break;
+        default:
+          message = "Payment status is unknown. Please contact support for assistance.";
+          successStatus = "UNKNOWN";
+      }
+      
+      return res.status(200).json({
+        status: 200,
+        success: successStatus,
+        message: message,
+        data: response?.data || {},
+        payment_status: paymentStatus || "UNKNOWN"
+      });
+    }
+
+  } catch (error) {
+    console.error("Unexpected error in checkUPIPaymentStatus:", error);
+    return res.status(500).json({
+      status: 500,
+      success: false,
+      message: "Internal server error occurred",
+    });
+  }
+};
+
+// Helper function to handle axios errors
+const handleAxiosError = (error, res) => {
+  if (error.response) {
+    // The request was made and the server responded with a status code
+    // that falls out of the range of 2xx
+    console.error("Error response data:", error.response.data);
+    console.error("Error response status:", error.response.status);
+    console.error("Error response headers:", error.response.headers);
+    
+    const status_code = error.response.status;
+    const error_message = error.response.data?.message || "An error occurred";
+    
+    // Handle specific status codes
+    switch (status_code) {
+      case 400:
+        console.error("Bad Request:", error_message);
+        break;
+      case 401:
+        console.error("Unauthorized:", error_message);
+        break;
+      case 403:
+        console.error("Forbidden:", error_message);
+        break;
+      case 404:
+        console.error("Not Found:", error_message);
+        break;
+      case 500:
+        console.error("Internal Server Error:", error_message);
+        break;
+      default:
+        console.error("An error occurred:", error_message);
+        break;
+    }
+    
+    return res.status(status_code).json({
+      status: status_code,
+      success: false,
+      message: error_message,
+    });
+  } else if (error.request) {
+    // The request was made but no response was received
+    console.error("No response received:", error.request);
+    return res.status(408).json({
+      status: 408,
+      success: false,
+      message: "Request timeout - no response received",
+    });
+  } else {
+    // Something happened in setting up the request that triggered an Error
+    console.error("Request setup error:", error.message);
+    return res.status(400).json({
+      status: 400,
+      success: false,
+      message: "Request configuration error",
+    });
   }
 };
 
